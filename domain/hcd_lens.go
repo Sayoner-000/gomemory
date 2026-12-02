@@ -76,15 +76,37 @@ var agentHomeConfigDirs = map[string]bool{
 	".cursor": true, ".windsurf": true, ".cline": true,
 }
 
+// mcpMethodNamespaces son los prefijos de los métodos MCP que un documento
+// cita entre comillas invertidas («resources/templates/list») y que pathLike
+// toma por rutas al tener dos barras (HCD-074).
+var mcpMethodNamespaces = map[string]bool{
+	"resources": true, "tools": true, "prompts": true, "notifications": true,
+	"logging": true, "completion": true, "sampling": true, "roots": true,
+	"elicitation": true, "server": true,
+}
+
 // RepoMissingPaths filtra las rutas citadas que faltan en el repositorio y
-// deja solo las que deberían estar en él (HCD-052). Una ruta ausente bajo un
-// directorio de configuración de agente es del HOME. Si esa ruta existiera en
-// el repositorio no llegaría aquí, así que el filtro no oculta nada real.
-func RepoMissingPaths(missing []string) []string {
+// deja solo las que deberían estar en él. Descarta las ausentes bajo un
+// directorio de configuración de agente, que son del HOME (HCD-052); las que
+// sin extensión empiezan por un namespace de métodos MCP, que no son rutas; y
+// los nombres sin directorio cuya ruta completa también está en cited
+// (HCD-074). Si la ruta existiera en el repositorio no llegaría aquí, así que
+// el filtro no oculta nada real.
+func RepoMissingPaths(missing, cited []string) []string {
+	bases := map[string]bool{}
+	for _, c := range cited {
+		if strings.Contains(c, "/") {
+			bases[path.Base(c)] = true
+		}
+	}
 	var out []string
 	for _, p := range missing {
-		first, _, _ := strings.Cut(p, "/")
-		if !agentHomeConfigDirs[first] {
+		first, _, nested := strings.Cut(p, "/")
+		switch {
+		case agentHomeConfigDirs[first]:
+		case nested && mcpMethodNamespaces[first] && path.Ext(p) == "":
+		case !nested && bases[p]:
+		default:
 			out = append(out, p)
 		}
 	}

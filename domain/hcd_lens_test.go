@@ -15,8 +15,24 @@ func TestHCDLens_RepoMissingPaths(t *testing.T) {
 		".claude/agents/splash.md", ".config/opencode/agents/splash.md", ".cursor/mcp.json",
 		".windsurf/mcp_config.json", ".cline/mcp_settings.json",
 		"src/exportar.go", ".github/workflows/nuevo.yml", ".codexx/x.md",
-	})
+	}, nil)
 	want := []string{"src/exportar.go", ".github/workflows/nuevo.yml", ".codexx/x.md"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("RepoMissingPaths = %q, want %q", got, want)
+	}
+}
+
+// HCD-074: un método MCP («resources/templates/list») no es una ruta, y un
+// nombre sin directorio («cmd_mcp.go») que el documento también cita con su
+// ruta completa no falta. Los demás ausentes siguen avisando.
+func TestHCDLens_RepoMissingPathsMetodosYNombres(t *testing.T) {
+	missing := []string{
+		"resources/templates/list", "notifications/tools/list_changed", "cmd_mcp.go",
+		"suelto.go", "tools/scripts/nuevo.sh", "src/exportar.go",
+	}
+	cited := append([]string{"adapters/primary/cli/cmd_mcp.go"}, missing...)
+	got := RepoMissingPaths(missing, cited)
+	want := []string{"suelto.go", "tools/scripts/nuevo.sh", "src/exportar.go"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("RepoMissingPaths = %q, want %q", got, want)
 	}
