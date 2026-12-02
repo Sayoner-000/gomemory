@@ -508,6 +508,11 @@ derivan de `domain/mcp_tools.go`.
 | `mem://context` | Contexto markdown del proyecto |
 | `mem://memory/{id}` | Memoria específica por ID (resource template) |
 
+El servidor se crea en `newMCPServer` (`adapters/primary/cli/cmd_mcp.go`). Fija
+`cacheScope: "private"` y `ttlMs: 0` en todos los resultados que el protocolo
+permite cachear y deja vacías las capacidades declaradas, de modo que el SDK solo
+anuncia `tools` y `resources`, sin `logging`.
+
 ### 7. Capture (`adapters/primary/cli/cmd_capture.go`)
 
 Guarda aprendizajes con formato estructurado:

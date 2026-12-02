@@ -378,6 +378,18 @@ estándar. El agente lo inicia como subproceso; no hay servicio residente, URL,
 puerto TCP ni API key. Los plugins y hooks llaman a `mem hook <evento>` y
 acceden al mismo almacén local.
 
+El servidor atiende la revisión 2026-07-28 del protocolo, donde el cliente no
+llama a `initialize` y cada solicitud lleva su versión en `_meta`, y también las
+revisiones anteriores con `initialize`. `server/discover` anuncia cinco
+versiones: 2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 y 2024-11-05.
+
+Todo resultado que un cliente podría guardar en caché (`server/discover`, las
+listas y `resources/read`) lleva `cacheScope: "private"` y `ttlMs: 0`, porque
+`mem://context` y `mem://memory/{id}` devuelven memoria del proyecto. El servidor
+no anuncia la capacidad `logging`; un cliente antiguo que llame a
+`logging/setLevel` recibe un resultado vacío. Los tests de contrato están en
+`adapters/primary/cli/cmd_mcp_protocol_2026_test.go`.
+
 ---
 
 ## 5. Verificación

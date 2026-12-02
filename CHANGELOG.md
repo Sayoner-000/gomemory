@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.62.0] - 2026-12-01
+
+### Changed
+
+- `mem mcp` ya tiene tests contra la revisión 2026-07-28 del protocolo MCP, la que no usa `initialize` y manda `server/discover` y `_meta` en cada solicitud. Los tests cubren esa ruta y la heredada con `initialize`. El servidor sigue anunciando las mismas cinco versiones (2026-07-28, 2025-11-25, 2025-06-18, 2025-03-26 y 2024-11-05), así que los clientes actuales no notan nada.
+- Los resultados que un cliente puede guardar en caché (`server/discover`, las listas y `resources/read`) salen con `cacheScope: "private"` y `ttlMs: 0`. Antes salían como `public`, aunque `resources/read` devuelve memoria del proyecto. [Detalles](docs/MANUAL.md).
+- El servidor deja de anunciar la capacidad `logging`: gomemory no envía logs por MCP y la revisión 2026-07-28 marca Logging como obsoleto. Un cliente antiguo que llame a `logging/setLevel` sigue recibiendo un resultado vacío.
+
 ## [v2.61.2] - 2026-11-28
 
 ### Fixed
