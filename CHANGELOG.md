@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.62.1] - 2026-12-02
+
+### Fixed
+
+- `mem hcd analyze` daba `PATH-MISSING` con los métodos MCP citados entre comillas invertidas, como `resources/templates/list` o `notifications/tools/list_changed`, porque los tomaba por rutas. También lo daba con un nombre de archivo sin directorio (`cmd_mcp.go`) aunque el documento citara su ruta completa en otro sitio. Los dos casos aparecieron al cerrar HCD-073 y ya no avisan (HCD-074). Un nombre sin directorio que el documento no cita con su ruta completa sigue avisando.
+
 ## [v2.62.0] - 2026-12-01
 
 ### Changed
