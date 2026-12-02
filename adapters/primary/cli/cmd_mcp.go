@@ -112,7 +112,22 @@ func newMCPServer(deps *Deps, root, project string) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "gomemory",
 		Version: version.Version,
-	}, &mcp.ServerOptions{Instructions: buildIntegrationBlock()})
+	}, &mcp.ServerOptions{
+		Instructions: buildIntegrationBlock(),
+		// HCD-073 (Q1): un ServerCapabilities no nulo sustituye el valor por
+		// defecto del SDK (que anuncia logging). gomemory no emite logs MCP y
+		// Logging es obsoleto en 2026-07-28; tools y resources siguen
+		// infiriéndose de lo registrado.
+		Capabilities: &mcp.ServerCapabilities{},
+		// HCD-073 (Q3): resources/read devuelve memoria del proyecto y la lista de
+		// tools varía con el proyecto (Octopus), así que ningún resultado se
+		// declara cacheable por intermediarios compartidos. ttlMs 0: inmediatamente
+		// obsoleto. El valor por defecto del SDK es "public".
+		SetCacheable: func(_ context.Context, _ mcp.Request, c *mcp.Cacheable) {
+			c.CacheScope = "private"
+			c.TTLMs = 0
+		},
+	})
 
 	registerTools(server, deps, project)
 	registerCodeTools(server, deps, root, project)
