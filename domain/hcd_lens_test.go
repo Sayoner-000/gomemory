@@ -38,6 +38,20 @@ func TestHCDLens_RepoMissingPathsMetodosYNombres(t *testing.T) {
 	}
 }
 
+// HCD-075: solo los métodos MCP conocidos se descartan. Una ruta ausente sin
+// extensión o un directorio bajo tools/, server/ o resources/ sigue avisando.
+func TestHCDLens_RepoMissingPathsNoOcultaRutasReales(t *testing.T) {
+	missing := []string{
+		"tools/scripts/build", "server/handlers", "resources/static", "tools/scripts/nuevo.sh",
+		"resources/templates/list", "notifications/tools/list_changed", "notifications/resources/updated",
+	}
+	got := RepoMissingPaths(missing, missing)
+	want := []string{"tools/scripts/build", "server/handlers", "resources/static", "tools/scripts/nuevo.sh"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("RepoMissingPaths = %q, want %q", got, want)
+	}
+}
+
 // HCD-050: el sufijo de líneas se quita en todas sus formas; con «:52/55»
 // la ruta quedaba con el sufijo y analyze daba un PATH-MISSING falso.
 func TestHCDLens_CitedPathsSufijosDeLinea(t *testing.T) {

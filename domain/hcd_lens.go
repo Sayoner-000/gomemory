@@ -76,22 +76,28 @@ var agentHomeConfigDirs = map[string]bool{
 	".cursor": true, ".windsurf": true, ".cline": true,
 }
 
-// mcpMethodNamespaces son los prefijos de los métodos MCP que un documento
-// cita entre comillas invertidas («resources/templates/list») y que pathLike
-// toma por rutas al tener dos barras (HCD-074).
-var mcpMethodNamespaces = map[string]bool{
-	"resources": true, "tools": true, "prompts": true, "notifications": true,
-	"logging": true, "completion": true, "sampling": true, "roots": true,
-	"elicitation": true, "server": true,
+// mcpMethodPaths son los métodos MCP que un documento cita entre comillas
+// invertidas («resources/templates/list») y que pathLike toma por rutas al
+// tener dos barras (HCD-074). Los de una barra («tools/list») no llegan aquí.
+// Es una lista exacta y no un prefijo: con prefijos, una ruta ausente real
+// bajo tools/, server/ o resources/ dejaba de avisar (HCD-075).
+var mcpMethodPaths = map[string]bool{
+	"resources/templates/list":             true,
+	"notifications/resources/list_changed": true,
+	"notifications/resources/updated":      true,
+	"notifications/tools/list_changed":     true,
+	"notifications/prompts/list_changed":   true,
+	"notifications/roots/list_changed":     true,
 }
 
 // RepoMissingPaths filtra las rutas citadas que faltan en el repositorio y
 // deja solo las que deberían estar en él. Descarta las ausentes bajo un
-// directorio de configuración de agente, que son del HOME (HCD-052); las que
-// sin extensión empiezan por un namespace de métodos MCP, que no son rutas; y
-// los nombres sin directorio cuya ruta completa también está en cited
-// (HCD-074). Si la ruta existiera en el repositorio no llegaría aquí, así que
-// el filtro no oculta nada real.
+// directorio de configuración de agente, que son del HOME (HCD-052); los
+// métodos MCP conocidos, que no son rutas (HCD-074, HCD-075); y los nombres
+// sin directorio cuya ruta completa también está en cited (HCD-074): si esa
+// ruta completa falta, avisa ella. Todo lo que llega aquí está ausente, así
+// que cada descarte oculta un aviso: solo se descarta lo que no es una ruta
+// del repositorio o ya avisa por otra vía.
 func RepoMissingPaths(missing, cited []string) []string {
 	bases := map[string]bool{}
 	for _, c := range cited {
@@ -104,7 +110,7 @@ func RepoMissingPaths(missing, cited []string) []string {
 		first, _, nested := strings.Cut(p, "/")
 		switch {
 		case agentHomeConfigDirs[first]:
-		case nested && mcpMethodNamespaces[first] && path.Ext(p) == "":
+		case mcpMethodPaths[p]:
 		case !nested && bases[p]:
 		default:
 			out = append(out, p)
