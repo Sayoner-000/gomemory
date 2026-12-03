@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.62.2] - 2026-12-03
+
+### Fixed
+
+- `mem hcd analyze` no avisaba con `PATH-MISSING` de una ruta ausente sin extensión ni de un directorio ausente cuando la ruta empezaba por `tools/`, `server/`, `resources/` u otro namespace MCP. El filtro de la v2.62.1 descartaba cualquier ruta con ese prefijo; ahora descarta solo los métodos MCP concretos que se confunden con rutas, como `resources/templates/list` o `notifications/tools/list_changed` (HCD-075, hallazgo H-01 de la [auditoría del 2026-12-03](docs/audits/2026-12-03-acr-adm-project.md)). Un nombre sin directorio que el documento cita también con su ruta completa sigue sin avisar.
+
 ## [v2.62.1] - 2026-12-02
 
 ### Fixed
