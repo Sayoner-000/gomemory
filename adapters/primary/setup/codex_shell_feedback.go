@@ -31,6 +31,24 @@ func CodexShellFeedbackSupported() bool {
 	return CodexShellFeedbackVersionSupported(CodexInstalledVersion())
 }
 
+// codexPlanSignalVersions son las versiones de Codex en las que el payload de
+// UserPromptSubmit trae permission_mode "plan" solo en modo Plan (HCD-077). La
+// sonda de 0.167.0 (docs/evidence/hcd077/codex-0.167.0.md) observó que
+// permission_mode refleja la política de aprobación y no el modo de
+// colaboración, así que la lista está vacía. Añadir una versión exige repetir
+// la sonda en ella.
+var codexPlanSignalVersions = map[string]bool{}
+
+// CodexPlanSignalVersionSupported reporta si esa versión de Codex tiene la
+// señal de entrada a plan verificada. No extrapola entre versiones.
+func CodexPlanSignalVersionSupported(version string) bool {
+	return codexPlanSignalVersions[strings.TrimSpace(version)]
+}
+
+// CodexPlanSignalAny reporta si hay alguna versión verificada: si no la hay,
+// quien decide la rama no necesita consultar la versión instalada.
+func CodexPlanSignalAny() bool { return len(codexPlanSignalVersions) > 0 }
+
 // CodexInstalledVersion devuelve la salida de `codex --version` sin espacios, o
 // "" si Codex no está instalado o no responde en 500 ms.
 func CodexInstalledVersion() string {

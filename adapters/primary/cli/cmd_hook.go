@@ -418,16 +418,29 @@ func hookPreCompact(deps *Deps) {
 // las instrucciones de recuperación + el contexto previo, y borra el marcador de
 // sesión para que el siguiente user-prompt-submit re-materialice las tools MCP
 // diferidas (que la compactación descarta) vía el bootstrap de ToolSearch.
+// postCompactPlanMarkers son los marcadores que la compactación borra para que
+// el siguiente prompt vuelva a llevar el bootstrap y el recordatorio de plan:
+// el de sesión (re-materializa las tools), el del documento de plan, el del
+// recordatorio (FR-008) y la ventana de palabras clave de Codex (HCD-077).
+func postCompactPlanMarkers(deps *Deps, root string) []string {
+	return []string{
+		sessionMarkerPath(deps, root),
+		planEnteredMarkerPath(deps, root),
+		planReminderMarkerPath(root),
+		planKeywordWindowPath(root),
+	}
+}
+
 func hookPostCompact(deps *Deps) {
 	// El payload trae la conversación compactada: se adopta antes de tocar su
 	// sesión y sus entregas (HCD-036).
 	_ = readHookStdin()
 	if root, err := deps.ProjectRepo.FindRoot(); err == nil {
-		_ = os.Remove(sessionMarkerPath(deps, root))
-		_ = os.Remove(planEnteredMarkerPath(deps, root))
+		for _, p := range postCompactPlanMarkers(deps, root) {
+			_ = os.Remove(p)
+		}
 		footprintReset(root)                        // tras compactar, la huella cuenta desde cero
 		_ = os.Remove(pendingAgentNoticePath(root)) // el aviso de US4 también arranca de cero
-		_ = os.Remove(planReminderMarkerPath(root)) // tras compactar, el recordatorio de plan vuelve a valer (FR-008)
 		_ = os.Remove(octopusEmittedPath(root))     // y la regla de Octopus se vuelve a comunicar (FR-008a)
 		ensureActiveSession(deps, root)             // R4: sin esto, toda memoria guardada tras
 		// compactar quedaba sin sesión asociada (ver dominio de RecoverySteps).
@@ -622,7 +635,9 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 	if strings.TrimSpace(prompt) != "" {
 		recordPromptProvenance(deps, project, prompt, socratica)
 	}
-	planDoc, planEntered := planEntryFromPrompt(deps, root, payload)
+	// Codex se identifica por --agent codex, no por el dialecto (HCD-077).
+	codex := hookAgentFlag(args) == "codex"
+	planDoc, planEntered := planEntryFromPrompt(deps, root, planEntryPayloadFor(root, codex, payload))
 
 	marker := sessionMarkerPath(deps, root)
 	if _, err := os.Stat(marker); err == nil {
@@ -651,14 +666,15 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 		if msg, ok := computeSaveNudge(deps, root, project); ok {
 			sections = append(sections, domain.HookSection{Name: "nudge", Priority: domain.HookPriorityMemory, Text: msg})
 		}
-		// Recordatorio de modo plan (feature 019, Historia 2). Sin señal de
-		// entrada observable (Codex, dialecto json), va en CADA turno. Claude
-		// Code sí la tiene —permission_mode, EnterPlanMode—, y como
-		// additionalContext se acumula en el historial, repetirlo era ruido:
-		// ahí sale al inicio, tras compactar y al entrar en plan (feature 035,
-		// FR-008). Sobra en el turno que ya entregó el documento completo.
+		// Recordatorio de modo plan (feature 019, Historia 2). Como
+		// additionalContext se acumula en el historial, no se repite en cada
+		// turno donde hay otra señal: Claude Code (permission_mode) al inicio,
+		// tras compactar y al entrar en plan (feature 035, FR-008); Codex por
+		// palabras clave mientras no tenga señal verificada (HCD-077). Los
+		// demás dialectos sin señal lo siguen recibiendo en cada turno. Sobra
+		// en el turno que ya entregó el documento completo.
 		if msg, ok := computePlanModeReminderWithLang(deps.SettingsRepo.Read(root).Language, deps.SettingsRepo.Read(root).AtomicPlanDisabled); ok && !planEntered {
-			if dialect != dialectClaude || claimPlanReminder(root, payload) {
+			if subsequentPlanReminder(root, dialect, codex, payload, prompt) {
 				sections = append(sections, domain.HookSection{Name: "plan_reminder", Priority: domain.HookPriorityPlan, Text: msg})
 			}
 		} else if planEntered {
@@ -696,7 +712,7 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 	// ese principio prohíbe.
 	_ = writeHookMarker(marker)
 	settings := deps.SettingsRepo.Read(root)
-	bootstrap := buildMemoryToolBootstrap(!settings.CodeGraphDisabled, settings.OctopusEnabled)
+	bootstrap := firstPromptBootstrap(args, settings)
 	// El bootstrap ya lleva la regla de Octopus si está activa: se anota para
 	// no repetirla en los turnos siguientes salvo que cambie (FR-008a).
 	recordOctopusEmitted(root, settings.OctopusEnabled)
@@ -1687,6 +1703,30 @@ func gomemoryBootstrapToolNames(octopusEnabled bool) []string {
 // Si el proveedor no está conectado, ToolSearch simplemente no encuentra esos
 // nombres — degradación silenciosa, sin necesidad de detectar su
 // disponibilidad de antemano (domain.CodeGraphMCPDiscoveryTools).
+// firstPromptBootstrap elige el bootstrap del primer prompt. Solo el hook
+// instalado con --agent codex recibe la variante de Codex (HCD-077): la opción
+// es explícita porque no está garantizado que solo Codex envíe --emit=json.
+// Cualquier otro agente recibe el bootstrap de siempre.
+func firstPromptBootstrap(args []string, settings ports.SettingsData) string {
+	if hookAgentFlag(args) == "codex" {
+		return buildCodexToolBootstrap(settings.OctopusEnabled)
+	}
+	return buildMemoryToolBootstrap(!settings.CodeGraphDisabled, settings.OctopusEnabled)
+}
+
+// buildCodexToolBootstrap es el bootstrap del primer prompt para Codex
+// (HCD-077). Codex no tiene ToolSearch ni la sintaxis select: de Claude Code:
+// expone las tools MCP ya cargadas, agrupadas por servidor (mcp__gomemory), así
+// que basta con pedir lo que el bootstrap de Claude pide después de cargarlas.
+// La regla de Octopus nombra mcp__gomemory__octopus_route_task, que Codex
+// resuelve (sonda de HCD-077, docs/evidence/hcd077/codex-0.167.0.md).
+func buildCodexToolBootstrap(octopusEnabled bool) string {
+	return `Antes de responder, llama a get_context() para cargar la memoria previa del proyecto ` +
+		`(tools de gomemory: mcp__gomemory). Si entras en modo plan o la tarea pide un plan, ` +
+		`llama además a get_plan_context() ANTES de redactarlo.` +
+		octopusDelegationPolicy(octopusEnabled, "")
+}
+
 func buildMemoryToolBootstrap(includeCodeGraphProvider, octopusEnabled bool) string {
 	names := gomemoryBootstrapToolNames(octopusEnabled)
 	if includeCodeGraphProvider {

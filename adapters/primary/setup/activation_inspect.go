@@ -149,6 +149,8 @@ func (a *ActivationInspector) inspectAgentScope(agent domain.AgentCapability, di
 	if disabled {
 		state = domain.StateMissing
 		detail = "atomic_plan_disabled=true en este ámbito"
+	} else if agent.Name == "codex" {
+		detail = codexTurnReminderDetail()
 	} else if agent.Name == "opencode" && scope == domain.ScopeUser {
 		// En OpenCode el recordatorio lo entrega el plugin: si la versión
 		// instalada no lo carga, el canal está roto aunque el ajuste esté activo.
@@ -211,6 +213,22 @@ func inspectCodexHooks() domain.ActivationChannel {
 	return ch
 }
 
+// codexTurnReminderDetail describe cómo recibe Codex el recordatorio de plan.
+// Solo el hook con --agent codex aplica la política de HCD-077; uno sin migrar
+// lo sigue emitiendo en cada turno, y el detalle lo dice porque es lo que pasa.
+// El hook de Codex es global: el mismo texto vale para cualquier ámbito.
+func codexTurnReminderDetail() string {
+	h, ok := CodexPlanEntryHook()
+	if !ok || !CodexHookInstalado(h) {
+		return "recordatorio por turno activo"
+	}
+	if CodexPlanSignalAny() && CodexPlanSignalVersionSupported(CodexInstalledVersion()) {
+		return "recordatorio de plan al inicio, tras compactar y al entrar en modo plan (permission_mode)"
+	}
+	return "recordatorio de plan al inicio, tras compactar y en prompts con palabras clave (plan, enfoque, estrategia…): " +
+		"Codex no expone la entrada a modo plan, así que es de mejor esfuerzo"
+}
+
 // inspectCodexPlanEntry comprueba el artefacto REAL que sostiene el nivel 2 en
 // Codex: el hook UserPromptSubmit de ~/.codex/config.toml.
 //
@@ -234,6 +252,20 @@ func inspectCodexPlanEntry() domain.ActivationChannel {
 		ch.State = domain.StateOK
 		ch.Detail = "hook " + h.Event + " → mem hook " + h.Sub + " en ~/.codex/config.toml"
 		return ch
+	}
+	// Presente pero sin --agent codex (instalación anterior a HCD-077): sigue
+	// funcionando con la salida de siempre, así que no falta; está
+	// desactualizado y setup-mcp lo migra.
+	if h.Agent != "" {
+		legacy := h
+		legacy.Agent = ""
+		if CodexHookInstalado(legacy) {
+			fix := domain.CorreccionPara("codex", domain.ScopeUser).Comando
+			ch.State = domain.StateOutdated
+			ch.Detail = "el hook " + h.Event + " (mem hook " + h.Sub + ") no lleva --agent " + h.Agent +
+				": Codex recibe el bootstrap de Claude y el recordatorio de plan en cada turno; ejecuta " + fix
+			return ch
+		}
 	}
 	ch.State = domain.StateMissing
 	ch.Detail = "falta el hook " + h.Event + " (mem hook " + h.Sub + ") en ~/.codex/config.toml"

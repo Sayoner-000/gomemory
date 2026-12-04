@@ -649,7 +649,7 @@ func setupCodexGlobal(ref BinRef) bool {
 	}
 	if hooksAdded > 0 {
 		humanf("  ✓ codex: %d hook(s) del ciclo de gomemory registrado(s) en config.toml\n", hooksAdded)
-		humanln("  ○ codex: autoriza los hooks nuevos en tu próxima sesión de Codex para que queden activos")
+		humanln("  ○ codex: autoriza los hooks nuevos o actualizados en tu próxima sesión de Codex para que queden activos")
 	}
 	humanln("  ✓ codex: ~/.codex/config.toml actualizado con registro global (gomemory)")
 	return true

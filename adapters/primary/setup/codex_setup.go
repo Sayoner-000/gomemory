@@ -49,7 +49,10 @@ var codexGomemoryHooks = []CodexHook{
 	// arrancar, en un archivo estático que compite con todo el contexto y se
 	// diluye según crece la conversación — la diferencia observable entre "el
 	// agente sigue el método" y "lo siguió al principio".
-	{Event: "UserPromptSubmit", Sub: "user-prompt-submit", Emit: "json"},
+	// --agent codex (HCD-077): elige el bootstrap y la política del
+	// recordatorio de plan propios de Codex. Migrarlo reescribe el comando y
+	// Codex vuelve a pedir que se autorice.
+	{Event: "UserPromptSubmit", Sub: "user-prompt-submit", Emit: "json", Agent: "codex"},
 	// Captura pasiva de aprendizajes de subagentes (feature 030, US3,
 	// capacidad C3). Añadida AL FINAL: codex_gomemory_hooks_test.go usa el
 	// índice [2] para llegar a Stop, y añadir aquí no lo desplaza.
@@ -263,7 +266,7 @@ func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
 			if GomemoryHookIndex(cmd, h.Sub) < 0 {
 				continue
 			}
-			if h.Agent != "" && !strings.Contains(" "+cmd+" ", " --agent "+h.Agent+" ") {
+			if h.Agent != "" && !codexHookAgent(cmd, h.Agent) {
 				continue
 			}
 			if h.Emit == "" && !strings.Contains(cmd, "--emit") {
@@ -275,6 +278,14 @@ func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
 		}
 	}
 	return false
+}
+
+// codexHookAgent reporta si el comando declara --agent <agent>, en cualquiera
+// de las dos formas que acepta el hook (hookAgentFlag): `--agent codex` o
+// `--agent=codex` (HCD-077).
+func codexHookAgent(command, agent string) bool {
+	padded := " " + command + " "
+	return strings.Contains(padded, " --agent "+agent+" ") || strings.Contains(padded, " --agent="+agent+" ")
 }
 
 func codexHookEmits(command, emit string) bool {

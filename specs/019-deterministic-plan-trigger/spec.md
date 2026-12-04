@@ -303,9 +303,17 @@ agente y el canal exactos.
 - **FR-005**: Al entrar en modo plan, el sistema DEBE poner a disposición del agente el método de
   descomposición atómica y el historial del proyecto antes de que redacte, sin intervención manual,
   **en cualquier punto de la sesión** y no solo en su primer turno.
+  *(Precisado por HCD-077, 2026-12-04: en Codex sin señal de entrada verificada —en 0.167.0
+  `permission_mode` refleja la política de aprobación y no el modo Plan— la garantía es de mejor
+  esfuerzo por palabras clave del prompt. No cubre una entrada a plan sin palabra clave ni una
+  petición dentro de la ventana de 10 prompts tras un recordatorio; esos casos los cubre solo la
+  instrucción permanente del protocolo, y `mem doctor` declara la degradación.)*
 - **FR-006**: Donde el agente exponga una señal observable de entrada al modo plan, la activación
   DEBE apoyarse en esa señal; donde no exista, el sistema DEBE emitir el disparador en cada turno,
   de forma que su vigencia no dependa de la antigüedad de la sesión.
+  *(Precisado por HCD-077, 2026-12-04: en Codex, donde el disparador se acumula en el historial,
+  ya no se emite en cada turno: sale al inicio, tras compactar y en los prompts que piden un plan
+  por palabra clave. Los demás agentes sin señal no cambian.)*
 - **FR-007**: El contenido que el sistema emita hacia el agente DEBE respetar el límite de tamaño
   del canal, priorizando el método sobre el historial, sin truncamiento a mitad de frase y dejando
   indicado cómo recuperar el material omitido.
@@ -394,7 +402,7 @@ agente y el canal exactos.
   devoluciones sobre solicitudes triviales.
 - **SC-003**: En 5 de 5 intentos, entrar en modo plan después de al menos tres turnos de sesión
   produce un plan que referencia al menos un elemento del historial del proyecto que la persona no
-  mencionó.
+  mencionó. *(HCD-077: en Codex sin señal es de mejor esfuerzo, con los mismos huecos que FR-005.)*
 - **SC-004**: 0 regresiones en la activación del brazo extensor, medidas con la misma verificación
   antes y después del cambio.
 - **SC-005**: 0 entradas de configuración de terceros perdidas y 0 entradas propias duplicadas tras

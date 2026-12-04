@@ -119,6 +119,8 @@ func perTurnStatePaths(deps *Deps, root string) []string {
 		planReminderMarkerPath(root),
 		octopusEmittedPath(root),
 		markersNotePath(root),
+		codexVersionMarkerPath(root),
+		planKeywordWindowPath(root),
 	}
 }
 
