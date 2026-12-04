@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.64.0] - 2026-12-04
+
+### Changed
+
+- El primer prompt de Codex ya no trae la instrucción de `ToolSearch` con su línea `select:`, que Codex no puede ejecutar. Con el hook `user-prompt-submit` instalado con `--agent codex`, el arranque pide `get_context()` y, para planificar, `get_plan_context()` en 223 caracteres. Claude Code, OpenCode y agy reciben el mismo bootstrap que antes (HCD-077).
+- En Codex el recordatorio de modo plan deja de repetirse en cada turno. Sale al inicio, después de compactar y en los prompts que piden un plan por palabra clave (`plan`, `planificar`, `enfoque`, `estrategia`, `approach`, `/plan`…), y no vuelve a salir por palabra clave en los 10 prompts siguientes. La sonda de Codex 0.167.0 mostró que `permission_mode` refleja la política de aprobación y no el modo Plan, así que en Codex ese campo se ignora y la entrada a plan a mitad de sesión es de mejor esfuerzo. Con ajustes por defecto, lo inyectado en los diez primeros prompts baja de 6 128 a 2 375 caracteres ([mediciones](docs/evidence/hcd077/after.md), [sonda](docs/evidence/hcd077/codex-0.167.0.md)).
+- `mem setup-mcp` añade `--agent codex` al hook `user-prompt-submit` de Codex y conserva la ruta del binario. Codex pedirá autorizar de nuevo el hook. Mientras no se migre, el hook antiguo funciona como antes y `mem doctor` lo marca desactualizado con el comando que lo arregla. El canal `turn_reminder` de Codex en `mem doctor` describe la política nueva y declara la degradación.
+
 ## [v2.63.0] - 2026-12-03
 
 ### Added

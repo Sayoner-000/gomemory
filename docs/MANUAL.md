@@ -265,7 +265,7 @@ Esto:
 | `SessionStart` (`compact`) | `post-compact` | Después de compactar, reinyecta recuperación + memoria de sesión + contexto indexado y reactiva las tools MCP diferidas. |
 | `PostCompact` | `compact-summary` | Persiste el resumen producido por la compactación sin cerrar la sesión. |
 | `SessionEnd` | `session-end` | Cierra la sesión de esta conversación como **red de seguridad** (acepta `summary` por stdin), aunque el modelo no llame `end_session`. Nunca cierra la de otro agente que trabaje en el mismo proyecto. |
-| `UserPromptSubmit` | `user-prompt-submit` | En el **primer** prompt activa las tools MCP de memoria e inyecta el recordatorio del protocolo; luego es pasivo. En **cada** prompt persiste el texto del turno como provenance (`origin_prompt`) de lo que se guarde y, si la intercepción de Socratica está activa para el agente, añade la directiva para refinarlo (§20); la procedencia de los textos de Socratica se limpia. En OpenCode el equivalente es `chat.message` → `mem hook prompt`, y el plugin aplica la decisión de `mem hook socratica-decide`. |
+| `UserPromptSubmit` | `user-prompt-submit` | En el **primer** prompt activa las tools MCP de memoria e inyecta el recordatorio del protocolo; luego es pasivo. Con `--agent codex`, el primer prompt pide `get_context()` sin `ToolSearch`, que Codex no tiene. En **cada** prompt persiste el texto del turno como provenance (`origin_prompt`) de lo que se guarde y, si la intercepción de Socratica está activa para el agente, añade la directiva para refinarlo (§20); la procedencia de los textos de Socratica se limpia. En OpenCode el equivalente es `chat.message` → `mem hook prompt`, y el plugin aplica la decisión de `mem hook socratica-decide`. |
 | `SubagentStart` | `subagent-start` | Inyecta un aviso mínimo de solo lectura para el subagente (sin transferir el volcado completo de memorias) y preserva la trazabilidad de la delegación. Con `agent_type` `splash` no emite nada: ese revisor arranca sin memoria (HCD-047). |
 | `SubagentStop` | `subagent-stop` | Registra la actividad del subagente y captura los ítems válidos de su sección de aprendizajes. |
 | `Stop` | `turn-end` | Al terminar cada turno, registra automáticamente (sin gastar tokens del agente) qué archivos se editaron y qué comandos corrieron, como memoria tipo `checkpoint`. Turnos de puro chat no generan nada. En OpenCode el equivalente es el evento `session.idle`. |
@@ -350,9 +350,12 @@ tras 4 horas sin actividad. Para cerrarla antes, usa el mismo nombre que tenía:
   con más de 4 h sin actividad se cierra con su respaldo.
 - **Recordatorios por turno.** En Claude Code, el recordatorio de modo plan sale
   al inicio, tras compactar y al entrar en plan, y la regla de Octopus al inicio,
-  tras compactar o al cambiar su activación. En Codex el recordatorio de plan
-  sigue en cada turno (no tiene señal de entrada a plan). En OpenCode ambos van
-  en cada turno porque `system.transform` no se acumula en el historial.
+  tras compactar o al cambiar su activación. Codex no avisa al hook de que
+  está en modo Plan, así que el recordatorio sale al inicio, tras compactar y
+  en los prompts que piden un plan por palabra clave, como mucho una vez cada
+  10 prompts. Requiere el hook con `--agent codex`; sin él, sigue en cada
+  turno. En OpenCode ambos van en cada turno porque `system.transform` no se
+  acumula en el historial.
 - **Rastro.** `mem doctor` muestra «protecciones (7 días)»: duplicados
   descartados, salidas recortadas y salidas excluidas de la compresión.
 
@@ -1690,6 +1693,23 @@ instalar. El tope efectivo es el menor entre el ajuste y el límite del canal
 Con un presupuesto muy bajo el recorte deja sobre todo el aviso, así que
 conviene medir el arranque real del proyecto antes de fijarlo
 ([mediciones](evidence/hcd076/after.md)).
+
+El hook `user-prompt-submit` de Codex también se registra con `--agent codex`
+desde v2.64.0. Con esa forma, el primer prompt pide `get_context()` y, para
+planificar, `get_plan_context()`, sin la instrucción de `ToolSearch` que Codex
+no puede ejecutar. El recordatorio de modo plan sale al inicio, tras compactar
+y en los prompts que contienen `plan`, `planificar`, `planificación`,
+`enfoque`, `estrategia`, `approach`, `strategy` (o empiezan por `/plan`).
+Después de salir por palabra clave no se repite en los 10 prompts siguientes.
+Codex 0.167.0 envía en `permission_mode` la política de aprobación y no el
+modo Plan, así que en Codex ese campo se ignora: una entrada a plan sin
+palabra clave no recibe el recordatorio, y `mem doctor` lo declara
+([sonda](evidence/hcd077/codex-0.167.0.md), [mediciones](evidence/hcd077/after.md)).
+
+Para migrar una instalación anterior, ejecuta
+`mem setup-mcp --scope global --agents codex` y autoriza de nuevo el hook en
+Codex. Hasta entonces el hook antiguo funciona como antes y `mem doctor` lo
+marca desactualizado.
 
 `mem doctor` muestra el nivel efectivo, el uso del almacén de originales, el
 estado por runtime y los ajustes adaptativos. Con `--strict`, un nivel `max`
