@@ -7,6 +7,17 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.63.0] - 2026-12-03
+
+### Added
+
+- `mem hcd rectify-red --evidence ID --reason ... --quote ...` deja constancia de un intento de rojo (`--expect-fail`) cuyo comando pasó. Añade un evento de auditoría que apunta a la evidencia original y guarda el motivo, la cita y el cliente. La evidencia original sigue intacta, el evento no cuenta como verde ni como rojo observado, y `mem hcd show --json` enumera los intentos no observados con su estado de rectificación. No sustituye al rojo obligatorio de la tarea 1 en un `fix`.
+- El ajuste de proyecto `codex_context_budget` fija en caracteres el tope del contexto que `mem hook session-start` entrega a Codex. Solo actúa cuando el hook se invoca con `--agent codex` y el valor es menor que el tope del canal (10 000). Sin el ajuste, la salida de todos los agentes es la de antes (HCD-076, [mediciones](docs/evidence/hcd076/after.md)).
+
+### Changed
+
+- El hook shell de Codex admite 0.167.0 además de 0.166.0. Con `tool_output_compression` activo y el hook registrado, las salidas largas de Bash pasan a una referencia recuperable mediante `continue: false` y `stopReason`. La compresión no cubre salidas MCP de terceros ni el historial de la sesión. `mem doctor` informa del estado según la versión instalada y explica cómo activar la compresión sin confundirla con el registro del hook ([sonda](docs/evidence/hcd076/codex-0.167.0.md)).
+
 ## [v2.62.2] - 2026-12-03
 
 ### Fixed

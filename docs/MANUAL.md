@@ -1673,12 +1673,23 @@ y repetitivas; el hook solo reescribe con ganancia recuperable):
   resultado que en Claude), pero la sustitución final depende del runtime:
   modo best-effort. `mem doctor` lo presenta como activo (best-effort), no
   como fallo.
-- Codex: límite del runtime, no un bug pendiente. Codex rechaza la
-  sustitución de salidas (`updatedMCPToolOutput`) y marca el hook como
-  fallido, así que gomemory no registra este hook en Codex y `mem install`
-  retira el de versiones anteriores a la 2.27.1. Sus vías de ahorro son el
-  paquete de contexto (`mem pack build`, §10) y la búsqueda de código que
-  comprime en origen (`search_code`/`get_symbol` de gomemory).
+- Codex 0.166.0 y 0.167.0: el hook shell (`PostToolUse` sobre `Bash`)
+  sustituye las salidas largas por una referencia recuperable con
+  `continue: false` y `stopReason`. Actúa solo si el host confía en el hook,
+  si `tool_output_compression` está activo en `.memory/settings.json` y si la
+  versión instalada figura en la lista verificada. No cubre salidas MCP
+  ajenas, como `codegraph_explore`, ni el historial de la sesión. `mem doctor`
+  informa del estado de cada condición. Las versiones posteriores no se dan
+  por compatibles sin una sonda nueva ([sonda 0.167.0](evidence/hcd076/codex-0.167.0.md)).
+
+El ajuste `codex_context_budget` de `.memory/settings.json` limita el arranque
+de Codex. Se mide en caracteres y solo actúa en `mem hook session-start`
+cuando el hook recibe `--agent codex`, forma que registra `mem setup-mcp` al
+instalar. El tope efectivo es el menor entre el ajuste y el límite del canal
+(10 000 caracteres). Para otros agentes, o sin el ajuste, la salida no cambia.
+Con un presupuesto muy bajo el recorte deja sobre todo el aviso, así que
+conviene medir el arranque real del proyecto antes de fijarlo
+([mediciones](evidence/hcd076/after.md)).
 
 `mem doctor` muestra el nivel efectivo, el uso del almacén de originales, el
 estado por runtime y los ajustes adaptativos. Con `--strict`, un nivel `max`
@@ -1823,7 +1834,7 @@ O, para una sesión: `codex --add-dir ~/.local/share/gomemory`.
 | Qué | Dónde |
 |---|---|
 | Intención, alcance, historias, aclaraciones, slices, tareas y evidencia (la escribe el motor) | `hcd/HCD-NNN-<slug>.md`, un solo documento por unidad |
-| Unidad activa, evidencia, aprobaciones, revisiones y reapuntes pendientes | Tablas `hcd_units`, `hcd_evidence`, `hcd_approvals`, `hcd_definition_reviews` y `hcd_pending_retargets` de la base del proyecto |
+| Unidad activa, evidencia, rectificaciones de rojo, aprobaciones, revisiones y reapuntes pendientes | Tablas `hcd_units`, `hcd_evidence`, `hcd_approvals`, `hcd_definition_reviews` y `hcd_pending_retargets` de la base del proyecto |
 | Decisiones (carril, aclaraciones, aprobación, promoción, cierre) | Memorias `type=decision` enlazadas al documento |
 | Unidad activa | Una por proyecto; aparece como «HCD activo» en el contexto de arranque |
 
@@ -1832,6 +1843,7 @@ O, para una sesión: `codex --add-dir ~/.local/share/gomemory`.
 - **La casilla no es la prueba.** Una tarea solo está verificada cuando `mem hcd verify` ejecutó su comprobación y pasó. El motor marca la casilla y escribe la sección Evidencia; lo escrito a mano no cuenta.
 - **La evidencia caduca.** Si cambia el código o las tareas, la evidencia anterior deja de valer y hay que volver a verificar. Se conserva en el documento como «caducada».
 - **TDD en las correcciones.** En un `fix`, antes del cambio hay que observar que la reproducción falla (`--expect-fail`). Sin ese rojo no se puede cerrar.
+- **Un rojo que pasó no se borra.** Si un intento con `--expect-fail` terminó en verde porque el comando no reproducía el fallo, `mem hcd rectify-red --evidence ID --reason ... --quote ...` añade una rectificación con motivo y cita. La evidencia original queda intacta, el evento no cuenta como verde ni como rojo observado, y el rojo obligatorio de la tarea 1 sigue pendiente.
 - **Las aprobaciones son citas.** El motor guarda tu respuesta literal; vale «apruebo», «aprobar» o la revisión de 12 caracteres. Si cambias la definición después de aprobarla, la aprobación deja de valer; añadir slices o tareas no la anula.
 - **La Constitución y el Playbook mandan.** Cada skill los lee antes de definir, aprobar, implementar y cerrar. Si cambias la Constitución (por ejemplo, desde la TUI) después de aprobar la definición, `analyze` lo avisa y el cierre pide volver a aprobarla con las reglas nuevas.
 - **`analyze` no escribe.** Clasifica los hallazgos en `CRITICAL`, `HIGH` y `MEDIUM`; con algún `CRITICAL` el cierre se rechaza.
@@ -1859,6 +1871,8 @@ mem hcd review --kind splash --action skip --revision <rev> --operation-id op-sk
 mem hcd approve --quote "apruebo"                # solo carril full
 mem hcd verify --task 1 --expect-fail -- 'go test ./save -run TestGuardar'   # rojo
 mem hcd verify --task 1 -- 'go test ./save -run TestGuardar'                 # verde
+# Rectificar un intento de rojo cuyo comando pasó:
+mem hcd rectify-red --evidence <ID> --reason "no reproducía el fallo" --quote "corregido por el equipo"
 mem hcd analyze --json
 mem hcd rename [unidad] --title "Nuevo título"   # renombra título y archivo (cualquier estado)
 mem hcd close --quote "apruebo"

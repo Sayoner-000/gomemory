@@ -209,6 +209,12 @@ que había dejado HCD-029.
 
 **Presupuesto y concesiones en `tool-output` (HCD-053 y HCD-054).** El hook `tool-output` comprime respuestas JSON ordenando los campos alfabéticamente para que la nota de recuperación aparezca de forma determinista en el primer campo. `runToolOutputBudget` anota la pista como mostrada solo si la salida se entrega dentro de los 150 ms del presupuesto. Si el proceso supera el plazo, `toolOutputCompress` descarta la salida y omite la llamada a `GrantAutomaticOriginals`, de modo que no se conceden referencias de almacenamiento que el agente nunca llegó a recibir.
 
+## Rectificación de rojos y arranque de Codex (v2.63.0)
+
+El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apuntando al ID del intento original y sin tareas marcadas. `HCDState.RedAttemptCorrection` lo reconoce solo si el intento era `--expect-fail`, pasó, el evento es posterior, trae motivo, cita y cliente y no marca tareas. `HCD.RectifyRed` lo añade sin tocar la evidencia original y `toResponse` publica `unobserved_red_attempts` con `rectified` en `mem hcd show --json`. El evento no cuenta como verde ni como rojo observado, así que no sustituye la reproducción fallida que exige el primer intento de un `fix`.
+
+`sessionStartLimit` en `adapters/primary/cli/hook_budget.go` baja el tope del arranque solo cuando el hook se invoca con `--agent codex` y `.memory/settings.json` fija `codex_context_budget` por debajo del límite del canal. El dialecto shell de Codex usa un mapa exacto de versiones verificadas, 0.166.0 y 0.167.0; `CodexShellFeedbackSupported` se comprueba en cada ejecución y `mem doctor` informa del estado sin extrapolar a versiones nuevas. La compresión cubre salidas de Bash, no salidas MCP de terceros.
+
 ## Cableado de agy en expand e idioma del proyecto (HCD-055 y HCD-056)
 
 **Diagnóstico y retiro de `agy` en `mem expand` (HCD-055).** `CheckExpandWiring` y `RemoveExpandHooks` en `adapters/primary/setup/expand_wiring.go` leen y limpian también `~/.gemini/settings.json` para Antigravity CLI (`agy`). `mem expand status` muestra `agy ✓/✗` en texto e incluye `wiring.agy` en `--json`, comprobando que el grupo `gomemory-lifecycle` esté habilitado y registre los cinco eventos (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse` y `Stop`) con los comandos y matchers que escribe el instalador.
