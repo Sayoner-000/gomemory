@@ -199,7 +199,12 @@ func hookSessionStart(deps *Deps, args []string) {
 	// entregaContextoDeArranque solo anota lo que este recorte deja pasar
 	// (C-002 de acr_961a1676, HCD-037).
 	dialect := sessionStartDialect(args, os.Getenv)
-	ctx, _ := fitHookSections(deps, agentOfDialect(dialect), arranqueSections(entregaContextoDeArranque(deps)))
+	limit := sessionStartLimit(deps, root, args)
+	agent := agentOfDialect(dialect)
+	if hookAgentFlag(args) != "" {
+		agent = hookAgentFlag(args)
+	}
+	ctx, _ := fitHookSectionsLimit(deps, agent, arranqueSections(entregaContextoDeArranqueLimit(deps, limit)), limit)
 	if out := renderSessionStart(dialect, ctx, avisos); out != "" {
 		fmt.Print(out)
 	}
@@ -287,6 +292,12 @@ func arranqueSections(memory string) []domain.HookSection {
 //
 // Vive fuera de hookSessionStart, que termina en os.Exit, para poder verificarla.
 func entregaContextoDeArranque(deps *Deps) string {
+	return entregaContextoDeArranqueLimit(deps, domain.HookInlineContextMaxChars)
+}
+
+// entregaContextoDeArranqueLimit anota lo que deja pasar un tope propio (el de
+// Codex con codex_context_budget, HCD-076); con el tope del canal es idéntica.
+func entregaContextoDeArranqueLimit(deps *Deps, limit int) string {
 	ctx, err := deps.ContextBuilder.Build()
 	if err != nil || ctx == "" {
 		return ""
@@ -299,8 +310,8 @@ func entregaContextoDeArranque(deps *Deps) string {
 	// anotan las entradas que el recorte deja pasar completas, y el canal no se
 	// registra (HCD-037). El tope se mide en caracteres, no en bytes (C-001 de
 	// acr_6793454b).
-	if utf8.RuneCountInString(out) > domain.HookInlineContextMaxChars {
-		visible, _ := domain.FitHookOutput(arranqueSections(out), domain.HookInlineContextMaxChars)
+	if utf8.RuneCountInString(out) > limit {
+		visible, _ := domain.FitHookOutput(arranqueSections(out), limit)
 		markVisibleDelivered(deps, ctx, visible)
 		return out
 	}

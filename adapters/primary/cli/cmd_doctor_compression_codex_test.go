@@ -8,12 +8,13 @@ import (
 )
 
 // T077 (feature 035, FR-025): doctor dice con honestidad dónde comprime Codex.
+// Desde HCD-076 el estado depende de la versión instalada: una versión sin
+// contrato observado se declara no verificada (la sonda se sustituye).
 func TestToolOutputHookStates_CodexSoloEnOrigen(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
+	home := withCodexVersion(t, "codex-cli 0.159.0", "")
 	t.Setenv("USERPROFILE", home)
 	got := toolOutputHookStates(t.TempDir(), true)["codex"]
-	if !strings.Contains(got, "solo en origen") || !strings.Contains(got, "sin verificar") {
+	if !strings.Contains(got, "no verificada") || !strings.Contains(got, "no se registra ni actúa") {
 		t.Errorf("estado de Codex: %q", got)
 	}
 	_ = os.MkdirAll(filepath.Join(home, ".codex"), 0o700)

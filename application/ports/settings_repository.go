@@ -29,6 +29,9 @@ type SettingsData struct {
 	// Budget es el techo blando (en CARACTERES emitidos) de get_context. <=0 =
 	// sin límite (opt-in). Reduce la huella persistente del contexto de arranque.
 	Budget int `json:"budget,omitempty"`
+	// CodexContextBudget es el techo (CARACTERES) del contexto de arranque de
+	// Codex (HCD-076). Ausente/0 = sin cambio respecto al de los demás agentes.
+	CodexContextBudget int `json:"codex_context_budget,omitempty"`
 	// CompactThreshold es la huella (en caracteres emitidos por gomemory en la
 	// sesión) a partir de la cual el hook de fin de turno sugiere compactar. <=0 =
 	// desactivado.

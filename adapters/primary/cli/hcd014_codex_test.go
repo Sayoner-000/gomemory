@@ -50,7 +50,7 @@ func TestHCD014CodexShellInstallation(t *testing.T) {
 	if !setup.CodexShellFeedbackVersionSupported("codex-cli 0.166.0") {
 		t.Fatal("observed version not recognized")
 	}
-	for _, version := range []string{"", "codex-cli 0.159.0", "codex-cli 0.167.0", "unexpected"} {
+	for _, version := range []string{"", "codex-cli 0.159.0", "codex-cli 0.168.0", "unexpected"} {
 		if setup.CodexShellFeedbackVersionSupported(version) {
 			t.Fatalf("unverified version promoted: %s", version)
 		}

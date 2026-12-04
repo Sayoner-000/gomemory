@@ -33,13 +33,16 @@ type CodexHook struct {
 	// Emit fija el dialecto de salida. Stop y UserPromptSubmit de Codex exigen
 	// JSON incluso cuando no hay contexto que inyectar.
 	Emit string
+	// Agent identifica al host en hooks cuyo comando comparten varios agentes
+	// (HCD-076): session-start es el mismo en Claude Code y en Codex.
+	Agent string
 }
 
 // codexGomemoryHooks es el ciclo mínimo que hace que Codex ejerza memoria y no
 // solo pueda consultarla: contexto al arrancar, recuperación tras compactar, y
 // registro determinista de la actividad al cerrar cada turno.
 var codexGomemoryHooks = []CodexHook{
-	{Event: "SessionStart", Matcher: "startup|resume|clear", Sub: "session-start"},
+	{Event: "SessionStart", Matcher: "startup|resume|clear", Sub: "session-start", Agent: "codex"},
 	{Event: "SessionStart", Matcher: "compact", Sub: "post-compact"},
 	{Event: "Stop", Sub: "turn-end", Emit: "json"},
 	// Inyección por turno. Sin ella, Codex recibía el protocolo una sola vez al
@@ -214,6 +217,9 @@ func CodexHookCommand(h CodexHook, memCommand string) string {
 	if h.Emit != "" {
 		comando += " --emit=" + h.Emit
 	}
+	if h.Agent != "" {
+		comando += " --agent " + h.Agent
+	}
 	return comando
 }
 
@@ -255,6 +261,9 @@ func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
 			}
 			cmd, _ := accion["command"].(string)
 			if GomemoryHookIndex(cmd, h.Sub) < 0 {
+				continue
+			}
+			if h.Agent != "" && !strings.Contains(" "+cmd+" ", " --agent "+h.Agent+" ") {
 				continue
 			}
 			if h.Emit == "" && !strings.Contains(cmd, "--emit") {

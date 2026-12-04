@@ -7,10 +7,30 @@ import (
 	"path/filepath"
 	"strings"
 
+	"mem/adapters/primary/setup"
 	"mem/application/ports"
 	"mem/application/usecases"
 	"mem/domain"
 )
+
+// codexInstalledVersion es la sonda de versión de Codex; las pruebas la sustituyen.
+var codexInstalledVersion = setup.CodexInstalledVersion
+
+// codexShellHookState describe el hook shell de Codex para la versión instalada
+// (HCD-076): solo una versión con contrato observado puede actuar.
+func codexShellHookState(registered bool) string {
+	v := codexInstalledVersion()
+	switch {
+	case v == "":
+		return "Codex no detectado"
+	case !setup.CodexShellFeedbackVersionSupported(v):
+		return v + " no verificada para el hook shell: no se registra ni actúa"
+	case registered:
+		return v + " verificada; hook shell registrado; requiere confianza del host; no cubre MCP ni historial"
+	default:
+		return v + " verificada; hook shell no registrado (ejecuta mem install)"
+	}
+}
 
 // doctorCompressionJSON es la sección «Compresión» de `mem doctor` (feature
 // 033, FR-029), también bajo la clave "compression" de --json.
@@ -34,6 +54,11 @@ type doctorCompressionJSON struct {
 func toolOutputHookStates(root string, enabled bool) map[string]string {
 	states := map[string]string{"agy": "no disponible: PostToolUse de agy no entrega la salida", "claude": "inactivo", "codex": "solo en origen; sustitución externa deshabilitada por gomemory; soporte del host actual sin verificar (rechazo histórico en Codex 0.159.0)", "opencode": "inactivo"}
 	if !enabled {
+		// HCD-076 (C-08): el ajuste afecta también a Claude Code y OpenCode, así
+		// que no se activa solo; con una versión verificada se indica cómo.
+		if v := codexInstalledVersion(); v != "" && setup.CodexShellFeedbackVersionSupported(v) {
+			states["codex"] = v + " verificada para el hook shell; compresión de salidas desactivada en el proyecto: actívala con `mem settings --tool-output-compression` y `mem install` (afecta también a Claude Code y OpenCode)"
+		}
 		return states
 	}
 	if data, err := os.ReadFile(filepath.Join(root, ".claude", "settings.json")); err == nil && strings.Contains(string(data), "hook tool-output claude") {
@@ -44,16 +69,25 @@ func toolOutputHookStates(root string, enabled bool) map[string]string {
 	// La política local no es una prueba del soporte del host instalado.
 	// El rechazo histórico no se extrapola a otra versión ni superficie.
 	if home, err := os.UserHomeDir(); err == nil {
-		if data, err := os.ReadFile(filepath.Join(home, ".codex", "config.toml")); err == nil {
-			if strings.Contains(string(data), "hook tool-output codex-shell") {
-				states["codex"] = "hook shell registrado; condicionado a versión comprobada y confianza del host; no demuestra cobertura de MCP ni historial"
-			} else if strings.Contains(string(data), "hook tool-output codex") {
-				states["codex"] += " · hook antiguo registrado: ejecuta mem install para retirarlo"
-			}
+		data, _ := os.ReadFile(filepath.Join(home, ".codex", "config.toml"))
+		shell := strings.Contains(string(data), "hook tool-output codex-shell")
+		states["codex"] = codexShellHookState(shell)
+		if !shell && strings.Contains(string(data), "hook tool-output codex") {
+			states["codex"] += " · hook antiguo registrado: ejecuta mem install para retirarlo"
 		}
 	}
 	states["opencode"] = "activo (best-effort: emite reescritura, la sustitución depende del runtime)"
 	return states
+}
+
+// codexExternalOutputMechanism describe la cobertura de salidas externas en
+// Codex. El límite MCP queda documentado (HCD-076, Q2): el host no admite
+// reescribir salidas MCP de terceros.
+func codexExternalOutputMechanism() string {
+	if codexInstalledVersion() == "" {
+		return "Codex no detectado; no se infiere cobertura por registro o ejecución de hooks"
+	}
+	return "Codex: salidas de Bash comprimibles con el hook shell solo en versiones verificadas; las salidas MCP ajenas (p. ej. codegraph_explore) llegan sin comprimir porque el host no admite reescribirlas; no se infiere cobertura por registro o ejecución de hooks"
 }
 
 func buildDoctorCompression(deps *Deps, root string) doctorCompressionJSON {
@@ -71,7 +105,7 @@ func buildDoctorCompression(deps *Deps, root string) doctorCompressionJSON {
 			"own_output":              "configurado por el nivel de compresión; comprime antes de entregar; no demuestra ahorro de una sesión",
 			"selection":               "pack_build selecciona candidatos por consulta y presupuesto; no equivale a compresión del mismo contenido",
 			"session_delta":           "deduplicación de contexto y búsquedas en nivel max; full evita el delta; se reinicia tras compactación",
-			"external_output":         "Codex: sustitución deshabilitada por gomemory; soporte actual sin verificar; no se infiere por registro o ejecución de hooks",
+			"external_output":         codexExternalOutputMechanism(),
 			"conversation_compaction": "gestionada por el host; gomemory recupera contexto, no reemplaza la compactación del modelo",
 		},
 	}

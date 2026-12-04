@@ -5,12 +5,15 @@ import (
 	"testing"
 )
 
+// Desde HCD-076 el estado de Codex depende de la versión instalada (C-02): la
+// sonda se sustituye por una versión sin contrato observado para que la prueba
+// no dependa del Codex de la máquina.
 func TestHCD001DiagnosticStates(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	withCodexVersion(t, "codex-cli 0.159.0", "")
 	t.Setenv("USERPROFILE", t.TempDir())
 	for _, enabled := range []bool{false, true} {
 		got := toolOutputHookStates(t.TempDir(), enabled)["codex"]
-		if !strings.Contains(got, "sin verificar") || !strings.Contains(got, "deshabilitada") {
+		if !strings.Contains(got, "verific") || !strings.Contains(got, "0.159.0") {
 			t.Errorf("enabled=%v: debe separar política local de evidencia actual: %q", enabled, got)
 		}
 		if strings.Contains(got, "no permite") || strings.Contains(got, "siempre") {

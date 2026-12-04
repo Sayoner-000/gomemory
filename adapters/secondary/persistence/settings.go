@@ -36,6 +36,10 @@ type Settings struct {
 	// Budget: techo blando (CARACTERES) de get_context. Semántica normalizada en
 	// ReadSettings: ausente/0 → default; negativo → sin límite (opt-out).
 	Budget int `json:"budget,omitempty"`
+	// CodexContextBudget: techo (CARACTERES) del contexto de arranque que recibe
+	// Codex (HCD-076). Solo se aplica al arranque identificado como Codex;
+	// ausente/0 = sin cambio. Ajuste del proyecto, sin capa global (Q3).
+	CodexContextBudget int `json:"codex_context_budget,omitempty"`
 	// CompactThreshold: huella (caracteres emitidos/sesión) que dispara el
 	// recordatorio de compactación. Ausente/0 → default; negativo → desactivado.
 	CompactThreshold int `json:"compact_threshold,omitempty"`
