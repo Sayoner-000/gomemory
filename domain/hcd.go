@@ -130,7 +130,7 @@ type Evidence struct {
 // Passed: una evidencia manual cuenta como observación declarada; una de
 // comando solo pasa con código de salida 0. Una evidencia roja nunca verifica.
 func (e Evidence) Passed() bool {
-	return !e.ExpectFail && (e.Kind == EvidenceManual || e.ExitCode == 0)
+	return e.Kind != EvidenceRedCorrection && !e.ExpectFail && (e.Kind == EvidenceManual || e.ExitCode == 0)
 }
 
 // RedObserved: la evidencia roja solo vale si el comando falló de verdad.

@@ -15,24 +15,25 @@ import (
 )
 
 var (
-	commands = map[string]bool{"start": true, "show": true, "next": true, "clarify": true, "review": true, "approve": true, "verify": true, "analyze": true, "close": true, "cancel": true, "promote": true, "rename": true, "index": true, "history": true}
+	commands = map[string]bool{"start": true, "show": true, "next": true, "clarify": true, "review": true, "approve": true, "verify": true, "analyze": true, "close": true, "cancel": true, "promote": true, "rename": true, "index": true, "history": true, "rectify-red": true}
 	clients  = map[string]bool{"terminal": true, "claude": true, "codex": true, "opencode": true, "tui": true, "antigravity": true, "gemini": true, "pi": true}
 	// Flags que admite cada comando, además de --json y --client.
 	allowedFlags = map[string]map[string]bool{
-		"start":   {"kind": true, "lane": true, "title": true, "why": true, "intent": true},
-		"show":    {},
-		"next":    {},
-		"clarify": {"ask": true, "id": true, "answer": true},
-		"review":  {"kind": true, "action": true, "revision": true, "operation-id": true, "input": true, "quote": true, "attempt": true, "attempt-id": true, "reason": true, "finding": true, "finding-id": true, "id": true},
-		"approve": {"quote": true},
-		"verify":  {"task": true, "stale": true, "expect-fail": true, "manual": true},
-		"analyze": {},
-		"close":   {"quote": true},
-		"cancel":  {"quote": true},
-		"promote": {},
-		"rename":  {"title": true},
-		"index":   {"apply": true},
-		"history": {"file": true},
+		"start":       {"kind": true, "lane": true, "title": true, "why": true, "intent": true},
+		"show":        {},
+		"next":        {},
+		"clarify":     {"ask": true, "id": true, "answer": true},
+		"review":      {"kind": true, "action": true, "revision": true, "operation-id": true, "input": true, "quote": true, "attempt": true, "attempt-id": true, "reason": true, "finding": true, "finding-id": true, "id": true},
+		"approve":     {"quote": true},
+		"verify":      {"task": true, "stale": true, "expect-fail": true, "manual": true},
+		"rectify-red": {"evidence": true, "reason": true, "quote": true},
+		"analyze":     {},
+		"close":       {"quote": true},
+		"cancel":      {"quote": true},
+		"promote":     {},
+		"rename":      {"title": true},
+		"index":       {"apply": true},
+		"history":     {"file": true},
 	}
 	boolFlags = map[string]bool{"json": true, "expect-fail": true, "apply": true, "stale": true}
 )
@@ -225,6 +226,12 @@ func executeWithStdin(deps *clikit.Deps, args []string, stdin io.Reader, out, er
 		if err == nil {
 			data["evidence"] = map[string]any{"id": ev.ID, "tasks": ev.Tasks, "kind": ev.Kind, "expect_fail": ev.ExpectFail, "exit_code": ev.ExitCode, "passed": ev.Passed(), "red_observed": ev.RedObserved(), "excerpt": ev.Excerpt}
 		}
+	case "rectify-red":
+		var ev domain.Evidence
+		view, ev, err = uc.RectifyRed(ctx, usecases.HCDRectifyRedInput{ID: p.id, EvidenceID: p.flags["evidence"], Reason: p.flags["reason"], Quote: p.flags["quote"], Client: p.client})
+		if err == nil {
+			data["rectification"] = map[string]any{"id": ev.ID, "original_id": ev.Command, "tasks": ev.Tasks, "kind": ev.Kind, "details": ev.Excerpt}
+		}
 	case "close":
 		view, err = uc.Close(ctx, usecases.HCDCloseInput{ID: p.id, Quote: p.flags["quote"], Client: p.client})
 	case "cancel":
@@ -273,6 +280,14 @@ func toResponse(v usecases.HCDView, findings []domain.HCDFinding, data map[strin
 	if _, ok := data["definition_review"]; !ok {
 		data["definition_review"] = v.State.DefinitionReviewSummary()
 	}
+	var attempts []map[string]any
+	for _, e := range v.State.Evidence {
+		if e.Kind == domain.EvidenceCommand && e.ExpectFail && e.ExitCode == 0 {
+			_, corrected := v.State.RedAttemptCorrection(e)
+			attempts = append(attempts, map[string]any{"id": e.ID, "tasks": e.Tasks, "revision": e.Revision, "rectified": corrected})
+		}
+	}
+	data["unobserved_red_attempts"] = attempts
 	r := Response{ProtocolVersion: ProtocolVersion, OK: true, UnitID: v.Unit.ID, Kind: string(v.Unit.Kind), Lane: string(v.Unit.Lane), State: string(v.Unit.State), Stage: string(v.Stage), DocPath: v.Unit.DocPath, DefinitionRev: v.DefinitionRevision, WorkRev: v.WorkRevision, Approved: v.Approved, ConstitutionRev: v.State.ConstitutionRev, PlaybookRev: v.State.PlaybookRev, NormsChanged: v.State.NormsChanged(), Fingerprint: v.State.Fingerprint, RedMissing: v.RedMissing, NextAction: NextAction{Skill: v.Next.Skill, Command: v.Next.Command, Why: v.Next.Why}, Warnings: v.Warnings, Data: data}
 	for _, t := range v.Tasks {
 		r.Tasks = append(r.Tasks, Task{ID: t.ID, Text: t.Text, Check: t.Check, Status: string(t.Status)})

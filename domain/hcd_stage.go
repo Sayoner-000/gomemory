@@ -260,7 +260,7 @@ func (s HCDState) TaskStatuses() map[string]TaskStatus {
 	latest := map[string]Evidence{}
 	hadPassed := map[string]bool{}
 	for _, e := range s.Evidence {
-		if e.ExpectFail {
+		if e.ExpectFail || e.Kind == EvidenceRedCorrection {
 			continue
 		}
 		if e.Passed() {
@@ -355,6 +355,9 @@ func (s HCDState) RedMissing() []string {
 	attempted, observed := map[string]bool{}, map[string]bool{}
 	for _, e := range s.Evidence {
 		if !e.ExpectFail {
+			continue
+		}
+		if _, corrected := s.RedAttemptCorrection(e); corrected {
 			continue
 		}
 		for _, id := range e.Tasks {

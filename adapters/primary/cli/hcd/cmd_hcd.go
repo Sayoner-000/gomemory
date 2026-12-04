@@ -18,6 +18,8 @@ const usage = `Uso: mem hcd <comando> [unidad] [flags] [--json] [--client CLIENT
   verify  [unidad] --task N[,M] [--expect-fail] -- 'comando'
   verify  [unidad] --task N --manual 'observación'
   verify  [unidad] --stale [-- 'comando']  revalida las caducadas: sin comando, reejecuta el de cada tarea
+  rectify-red [unidad] --evidence ID --reason MOTIVO --quote 'autorización'
+                                   rectifica solo un intento rojo que pasó; conserva historial
   analyze [unidad]                 coherencia de la unidad (no escribe)
   close   [unidad] --quote 'cita del Implementador'
   cancel  [unidad] --quote 'motivo'

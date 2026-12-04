@@ -836,6 +836,8 @@ func renderEvidence(all []domain.Evidence, revision, fingerprint string) string 
 			result = "rojo NO observado (el comando pasó)"
 		case e.Kind == domain.EvidenceManual:
 			result = "manual"
+		case e.Kind == domain.EvidenceRedCorrection:
+			result = "rectificación de intento rojo " + e.Command
 		case !e.Passed():
 			result = "falló"
 		}
