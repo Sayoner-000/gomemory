@@ -180,17 +180,13 @@ func TestUninstall_SistemaSinRastros(t *testing.T) {
 	if hits := grepGomemory(t, s.Home); len(hits) != 0 {
 		t.Errorf("quedan rastros de gomemory en HOME: %v", hits)
 	}
-	// Las skills hcd* quedan fuera: `mem uninstall` no las retira porque no
-	// están en globalSkillNames, un fallo previo excluido de HCD-079 que se
-	// corrige en su propia unidad.
-	var restantes []string
-	for _, m := range marcasDeSkill(s.Home) {
-		if skill := filepath.Base(filepath.Dir(m)); skill != "hcd" && !strings.HasPrefix(skill, "hcd-") {
-			restantes = append(restantes, m)
-		}
+	if marcas := marcasDeSkill(s.Home); len(marcas) != 0 {
+		t.Errorf("quedan marcas de procedencia en HOME: %v", marcas)
 	}
-	if len(restantes) != 0 {
-		t.Errorf("quedan marcas de procedencia en HOME: %v", restantes)
+	// HCD-080: tampoco quedan los comandos HCD de OpenCode.
+	comandos, _ := filepath.Glob(filepath.Join(s.Home, ".config", "opencode", "commands", "hcd*.md"))
+	if len(comandos) != 0 {
+		t.Errorf("quedan comandos HCD de OpenCode: %v", comandos)
 	}
 	for _, rel := range socratica {
 		if _, err := os.Stat(filepath.Join(s.Home, rel)); !os.IsNotExist(err) {

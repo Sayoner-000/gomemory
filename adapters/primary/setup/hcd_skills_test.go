@@ -8,6 +8,27 @@ import (
 	"testing"
 )
 
+// TestGlobalGeneratedArtifacts_IncluyeHCD (HCD-080): la desinstalación de
+// sistema retira cada skill HCD en todos los destinos de skills y su comando de
+// OpenCode.
+func TestGlobalGeneratedArtifacts_IncluyeHCD(t *testing.T) {
+	got := map[string]bool{}
+	for _, p := range GlobalGeneratedArtifacts() {
+		got[filepath.Join(p...)] = true
+	}
+	for _, name := range HCDSkillNames {
+		for _, t2 := range skillTargets {
+			want := filepath.Join(append(append(append([]string{}, t2.dir...), t2.skills...), name)...)
+			if !got[want] {
+				t.Errorf("falta %s en GlobalGeneratedArtifacts", want)
+			}
+		}
+		if want := filepath.Join(".config", "opencode", "commands", name+".md"); !got[want] {
+			t.Errorf("falta %s en GlobalGeneratedArtifacts", want)
+		}
+	}
+}
+
 func TestHCDSkillsShareRulesAndCoverMVPCommands(t *testing.T) {
 	root := filepath.Clean("../../../infrastructure/templates/hcd")
 	entries, err := os.ReadDir(root)

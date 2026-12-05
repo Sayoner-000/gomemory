@@ -4,9 +4,9 @@ import "path/filepath"
 
 // globalSkillNames son las habilidades que gomemory deposita en el ámbito de
 // usuario (InstallAgentSkill, InstallAtomicPlanGlobal).
-var globalSkillNames = []string{"atomic-decomposition", "constitution", adversarialReviewSkillName, defensiveQASkillName, socraticaSkillName,
+var globalSkillNames = append([]string{"atomic-decomposition", "constitution", adversarialReviewSkillName, defensiveQASkillName, socraticaSkillName,
 	dataIntensiveDesignSkillName,
-	"verify-loop", "search-first", "iterative-retrieval", "strategic-compact", "instincts"}
+	"verify-loop", "search-first", "iterative-retrieval", "strategic-compact", "instincts"}, HCDSkillNames...)
 
 // GlobalGeneratedArtifacts devuelve, relativas al HOME, las rutas que gomemory
 // escribe como artefacto completo en el ámbito de usuario: el directorio de
@@ -53,6 +53,10 @@ func GlobalGeneratedArtifacts() [][]string {
 	}
 	for _, t := range socraticaWrapperTargets {
 		add(append(append([]string{}, t.dir...), t.file...))
+	}
+	// Comandos HCD de OpenCode que escribe InstallHCDSkills (HCD-080).
+	for _, name := range HCDSkillNames {
+		add([]string{".config", "opencode", "commands", name + ".md"})
 	}
 	// Agente splash (HCD-047): un archivo suelto en el directorio de agentes o,
 	// en agy, un directorio con su agent.md, que se retira entero (HCD-051).
