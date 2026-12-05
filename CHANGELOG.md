@@ -7,6 +7,20 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.65.0] - 2026-12-05
+
+### Added
+
+- Skill `data-intensive-design` para diseñar, revisar o diagnosticar sistemas que guardan, mueven o derivan datos: esquemas, almacenamiento, migraciones, compatibilidad entre versiones, concurrencia, réplicas, colas, cachés e índices derivados. En modo Diseñar devuelve una ficha de datos y en modo Revisar, hallazgos con evidencia y severidad. `mem setup-mcp --scope global` la instala en Claude Code, Codex, OpenCode y agy, y `mem uninstall` la retira ([README de la skill](skills/data-intensive-design/README.md), HCD-078).
+- Junto a cada `SKILL.md` que `mem` instala en un agente queda un `.gomemory-skill.json` con la versión de `mem` y el sha256 del contenido. pi-gomemory lo usa para distinguir una copia íntegra de `mem` de una editada, ajena o de otra versión. Si la marca falta o está desactualizada, la siguiente instalación la repara sin contarla como skill escrita. Para tenerla en una instalación existente basta con `mem update` o `mem setup-mcp --scope global` (HCD-079).
+
+### Fixed
+
+- Guardar `settings.json` con un binario de otra versión ya no borra ajustes. `mem` compara lo que va a guardar con lo que leyó y solo escribe las claves que cambió el comando; el resto, incluidas las claves que no conoce y los valores que esta versión no reconoce, queda como estaba. Las claves retiradas `adr_sync_enabled` y `code_impact_annotation_disabled` se siguen quitando. Las versiones anteriores a esta reescriben el archivo completo, así que la protección empieza a contar desde v2.65.0 (HCD-079).
+- Si `settings.json` no se puede leer entero, porque está truncado o un campo tiene un tipo que esta versión no espera, `mem` devuelve un error con la ruta del archivo y lo deja intacto. Antes lo sustituía por los valores de fábrica (HCD-079).
+- `settings.json` se escribe en un temporal y se renombra al terminar. Un fallo a mitad deja el archivo anterior completo, sin temporales y con modo 0600, y si `settings.json` es un enlace simbólico se actualiza su destino sin romper el enlace (HCD-079).
+- `mem uninstall --all` retira también las diez skills HCD de los agentes y sus comandos de OpenCode (`~/.config/opencode/commands/hcd*.md`), que antes quedaban instalados (HCD-080).
+
 ## [v2.64.0] - 2026-12-04
 
 ### Changed

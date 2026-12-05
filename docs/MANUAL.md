@@ -894,7 +894,8 @@ los demás pasos.
   compartida por otros proyectos (por ejemplo `~/.codex/config.toml`) se conserva.
 - **Todo el sistema** (`--all`): además retira la configuración de gomemory en tus
   agentes (`~/.claude.json`, `~/.claude/settings.json`, `~/.config/opencode/`,
-  `~/.codex/config.toml` y sus respaldos, habilidades y comandos), el almacén
+  `~/.codex/config.toml` y sus respaldos, habilidades, incluidas las de HCD, y
+  comandos), el almacén
   global completo y el binario. En los archivos que comparten otras herramientas
   solo se quitan las entradas de gomemory. Encuentra los proyectos por el
   registro que guarda `mem install` y, para instalaciones anteriores, buscando en
@@ -1211,6 +1212,20 @@ GOOS=windows GOARCH=amd64 go build -o mem-windows-amd64.exe ./infrastructure/
 - Timestamps UTC-5 independientes de la zona horaria local
 - Las configuraciones MCP invocan `mem` desde el PATH; vuelve a ejecutar
   `mem setup-mcp` si cambia su ubicación o la integración queda desactualizada.
+- Desde v2.65.0, `.memory/settings.json` aguanta que lo guarden binarios de
+  versiones distintas (por ejemplo, el `mem` global y una copia local del
+  proyecto). `mem` solo escribe las claves que cambió el comando y deja el resto
+  como estaba, incluidas las claves que no conoce. Si el archivo no se puede
+  leer entero, `mem` no escribe y muestra un error con la ruta para que lo
+  corrijas. La escritura usa un temporal que se renombra al final, así que un
+  fallo a mitad deja el archivo anterior.
+- Cada skill que gomemory instala en `~/.claude/skills`, `~/.codex/skills`,
+  `~/.config/opencode/skills` o `~/.gemini/config/skills` lleva al lado un
+  `.gomemory-skill.json` con `schema`, `skill`, `mem_version` y el `sha256` de
+  su `SKILL.md`. Con él, pi-gomemory sabe si una copia es la que escribió `mem`
+  y de qué versión; si editas una `SKILL.md`, el hash deja de coincidir y la
+  copia cuenta como tuya. `mem setup-mcp --scope global` repone la marca si
+  falta. No la edites a mano.
 
 ---
 
