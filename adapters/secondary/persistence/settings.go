@@ -1,6 +1,7 @@
 package persistence
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -291,13 +292,19 @@ func ReadSettings(root string) Settings {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return DefaultSettings()
 	}
-	applyFootprintDefaults(&s)
-	applyCodeGraphProvidersDefault(&s)
-	applyContextDefaults(&s)
-	applyReviewDefaults(&s)
-	applyExpandDefaults(&s)
-	applyLanguageDefaults(&s)
+	normalizeSettings(&s)
 	return s
+}
+
+// normalizeSettings aplica los valores por defecto y las correcciones de
+// lectura. WriteSettings la reutiliza para saber qué cambió el comando.
+func normalizeSettings(s *Settings) {
+	applyFootprintDefaults(s)
+	applyCodeGraphProvidersDefault(s)
+	applyContextDefaults(s)
+	applyReviewDefaults(s)
+	applyExpandDefaults(s)
+	applyLanguageDefaults(s)
 }
 
 var languageValidatorMu sync.RWMutex
@@ -362,21 +369,147 @@ func applyCodeGraphProvidersDefault(s *Settings) {
 	}
 }
 
+// WriteSettings guarda los ajustes del proyecto. Sobre un archivo existente
+// escribe solo las claves que el comando cambió respecto a la lectura
+// normalizada del archivo y conserva el resto tal cual, incluidas las claves
+// que este binario no conoce: así un binario de otra versión no borra ajustes
+// ajenos (HCD-079, Q5 y Q6). Sin archivo previo escribe el struct completo.
 func WriteSettings(root string, s Settings) error {
 	path := SettingsPath(root)
 	if err := EnsureDir(root); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s, "", "  ")
+	data, err := settingsContent(path, s)
 	if err != nil {
 		return err
 	}
-	// Preferencias y rutas del proyecto: solo para su dueño (H-05). WriteFile
-	// no cambia el modo de un archivo existente, así que se endurece aparte.
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	return writeSettingsFileAtomic(path, data)
+}
+
+// escribirContenidoAjustes escribe el contenido en el temporal. Es una variable
+// para que las pruebas simulen un fallo a mitad de escritura (HCD-079 C-05).
+var escribirContenidoAjustes = func(f *os.File, data []byte) error {
+	_, err := f.Write(data)
+	return err
+}
+
+// writeSettingsFileAtomic sustituye el archivo de forma atómica: temporal en el
+// mismo directorio, fsync, renombrado y fsync del directorio. Un fallo deja el
+// archivo anterior completo y retira el temporal. Si settings.json es un enlace,
+// se escribe su destino y el enlace se conserva. Modo 0600: preferencias y
+// rutas del proyecto solo para su dueño (H-05).
+func writeSettingsFileAtomic(path string, data []byte) (err error) {
+	destino := path
+	if info, e := os.Lstat(path); e == nil && info.Mode()&os.ModeSymlink != 0 {
+		if destino, err = filepath.EvalSymlinks(path); err != nil {
+			return err
+		}
+	}
+	dir := filepath.Dir(destino)
+	tmp, err := os.CreateTemp(dir, ".settings-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o600)
+	defer func() {
+		if err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
+		}
+	}()
+	if err = tmp.Chmod(0o600); err != nil {
+		return err
+	}
+	if err = escribirContenidoAjustes(tmp, data); err != nil {
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	if err = os.Rename(tmp.Name(), destino); err != nil {
+		return err
+	}
+	if d, e := os.Open(dir); e == nil {
+		_ = d.Sync() // mejor esfuerzo: no todos los sistemas admiten fsync de directorio
+		_ = d.Close()
+	}
+	return nil
+}
+
+// settingsContent calcula el JSON que se guarda en path para s.
+func settingsContent(path string, s Settings) ([]byte, error) {
+	actual, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return json.MarshalIndent(s, "", "  ")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var archivo map[string]json.RawMessage
+	var base Settings
+	// Un archivo que no se puede leer completo no se sobrescribe (HCD-079 Q4):
+	// ReadSettings habría devuelto los valores de fábrica y guardarlos
+	// borraría todos los ajustes de la persona.
+	err = json.Unmarshal(actual, &archivo)
+	if err == nil {
+		err = json.Unmarshal(actual, &base)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s no se puede leer completo (%v): corrígelo o bórralo y vuelve a intentarlo; gomemory no lo sobrescribe para no perder ajustes", path, err)
+	}
+	normalizeSettings(&base)
+	for _, clave := range ajustesRetirados {
+		delete(archivo, clave)
+	}
+	nuevo, err := settingsFields(s)
+	if err != nil {
+		return nil, err
+	}
+	leido, err := settingsFields(base)
+	if err != nil {
+		return nil, err
+	}
+	for clave := range union(nuevo, leido) {
+		valor, enNuevo := nuevo[clave]
+		previo, enLeido := leido[clave]
+		if enNuevo == enLeido && bytes.Equal(valor, previo) {
+			continue // el comando no lo cambió: se conserva lo que había
+		}
+		if enNuevo {
+			archivo[clave] = valor
+		} else {
+			delete(archivo, clave)
+		}
+	}
+	return json.MarshalIndent(archivo, "", "  ")
+}
+
+// ajustesRetirados son claves que gomemory dejó de usar y purga al guardar.
+// No son desconocidas: este binario sabe que se retiraron (HCD-069, HCD-079 Q7).
+// Cada retirada futura añade aquí su clave.
+var ajustesRetirados = []string{"adr_sync_enabled", "code_impact_annotation_disabled"}
+
+// settingsFields serializa s como mapa de clave a valor JSON canónico.
+func settingsFields(s Settings) (map[string]json.RawMessage, error) {
+	data, err := json.Marshal(s)
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]json.RawMessage
+	return m, json.Unmarshal(data, &m)
+}
+
+func union(a, b map[string]json.RawMessage) map[string]bool {
+	claves := make(map[string]bool, len(a)+len(b))
+	for k := range a {
+		claves[k] = true
+	}
+	for k := range b {
+		claves[k] = true
+	}
+	return claves
 }
 
 // ApplyAutoApprove escribe (o, con AutoApprove apagado, retira) la lista

@@ -120,6 +120,11 @@ func InstallAgentSkill(name, body string, agents ...string) ([]string, error) {
 			}
 			written = append(written, dest)
 		}
+		// Después de SKILL.md, su marca de procedencia (HCD-079). También con
+		// SKILL.md al día: repara una marca ausente, obsoleta o corrupta.
+		if _, err := writeSkillMark(filepath.Dir(dest), name, content); err != nil {
+			return written, err
+		}
 		// Solo con el destino ya completo se retira la copia antigua.
 		if err := removeLegacySkill(home, t.agent, name, content); err != nil {
 			return written, err

@@ -64,6 +64,18 @@ func grepGomemory(t *testing.T, root string) []string {
 	return hits
 }
 
+// marcasDeSkill devuelve las marcas de procedencia de skills bajo root.
+func marcasDeSkill(root string) []string {
+	var out []string
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && d.Name() == ".gomemory-skill.json" {
+			out = append(out, p)
+		}
+		return nil
+	})
+	return out
+}
+
 // snapshot resume un árbol (ruta → hash del contenido) para detectar cambios.
 func snapshot(t *testing.T, roots ...string) map[string]string {
 	t.Helper()
@@ -150,6 +162,12 @@ func TestUninstall_SistemaSinRastros(t *testing.T) {
 			t.Fatalf("la instalación global no dejó %s: %v", rel, err)
 		}
 	}
+	// HCD-079 C-10: las marcas de procedencia no mencionan «gomemory» en su
+	// contenido, así que se buscan por nombre de archivo; antes deben existir
+	// para que la aserción final no pase en vacío.
+	if marcas := marcasDeSkill(s.Home); len(marcas) == 0 {
+		t.Fatal("la instalación global no dejó marcas .gomemory-skill.json")
+	}
 	p1 := s.installed("p1")
 	p2 := s.installed("p2")
 	export := filepath.Join(s.Root, "export")
@@ -161,6 +179,18 @@ func TestUninstall_SistemaSinRastros(t *testing.T) {
 
 	if hits := grepGomemory(t, s.Home); len(hits) != 0 {
 		t.Errorf("quedan rastros de gomemory en HOME: %v", hits)
+	}
+	// Las skills hcd* quedan fuera: `mem uninstall` no las retira porque no
+	// están en globalSkillNames, un fallo previo excluido de HCD-079 que se
+	// corrige en su propia unidad.
+	var restantes []string
+	for _, m := range marcasDeSkill(s.Home) {
+		if skill := filepath.Base(filepath.Dir(m)); skill != "hcd" && !strings.HasPrefix(skill, "hcd-") {
+			restantes = append(restantes, m)
+		}
+	}
+	if len(restantes) != 0 {
+		t.Errorf("quedan marcas de procedencia en HOME: %v", restantes)
 	}
 	for _, rel := range socratica {
 		if _, err := os.Stat(filepath.Join(s.Home, rel)); !os.IsNotExist(err) {

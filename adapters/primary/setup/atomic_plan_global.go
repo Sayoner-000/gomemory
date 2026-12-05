@@ -110,14 +110,23 @@ func GlobalInstructionPaths(home string, agents map[string]bool) []string {
 
 func writeGlobalWrapper(path, frontmatter, method string) (string, error) {
 	content := []byte(frontmatter + strings.TrimSpace(method) + "\n")
-	if previo, err := os.ReadFile(path); err == nil && string(previo) == string(content) {
-		return "", nil
+	written := ""
+	if previo, err := os.ReadFile(path); err != nil || string(previo) != string(content) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return "", err
+		}
+		if err := WriteConfigFile(GlobalConfigPath(path), content); err != nil {
+			return "", err
+		}
+		written = path
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
+	// Una SKILL.md lleva su marca de procedencia en su carpeta, sin resolver
+	// enlaces (HCD-079); un envoltorio de comandos no es una skill y no la lleva.
+	if filepath.Base(path) == "SKILL.md" {
+		dir := filepath.Dir(path)
+		if _, err := writeSkillMark(dir, filepath.Base(dir), content); err != nil {
+			return written, err
+		}
 	}
-	if err := WriteConfigFile(GlobalConfigPath(path), content); err != nil {
-		return "", err
-	}
-	return path, nil
+	return written, nil
 }

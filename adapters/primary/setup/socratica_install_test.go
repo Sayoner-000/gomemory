@@ -41,18 +41,23 @@ func TestInstallSocraticaSkill(t *testing.T) {
 	want := []string{
 		filepath.Join(".claude", "commands", "socratic-q.md"),
 		filepath.Join(".claude", "commands", "socratica-hu.md"),
+		filepath.Join(".claude", "skills", "socratica", ".gomemory-skill.json"),
 		filepath.Join(".claude", "skills", "socratica", "SKILL.md"),
+		filepath.Join(".codex", "skills", "socratica", ".gomemory-skill.json"),
 		filepath.Join(".codex", "skills", "socratica", "SKILL.md"),
 		filepath.Join(".config", "opencode", "commands", "socratic-q.md"),
 		filepath.Join(".config", "opencode", "commands", "socratica-hu.md"),
 		filepath.Join(".config", "opencode", "commands", "socratica.md"),
+		filepath.Join(".config", "opencode", "skills", "socratica", ".gomemory-skill.json"),
 		filepath.Join(".config", "opencode", "skills", "socratica", "SKILL.md"),
 	}
-	// El instalador no escribe nada más que la habilidad y los envoltorios.
+	// El instalador no escribe nada más que la habilidad, su marca de
+	// procedencia (HCD-079) y los envoltorios.
 	if got := listarArchivos(t, home); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("archivos escritos:\n%s\nse esperaban:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if len(escritos) != len(want) {
+	// Las marcas no se informan como rutas escritas.
+	if len(escritos) != len(want)-3 {
 		t.Fatalf("escritos = %v", escritos)
 	}
 	for _, w := range []string{
@@ -77,7 +82,11 @@ func TestInstallSocraticaSkill_SoloAgentesPresentes(t *testing.T) {
 	if _, err := InstallSocraticaSkill(socraticaSkillDePrueba, socraticaWrappersDePrueba); err != nil {
 		t.Fatal(err)
 	}
-	if got := listarArchivos(t, home); len(got) != 1 || got[0] != filepath.Join(".codex", "skills", "socratica", "SKILL.md") {
+	want := []string{
+		filepath.Join(".codex", "skills", "socratica", ".gomemory-skill.json"),
+		filepath.Join(".codex", "skills", "socratica", "SKILL.md"),
+	}
+	if got := listarArchivos(t, home); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("creó configuración de agentes ausentes: %v", got)
 	}
 }
