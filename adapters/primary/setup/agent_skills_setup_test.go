@@ -309,6 +309,34 @@ func TestInstallDefensiveQASkill_AlcanzaLosTresAgentesSinReescribir(t *testing.T
 	}
 }
 
+// TestInstallDataIntensiveDesignSkill_AlcanzaLosTresAgentesSinReescribir: la
+// skill de diseño de sistemas de datos (HCD-078) viaja por el mismo canal que la
+// auditoría defensiva y debe cumplir sus mismas garantías.
+func TestInstallDataIntensiveDesignSkill_AlcanzaLosTresAgentesSinReescribir(t *testing.T) {
+	home := homeFalso(t, ".claude", ".codex", filepath.Join(".config", "opencode"))
+	cuerpo := "---\nname: data-intensive-design\ndescription: Diseño de sistemas de datos.\n---\n\n# Datos\n"
+
+	escritos, err := InstallDataIntensiveDesignSkill(cuerpo)
+	if err != nil {
+		t.Fatalf("InstallDataIntensiveDesignSkill: %v", err)
+	}
+	for _, agente := range []string{".claude", ".codex", filepath.Join(".config", "opencode")} {
+		p := filepath.Join(home, agente, "skills", "data-intensive-design", "SKILL.md")
+		if data, err := os.ReadFile(p); err != nil || string(data) != cuerpo {
+			t.Errorf("%s: falta o no es la skill verbatim (err=%v)", p, err)
+		}
+	}
+	if len(escritos) != 3 {
+		t.Errorf("escritos = %v, se esperaban 3 rutas", escritos)
+	}
+	if escritos, _ := InstallDataIntensiveDesignSkill(cuerpo); len(escritos) != 0 {
+		t.Errorf("la reinstalación reescribió %v; debía ser idempotente", escritos)
+	}
+	if escritos, _ := InstallDataIntensiveDesignSkill("  \n"); len(escritos) != 0 {
+		t.Errorf("escribió %v con un cuerpo vacío", escritos)
+	}
+}
+
 // TestSkillsEmbebidas_FrontmatterYCopiaDescargable: cada skill distribuida
 // existe en dos sitios — la plantilla que embebe el binario y la copia
 // descargable de skills/. Ninguna prueba las comparaba, así que podían
@@ -317,7 +345,7 @@ func TestInstallDefensiveQASkill_AlcanzaLosTresAgentesSinReescribir(t *testing.T
 // coincidir con el directorio o el agente no la empareja.
 func TestSkillsEmbebidas_FrontmatterYCopiaDescargable(t *testing.T) {
 	raiz := filepath.Join("..", "..", "..")
-	for _, nombre := range []string{adversarialReviewSkillName, defensiveQASkillName, socraticaSkillName} {
+	for _, nombre := range []string{adversarialReviewSkillName, defensiveQASkillName, socraticaSkillName, dataIntensiveDesignSkillName} {
 		embebida, err := os.ReadFile(filepath.Join(raiz, "infrastructure", "templates", nombre, "SKILL.md"))
 		if err != nil {
 			t.Fatalf("leer la skill embebida %s: %v", nombre, err)

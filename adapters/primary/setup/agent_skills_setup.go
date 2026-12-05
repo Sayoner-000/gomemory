@@ -184,6 +184,17 @@ func InstallDefensiveQASkill(body string) ([]string, error) {
 	return InstallAgentSkill(defensiveQASkillName, body)
 }
 
+// dataIntensiveDesignSkillName es el directorio de la habilidad de diseño y
+// revisión de sistemas de datos (HCD-078); coincide con el `name` del frontmatter.
+const dataIntensiveDesignSkillName = "data-intensive-design"
+
+// InstallDataIntensiveDesignSkill distribuye el método de diseño y revisión de
+// sistemas de datos por el mismo canal y con el mismo ámbito que la auditoría
+// defensiva: es un método de trabajo del usuario, no configuración de un repo.
+func InstallDataIntensiveDesignSkill(body string) ([]string, error) {
+	return InstallAgentSkill(dataIntensiveDesignSkillName, body)
+}
+
 // atomicPlanSkillFrontmatter y constitutionSkillFrontmatter son las cabeceras
 // que necesitan las dos habilidades ya existentes para ser descubiertas. Su
 // texto replica el que globalTargets/constitutionWrappers ya usan para Claude:

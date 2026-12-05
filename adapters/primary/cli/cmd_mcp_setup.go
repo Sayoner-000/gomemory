@@ -325,6 +325,14 @@ func runGlobalScopeSetup(agentList []string) map[string]bool {
 	skillsWritten = skillSummary("auditoría defensiva", auditoria) || skillsWritten
 	written = append(written, auditoria...)
 
+	// Diseño y revisión de sistemas de datos (HCD-078): mismo canal y ámbito.
+	datos, err := setup.InstallDataIntensiveDesignSkill(embeddedTemplate("data-intensive-design/SKILL.md"))
+	if err != nil {
+		humanf("  ⚠ diseño de sistemas de datos (scope global): %v\n", err)
+	}
+	skillsWritten = skillSummary("diseño de sistemas de datos", datos) || skillsWritten
+	written = append(written, datos...)
+
 	// Socratica: habilidad más envoltorios finos de /socratica, /socratic-q y /socratica-hu,
 	// por el mismo canal y con el mismo criterio de ámbito.
 	socratica, err := setup.InstallSocraticaSkill(embeddedTemplate("socratica/SKILL.md"), map[string]string{

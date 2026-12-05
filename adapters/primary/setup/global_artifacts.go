@@ -5,6 +5,7 @@ import "path/filepath"
 // globalSkillNames son las habilidades que gomemory deposita en el ámbito de
 // usuario (InstallAgentSkill, InstallAtomicPlanGlobal).
 var globalSkillNames = []string{"atomic-decomposition", "constitution", adversarialReviewSkillName, defensiveQASkillName, socraticaSkillName,
+	dataIntensiveDesignSkillName,
 	"verify-loop", "search-first", "iterative-retrieval", "strategic-compact", "instincts"}
 
 // GlobalGeneratedArtifacts devuelve, relativas al HOME, las rutas que gomemory
