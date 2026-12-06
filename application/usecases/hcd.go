@@ -241,6 +241,9 @@ func (h *HCD) Clarify(ctx context.Context, in HCDClarifyInput) (HCDView, string,
 	case ask != "" && in.Question == "" && answer == "":
 		data, qid = domain.AddClarification(data, view.State.Doc, ask)
 	case ask == "" && in.Question != "" && answer != "":
+		if err = domain.ValidClarificationAnswer(answer); err != nil {
+			return view, "", err
+		}
 		qid = in.Question
 		if data, err = domain.AnswerClarification(data, qid, answer); err != nil {
 			return view, "", err

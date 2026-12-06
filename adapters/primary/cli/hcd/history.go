@@ -47,7 +47,7 @@ func executeHistory(deps *clikit.Deps, p parsed, out, errOut io.Writer) int {
 			return emitOK(out, map[string]any{"items": items})
 		}
 		if len(items) == 0 {
-			fmt.Fprintln(out, "Sin fichas en el historial (indexa con mem hcd index --apply)")
+			fmt.Fprintln(out, "Sin fichas en el historial.")
 			return 0
 		}
 		for _, it := range items {

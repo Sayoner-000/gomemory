@@ -1,6 +1,7 @@
 package usecases
 
 import (
+	"context"
 	"sort"
 	"strings"
 
@@ -13,6 +14,23 @@ import (
 type HistoryQuery struct {
 	Reader  ports.HistoryReader
 	Project string
+	// Refresher pone al día las fichas antes de leerlas (HCD-082). Opcional.
+	Refresher HistoryRefresher
+}
+
+// HistoryRefresher crea y actualiza las fichas del historial; lo implementa
+// *IndexHistory.
+type HistoryRefresher interface {
+	Refresh(ctx context.Context) (HistoryIndexReport, error)
+}
+
+// Refresh pone al día el historial con mejor esfuerzo: un fallo no impide leer
+// lo que haya.
+func (q *HistoryQuery) Refresh(ctx context.Context) {
+	if q == nil || q.Refresher == nil {
+		return
+	}
+	_, _ = q.Refresher.Refresh(ctx)
 }
 
 // HistoryItem es una ficha en el listado.
@@ -27,6 +45,7 @@ type HistoryItem struct {
 // List devuelve las fichas; text filtra sin distinguir mayúsculas sobre título
 // y contenido, y file por archivo enlazado. Ambos vacíos devuelven todo.
 func (q *HistoryQuery) List(text, file string) ([]HistoryItem, error) {
+	q.Refresh(context.Background())
 	var mems []domain.Memory
 	var err error
 	if file = strings.TrimSpace(file); file != "" {

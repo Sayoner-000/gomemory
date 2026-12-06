@@ -41,7 +41,20 @@ type HistoryIndexReport struct {
 
 var stepUnitID = regexp.MustCompile(`^(HCD-\d{3,}):`)
 
+// Refresh crea las fichas que faltan y actualiza las desfasadas, sin retirar
+// memorias de pasos (HCD-082): solo añade información, así que corre solo antes
+// de cada lectura del historial. Sin cambios no escribe nada.
+func (u *IndexHistory) Refresh(ctx context.Context) (HistoryIndexReport, error) {
+	return u.run(ctx, true, false)
+}
+
+// Run es mem hcd index: sin apply solo informa; con apply crea, actualiza y
+// retira las memorias sueltas de pasos.
 func (u *IndexHistory) Run(ctx context.Context, apply bool) (HistoryIndexReport, error) {
+	return u.run(ctx, apply, true)
+}
+
+func (u *IndexHistory) run(ctx context.Context, apply, retire bool) (HistoryIndexReport, error) {
 	rep := HistoryIndexReport{Applied: apply, DeletedIDs: []int64{}}
 	entries, err := u.Units.HistoryEntries(ctx)
 	if err != nil {
@@ -81,6 +94,9 @@ func (u *IndexHistory) Run(ctx context.Context, apply bool) (HistoryIndexReport,
 		}
 	}
 
+	if !retire {
+		return rep, nil
+	}
 	all, err := u.Memories.ListAll(u.Project)
 	if err != nil {
 		return rep, err

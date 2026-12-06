@@ -356,6 +356,20 @@ func AddClarification(data []byte, doc UnitDoc, question string) ([]byte, string
 	return ReplaceSection(data, SectionClarifications, body, SectionSlices), id
 }
 
+// soloOpcion reconoce una respuesta que solo nombra una opción por su número o
+// su letra («2», «b)», «(1)», «opción 2»), sin decir qué significa.
+var soloOpcion = regexp.MustCompile(`(?i)^\(?(?:opci[oó]n\s*)?(?:\d+|[a-z])[).:]?$`)
+
+// ValidClarificationAnswer rechaza una respuesta que solo nombra la opción: en
+// la ficha del historial no se entendería (HCD-082, Q1). La persona puede
+// contestar «2»; quien la registra añade el texto de la opción.
+func ValidClarificationAnswer(answer string) error {
+	if soloOpcion.MatchString(strings.TrimSpace(answer)) {
+		return fmt.Errorf("%w: la respuesta %q solo nombra una opción; regístrala como «N — texto de la opción» para que el historial la entienda", ErrValidation, strings.TrimSpace(answer))
+	}
+	return nil
+}
+
 // AnswerClarification resuelve la pregunta id con la respuesta dada.
 func AnswerClarification(data []byte, id, answer string) ([]byte, error) {
 	lines := strings.Split(string(data), "\n")

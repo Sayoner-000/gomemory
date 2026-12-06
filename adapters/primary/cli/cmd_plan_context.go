@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"flag"
 	"os"
 	"strings"
@@ -62,6 +63,11 @@ func CmdPlanContext(deps *Deps, args []string) {
 // buildPlanContextDocFull arma el documento aplicando el gate de configuración.
 // Con full=true se ignora el registro de entregas y se devuelve todo.
 func buildPlanContextDocFull(deps *Deps, full bool) (string, error) {
+	// Las fichas del historial entran en el contexto de plan: se ponen al día
+	// antes, con mejor esfuerzo (HCD-082).
+	if deps != nil {
+		deps.HistoryQuery.Refresh(context.Background())
+	}
 	var disabled bool
 	var lang string
 	if deps != nil && deps.SettingsRepo != nil {

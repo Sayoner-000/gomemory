@@ -174,6 +174,11 @@ func NewContainer(root, channel string) (*Container, error) {
 		historyIndex = &usecases.IndexHistory{Units: hcdUC, Audits: hcdfiles.Workspace{Root: root}, Memories: memories, History: historyRepo, Project: project}
 	}
 	historyQuery := &usecases.HistoryQuery{Reader: historyRepo, Project: project}
+	// El historial se pone al día al consultarlo (HCD-082): solo crea y
+	// actualiza fichas; retirar memorias de pasos sigue en mem hcd index --apply.
+	if historyIndex != nil {
+		historyQuery.Refresher = historyIndex
+	}
 	if topics, ok := memRepo.(ports.MemoryTopicQuerier); ok {
 		constitutionDefault, _ := templatesFS.ReadFile("templates/speckit-constitution-gen.md")
 		playbookDefault, _ := templatesFS.ReadFile("templates/hcd/hcd-playbook.md")

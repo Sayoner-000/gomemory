@@ -63,7 +63,7 @@ func TestHCD061FingerprintPorComando(t *testing.T) {
 		return err
 	})
 	count("clarify answer", 1, func() error {
-		_, _, err := env.uc.Clarify(ctx, usecases.HCDClarifyInput{Question: "Q1", Answer: "a"})
+		_, _, err := env.uc.Clarify(ctx, usecases.HCDClarifyInput{Question: "Q1", Answer: "a — respuesta"})
 		return err
 	})
 	count("rename", 1, func() error {

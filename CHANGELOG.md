@@ -10,6 +10,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `mem gc --empty-stores` retira del almacén global los stores vacíos que nadie usa: sin memorias, sesiones, unidades HCD, revisiones, uso ni otros datos propios, sin archivo `root` de un proyecto instalado y sin cambios en 7 días. Lista cada uno con su tamaño, pide confirmación (u omite la pregunta con `--yes`) y salta como «en uso» el que otro proceso tenga abierto. Las copias de seguridad de `backups/` se conservan. En la máquina de desarrollo retiró 661 de 926 stores, 344 MB (HCD-081).
+- El historial HCD se mantiene solo. `mem hcd history`, la tool `hcd_history`, `mem plan-context` y `get_plan_context` crean las fichas que faltan y actualizan las desfasadas (unidades y auditorías de `docs/audits`) antes de responder. Ya no hace falta `mem hcd index --apply`, que queda para retirar las memorias sueltas de pasos: esa parte no corre sola, porque borra. El refresco cuesta unos 40 ms y, si falla, la consulta responde con lo que haya (HCD-082).
+- `mem hcd clarify --answer` rechaza una respuesta que solo nombra una opción («2», «b)», «opción 1») y pide registrarla como «N — texto de la opción», para que la ficha del historial diga qué se decidió. La persona puede seguir contestando con el número; la skill `hcd-clarify` enseña al agente a añadir el texto (HCD-082).
 - `mem doctor` informa cuántos stores vacíos se pueden retirar y cuánto ocupan, y en `--json` lo publica en la clave `empty_stores`. Es informativo: no cuenta como problema y `--fix` no borra nada (HCD-081).
 
 ### Fixed
