@@ -801,6 +801,55 @@ mem gc --older-than-days 180 --all --yes
 Limpieza por antigüedad, reutilizando la misma lógica de `purge`. Solo se
 ejecuta cuando el usuario lo pide explícitamente — nunca en segundo plano.
 
+### Retirar stores vacíos del almacén global (`mem gc --empty-stores`)
+
+Cada directorio donde se ejecuta `mem` tiene su store en
+`DataHome/projects/<clave>`. Con el tiempo se acumulan stores de carpetas
+temporales o de pruebas que nunca guardaron nada. En la máquina de desarrollo
+eran 661 de 926, unos 344 MB.
+
+```bash
+mem gc --empty-stores          # lista los retirables con su tamaño y pide confirmación
+mem gc --empty-stores --yes    # retira sin preguntar
+```
+
+Un store se retira solo si cumple todo esto:
+
+- no es el del proyecto actual;
+- no tiene archivo `root`, que es como `mem install` registra un proyecto
+  instalado;
+- ni `mem.db` ni `mem.db-wal` cambiaron en los últimos 7 días;
+- sus únicas filas están en tablas que se regeneran solas (índice de código,
+  búsqueda, entregas por sesión, actividad de canal, estadísticas de
+  compresión). Una memoria, una sesión, una unidad HCD, un registro de uso o
+  una tabla que esta versión no conoce lo dejan fuera.
+
+La evaluación abre cada base en solo lectura y no cambia `mem.db` ni su WAL.
+Antes de borrar, comprueba que ningún proceso tiene la base abierta: en Linux y
+macOS con el bloqueo que SQLite mantiene en `mem.db-shm`, y en Windows porque no
+se puede renombrar una base abierta. Esos stores se informan como «en uso» y
+se conservan. El store se renombra a `DataHome/retiring/` y se borra desde ahí;
+si el borrado queda a medias, la siguiente ejecución termina el trabajo. Las
+copias de `DataHome/backups/` no se tocan. Si no se retira ninguno, la salida lo
+dice y no anuncia éxito.
+
+`--empty-stores` no se combina con `--older-than-days`, `--project`, `--all`
+ni `--type`, que se refieren a memorias (código de salida 2). `mem doctor`
+informa cuántos stores se pueden retirar y cuánto ocupan (clave `empty_stores`
+en `--json`). No cuenta como problema y `mem doctor --fix` no los borra.
+
+Un comando mal escrito (`mem comando-inexistente`) ya no crea un store: sale con
+el error de siempre sin abrir la base.
+
+### Entregas por sesión
+
+gomemory anota, por sesión, qué bloques de contexto ya recibió el agente para
+no reenviarlos (`delivered_blocks` y `context_deliveries`). Al cerrar la sesión
+esas filas se borran, porque nadie las vuelve a leer. Si el borrado falla, la
+sesión se cierra igual y las filas quedan para el barrido. El barrido corre una
+vez al abrir cada base con la v2.66.0 y después en cada `mem optimize`, que
+informa cuántas retiró (también con `--dry-run`).
+
 ### Sanear información privada histórica (`mem sanitize`)
 
 Desde la funcionalidad 037 (cierre de la auditoría defensiva), resúmenes de
@@ -864,6 +913,7 @@ mem optimize --reindex-external   # Reindexa proveedores externos desactualizado
 
 - **Ámbito por defecto**: `all` (almacén interno y proveedores externos). Válidos: `all`, `internal`, `external`.
 - **Aislamiento por proyecto**: el saneamiento de nodos y aristas de código solo afecta al proyecto actual en SQLite.
+- **Entregas de sesiones cerradas**: retira las filas de `delivered_blocks` y `context_deliveries` cuya sesión ya no está abierta, y las cuenta en el informe.
 - **TUI interactiva**: También accesible desde la TUI (tecla `m` → Opción 4: *Optimizar (grafos, relaciones e índices)*).
 
 ### Desinstalación completa
@@ -1892,6 +1942,8 @@ La terminal es la vía de respaldo. `mem hcd` sin argumentos muestra el uso. `--
 mem hcd start --kind fix --lane fast --title "Guardado pierde datos" --why "fix claro"
 mem hcd show --json                              # paso, tareas y siguiente skill
 mem hcd clarify --ask "¿Incluye borradores?"     # abre Q1; luego: --id Q1 --answer "no"
+# Una respuesta que solo nombra la opción ("2", "b)", "opción 1") se rechaza desde la v2.66.0:
+mem hcd clarify --id Q2 --answer "2 — cerrar la sesión aunque falle la limpieza"
 # Examen socrático de la definición (carril full, antes de aprobar):
 mem hcd review --kind socratic --action complete --revision <rev> --operation-id op-soc-1 --input examen.json
 # Decisión splash (aceptar u omitir explícitamente):
@@ -1944,6 +1996,15 @@ Cada informe de `docs/audits/` tiene también su ficha (`discovery`, `topic_key`
 Las fichas se enlazan con los archivos que citan (tabla `memory_files`). Al
 editar uno de esos archivos, el contexto de edición muestra primero las fichas
 de unidades y lo anclado por el agente, y después las auditorías.
+
+Desde la v2.66.0 (HCD-082) el historial se mantiene solo: `mem hcd history`,
+la tool `hcd_history`, `mem plan-context` y `get_plan_context` crean las fichas
+que faltan y actualizan las desfasadas antes de responder. Eso cubre una
+edición del documento entre pasos, una unidad traída de otro worktree y una
+auditoría nueva. El primer refresco de un proyecto con mucho atraso tarda unos
+0,25 s; después, unos 0,04 s. Si falla, la consulta responde con lo que haya.
+Ese refresco nunca borra: retirar las memorias sueltas de pasos sigue siendo
+cosa de `mem hcd index --apply`.
 
 ```bash
 mem hcd index                 # vista previa: qué fichas crearía o actualizaría y qué memorias de pasos retiraría

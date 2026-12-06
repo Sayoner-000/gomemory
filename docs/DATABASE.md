@@ -86,6 +86,8 @@ El esquema 12 (v2.50.0) añade `memory_files`, que enlaza una memoria con los ar
 
 El esquema 13 (HCD-057) añade `hcd_definition_reviews` mediante migración aditiva transaccional. Registra el historial append-only de eventos de examen socrático y revisiones splash de la definición, con CAS para concurrencia sobre el último evento registrado de cada revisión, orden estable por `sequence` y sanitización de texto privado antes de persistir. Las unidades, evidencias y aprobaciones anteriores se conservan intactas.
 
+El esquema 15 (v2.66.0, HCD-081) no cambia el catálogo. Al subir una base existente borra una vez, tras confirmar la migración, las filas de `delivered_blocks` y `context_deliveries` cuya sesión no está abierta; desde esta versión `EndSession` las borra al cerrar y `mem optimize` repite el barrido. En la base de desarrollo eran 17 013 filas, el 17 % del archivo. Un fallo del barrido no impide abrir la base.
+
 El esquema 14 (v2.55.1) añade `hcd_pending_retargets` para conservar de forma durable los reapuntes de ruta que queden pendientes si falla la actualización de memorias o enlaces tras renombrar o reconciliar una unidad. `Show` reintenta y limpia el pendiente antes de cargar el documento, incluso después de reiniciar el proceso.
 
 ## Borrado de memorias

@@ -171,7 +171,8 @@ open, interdependent decisions or high risk. Start with `/hcd` in Claude Code
 or OpenCode, or `$hcd` in Codex. The
 [SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.56.html) (Spanish) walks through
 it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
-evidence is recorded.
+evidence is recorded. `mem hcd history` lists what earlier units and audits
+decided, by text or by file, and brings itself up to date when you query it.
 
 ## Reference
 
@@ -187,7 +188,8 @@ evidence is recorded.
 | `mem settings` | View or change project settings |
 | `mem doctor [--fix]` | Check agent integrations and repair what gomemory manages |
 | `mem update` | Update the binary (SHA-256 verified) |
-| `mem optimize` | Clean graph relations and optimize SQLite indexes |
+| `mem optimize` | Clean graph relations, drop delivery records of closed sessions and optimize SQLite indexes |
+| `mem gc --empty-stores` | Remove empty, unused project stores from your data directory (asks first; skips stores in use) |
 | `mem hcd` | HCD engine |
 | `mem export` / `mem import` | Back up or move memory |
 | `mem uninstall` | Remove gomemory from a project, or everywhere with `--all`. In a terminal it asks what to do with the memory; with `--yes` or without a terminal it deletes it unless you pass `--keep-memory` or `--export <dir>` |
