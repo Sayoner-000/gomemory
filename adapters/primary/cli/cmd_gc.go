@@ -99,6 +99,11 @@ func gcEmptyStores(currentKey string, args []string) {
 	if res.Leftovers > 0 {
 		humanf("✓ %d resto(s) de retiradas anteriores borrado(s).\n", res.Leftovers)
 	}
+	if len(res.Retired) == 0 {
+		// Sin retiros no hay éxito que anunciar: los avisos dicen por qué (HCD-083).
+		humanln("No se retiró ningún store; revisa los avisos anteriores.")
+		return
+	}
 	var liberado int64
 	for _, s := range res.Retired {
 		liberado += s.Bytes
