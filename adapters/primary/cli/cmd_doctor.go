@@ -48,6 +48,8 @@ type doctorReportJSON struct {
 	Binary doctorBinaryJSON `json:"binary"`
 	// Fixes (HCD-063): solo con --fix; problems ya refleja el estado final.
 	Fixes *doctorFixReportJSON `json:"fixes,omitempty"`
+	// EmptyStores (HCD-081): stores retirables del almacén global; informativo.
+	EmptyStores *doctorEmptyStoresJSON `json:"empty_stores,omitempty"`
 }
 
 // CmdDoctor implementa `mem doctor [--json] [--strict] [--fix]`: el reporte
@@ -92,6 +94,7 @@ func CmdDoctor(deps *Deps, args []string) {
 	}
 	report, openCode, problems := st.report, st.openCode, st.problems
 	compressionState, binaryState := st.compression, st.binary
+	emptyStores := doctorEmptyStores(root)
 	var shieldReport *domain.ShieldReport
 	if *shield {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -110,6 +113,7 @@ func CmdDoctor(deps *Deps, args []string) {
 			Compression:  compressionState,
 			Binary:       binaryState,
 			Fixes:        fixes,
+			EmptyStores:  emptyStores,
 		}
 		if out.Degradations == nil {
 			out.Degradations = []string{}
@@ -140,6 +144,7 @@ func CmdDoctor(deps *Deps, args []string) {
 		printDoctorOpenCode(openCode)
 		printDoctorCompression(compressionState)
 		printDoctorBinary(binaryState)
+		printDoctorEmptyStores(emptyStores)
 		if shieldReport != nil {
 			humanln("\nShield")
 			for _, f := range shieldReport.Findings {

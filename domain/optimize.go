@@ -12,14 +12,18 @@ type StorageOptimizationReport struct {
 	OrphanCodeNodesCleaned      int64 `json:"orphan_code_nodes_cleaned"`
 	OrphanCodeEdgesCleaned      int64 `json:"orphan_code_edges_cleaned"`
 	UnreferencedPackagesCleaned int64 `json:"unreferenced_packages_cleaned"`
-	FTSOptimized                bool  `json:"fts_optimized"`
-	DatabaseOptimized           bool  `json:"database_optimized"`
+	// OrphanDeliveriesCleaned cuenta las entregas (delivered_blocks y
+	// context_deliveries) de sesiones cerradas o inexistentes (HCD-081).
+	OrphanDeliveriesCleaned int64 `json:"orphan_deliveries_cleaned"`
+	FTSOptimized            bool  `json:"fts_optimized"`
+	DatabaseOptimized       bool  `json:"database_optimized"`
 }
 
 // TotalCleaned devuelve el total de elementos anómalos o huérfanos retirados.
 func (r StorageOptimizationReport) TotalCleaned() int64 {
 	return r.OrphanRelationsCleaned + r.DuplicateRelationsMerged + r.SelfRelationsCleaned +
-		r.OrphanCodeNodesCleaned + r.OrphanCodeEdgesCleaned + r.UnreferencedPackagesCleaned
+		r.OrphanCodeNodesCleaned + r.OrphanCodeEdgesCleaned + r.UnreferencedPackagesCleaned +
+		r.OrphanDeliveriesCleaned
 }
 
 // ExternalProviderOptimizeReport resume el resultado del mantenimiento sobre

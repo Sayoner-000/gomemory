@@ -118,6 +118,13 @@ func OptimizeStorage(ctx context.Context, db *sql.DB, project string, dryRun boo
 		return report, fmt.Errorf("contar paquetes desreferenciados: %w", err)
 	}
 
+	// 7. Contar entregas de sesiones cerradas o inexistentes (HCD-081)
+	n, err := contarEntregasHuerfanas(ctx, db)
+	if err != nil {
+		return report, err
+	}
+	report.OrphanDeliveriesCleaned = n
+
 	if dryRun {
 		return report, nil
 	}
@@ -230,6 +237,11 @@ func OptimizeStorage(ctx context.Context, db *sql.DB, project string, dryRun boo
 	}
 	if n, err := resPkgs.RowsAffected(); err == nil {
 		report.UnreferencedPackagesCleaned = n
+	}
+
+	// Barrer entregas huérfanas
+	if report.OrphanDeliveriesCleaned, err = barrerEntregasHuerfanas(ctx, tx); err != nil {
+		return report, err
 	}
 
 	// Sincronizar y optimizar FTS5 si aplica

@@ -65,10 +65,11 @@ func TestSQLiteOpen_OnlyThroughSqliteDSN(t *testing.T) {
 			valid := false
 			if ok {
 				fn, ok := dsn.Fun.(*ast.Ident)
-				valid = ok && fn.Name == "sqliteDSN"
+				// sqliteReadOnlyDSN: evaluación de stores sin escribir (HCD-081).
+				valid = ok && (fn.Name == "sqliteDSN" || fn.Name == "sqliteReadOnlyDSN")
 			}
 			if !valid {
-				t.Errorf("%s: SQLite opens must call sqliteDSN directly", fset.Position(call.Pos()))
+				t.Errorf("%s: SQLite opens must call sqliteDSN or sqliteReadOnlyDSN directly", fset.Position(call.Pos()))
 			}
 			return true
 		})

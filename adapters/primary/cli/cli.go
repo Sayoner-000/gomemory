@@ -276,6 +276,8 @@ COMMANDS
     --all                Aplicar a todos los proyectos
     --older-than-days N  Umbral de retención (default: 90)
     --yes                Omitir el prompt de confirmación
+    --empty-stores       Retirar del almacén global los stores vacíos sin uso en 7 días
+                         (no se combina con --project, --all, --older-than-days ni --type)
   mem consolidate [--apply]        Fundir memorias redundantes (topic_key + actividad duplicada)
                                    Sin --apply solo previsualiza (nada se modifica)
   mem sanitize [--apply]           Sanear resúmenes, razonamientos y diagnósticos guardados con

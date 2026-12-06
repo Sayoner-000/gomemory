@@ -76,18 +76,65 @@ func UpdateSessionSummary(db *sql.DB, id, summary string) error {
 	return nil
 }
 
+// beginEndSessionTx abre la transacción de EndSession; las pruebas inyectan su
+// fallo (HCD-081, C-13).
+var beginEndSessionTx = func(db *sql.DB) (*sql.Tx, error) { return db.Begin() }
+
 // EndSession cierra la sesión id con su resumen protegido (spec 037,
 // FR-001): ninguna región privada ni credencial reconocida se persiste.
+//
+// En la misma transacción retira las entregas de la sesión (delivered_blocks y
+// context_deliveries), que nadie vuelve a leer tras el cierre (HCD-081). La
+// limpieza nunca impide un cierre que funcionaría sin ella: si fallan la
+// apertura, el borrado o la confirmación, la sesión se cierra con el UPDATE
+// suelto y el barrido de entregas huérfanas (migración y OptimizeStorage)
+// recoge esas filas después (Q4).
 func EndSession(db *sql.DB, id, summary string) error {
-	res, err := db.Exec(
-		`UPDATE sessions SET ended_at = `+Now+`, summary = ? WHERE id = ? AND ended_at IS NULL`,
-		domain.ProtectText(summary), id,
-	)
+	summary = domain.ProtectText(summary)
+	const cerrar = `UPDATE sessions SET ended_at = ` + Now + `, summary = ? WHERE id = ? AND ended_at IS NULL`
+
+	tx, err := beginEndSessionTx(db)
+	if err != nil {
+		return endSessionPlain(db, cerrar, summary, id, false)
+	}
+	res, err := tx.Exec(cerrar, summary, id)
+	if err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("end session: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_ = tx.Rollback()
+		return fmt.Errorf("session %s not found or already ended", id)
+	}
+	for _, q := range []string{
+		`DELETE FROM delivered_blocks WHERE session_id = ?`,
+		`DELETE FROM context_deliveries WHERE session_id = ?`,
+	} {
+		if _, err := tx.Exec(q, id); err != nil {
+			_ = tx.Rollback()
+			return endSessionPlain(db, cerrar, summary, id, false)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return endSessionPlain(db, cerrar, summary, id, true)
+	}
+	return nil
+}
+
+// endSessionPlain es el cierre de reserva, sin transacción ni limpieza. Tras un
+// fallo de confirmación (trasCommit), la transacción ya vio la sesión abierta:
+// si ahora no afecta filas pero la sesión está cerrada, la confirmación sí se
+// aplicó y es éxito.
+func endSessionPlain(db *sql.DB, cerrar, summary, id string, trasCommit bool) error {
+	res, err := db.Exec(cerrar, summary, id)
 	if err != nil {
 		return fmt.Errorf("end session: %w", err)
 	}
-	n, _ := res.RowsAffected()
-	if n == 0 {
+	if n, _ := res.RowsAffected(); n == 0 {
+		var ended sql.NullString
+		if trasCommit && db.QueryRow(`SELECT ended_at FROM sessions WHERE id = ?`, id).Scan(&ended) == nil && ended.Valid {
+			return nil
+		}
 		return fmt.Errorf("session %s not found or already ended", id)
 	}
 	return nil

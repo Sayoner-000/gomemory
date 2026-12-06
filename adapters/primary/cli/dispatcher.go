@@ -11,6 +11,29 @@ import (
 	"mem/version"
 )
 
+// IsCommand informa si name es un comando de mem: un caso del despachador o una
+// ruta que main atiende antes (code-refresh). main la consulta antes de abrir la
+// base, para que un comando inexistente no cree un store (HCD-081). Una prueba
+// lee los casos de Run y exige que estén todos.
+func IsCommand(name string) bool { return knownCommands[name] }
+
+var knownCommands = map[string]bool{
+	"version": true, "--version": true, "-v": true, "update": true, "update-check": true,
+	"index": true, "init": true, "migrate": true, "save": true, "capture": true,
+	"compare": true, "judge": true, "review": true, "forget": true, "project": true,
+	"context": true, "plan-context": true, "search": true, "session": true, "pack": true,
+	"mass": true, "octopus": true, "expand": true, "socratica": true, "install": true,
+	"wrap": true, "mcp": true, "hook": true, "setup": true, "setup-mcp": true,
+	"mcp-setup": true, "list": true, "log": true, "settings": true, "lang": true,
+	"language": true, "doctor": true, "docs": true, "seed": true, "constitution": true,
+	"playbook": true, "hcd": true, "rules": true, "usage": true, "purge": true,
+	"compact": true, "sanitize": true, "optimize": true, "gc": true, "consolidate": true,
+	"get": true, "export": true, "import": true, "uninstall": true, "tui": true,
+	"help": true, "-h": true, "--help": true,
+	// main lo atiende antes del despachador.
+	"code-refresh": true,
+}
+
 func Run(cmd string, args []string, deps *Deps) {
 	// El estado por turno de .memory/ es de la conversación del proceso (HCD-036).
 	if deps != nil {

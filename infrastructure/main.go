@@ -137,7 +137,9 @@ func main() {
 		return
 	}
 
-	if len(os.Args) >= 2 && rootIndependentCommands[os.Args[1]] {
+	// Un comando desconocido (o independiente del proyecto) no abre la base: el
+	// despachador da el error de siempre sin crear un store (HCD-081).
+	if len(os.Args) >= 2 && (rootIndependentCommands[os.Args[1]] || !cli.IsCommand(os.Args[1])) {
 		cli.Run(os.Args[1], os.Args[2:], bootstrapDeps())
 		return
 	}

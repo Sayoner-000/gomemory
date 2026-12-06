@@ -192,7 +192,9 @@ func Init(root string) (*sql.DB, error) {
 
 // 11: code_pending_calls (HCD-041). 12: memory_files (HCD-046).
 // 14: reapuntes HCD pendientes, recuperables tras reiniciar el proceso.
-const schemaVersion = 14
+// 15: sin cambio de catálogo; barre una vez las entregas de sesiones cerradas
+// (HCD-081).
+const schemaVersion = 15
 
 // esperaOcupadaMs es el busy_timeout de cada conexión.
 const esperaOcupadaMs = 5000
@@ -248,9 +250,21 @@ func migrate(db *sql.DB) error {
 		return err
 	}
 	if preexistia {
+		// Antes del VACUUM, para que recupere también lo que libera el barrido.
+		if version < 15 {
+			barridoUnicoDeEntregas(db)
+		}
 		limpiezaUnica(db)
 	}
 	return nil
+}
+
+// barridoUnicoDeEntregas retira, al subir a schema 15, las entregas de sesiones
+// cerradas que acumularon las versiones anteriores (HCD-081). Va fuera de la
+// transacción de la migración y es de mejor esfuerzo, como limpiezaUnica: un
+// fallo no impide abrir la base y lo repara el siguiente mem optimize.
+func barridoUnicoDeEntregas(db *sql.DB) {
+	_, _ = barrerEntregasHuerfanas(context.Background(), db)
 }
 
 func tablaMemoriasExiste(tx *sql.Tx) (bool, error) {

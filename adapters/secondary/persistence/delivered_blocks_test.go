@@ -32,8 +32,17 @@ func TestDeliveredBlocks(t *testing.T) {
 		t.Fatalf("Seen inesperado: %v", seen)
 	}
 
-	// Otra sesión no hereda lo entregado.
+	// Otra sesión no hereda lo entregado, y cerrar la sesión retira sus
+	// entregas (HCD-081).
 	_ = sess.End(s1.ID, "")
+	var cerradas int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM delivered_blocks WHERE session_id = ?`, s1.ID).Scan(&cerradas)
+	if cerradas != 0 {
+		t.Errorf("cerrar la sesión debe retirar sus entregas: quedan %d", cerradas)
+	}
+	if _, err := db.Exec(`INSERT INTO delivered_blocks (session_id, block_hash, delivered_at) VALUES ('otra', 'x', 'y'), ('otra', 'w', 'y')`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := sess.Start("p"); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +59,7 @@ func TestDeliveredBlocks(t *testing.T) {
 		t.Error("Reset debe olvidar lo entregado en la sesión activa")
 	}
 	var n int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM delivered_blocks WHERE session_id = ?`, s1.ID).Scan(&n)
+	_ = db.QueryRow(`SELECT COUNT(*) FROM delivered_blocks WHERE session_id = 'otra'`).Scan(&n)
 	if n != 2 {
 		t.Errorf("Reset no debe tocar otras sesiones: quedan %d de 2", n)
 	}

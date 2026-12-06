@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `mem gc --empty-stores` retira del almacén global los stores vacíos que nadie usa: sin memorias, sesiones, unidades HCD, revisiones, uso ni otros datos propios, sin archivo `root` de un proyecto instalado y sin cambios en 7 días. Lista cada uno con su tamaño, pide confirmación (u omite la pregunta con `--yes`) y salta como «en uso» el que otro proceso tenga abierto. Las copias de seguridad de `backups/` se conservan. En la máquina de desarrollo retiró 661 de 926 stores, 344 MB (HCD-081).
+- `mem doctor` informa cuántos stores vacíos se pueden retirar y cuánto ocupan, y en `--json` lo publica en la clave `empty_stores`. Es informativo: no cuenta como problema y `--fix` no borra nada (HCD-081).
+
+### Fixed
+
+- Cerrar una sesión retira lo que se le había registrado como entregado (`delivered_blocks` y `context_deliveries`), que nadie vuelve a leer. En la base de este repositorio eran 17 013 filas, el 17 % del archivo. Si el borrado falla, la sesión se cierra igual. Al abrir una base por primera vez con esta versión (schema 15) se retira lo acumulado, y `mem optimize` lo vuelve a barrer e informa el recuento, también con `--dry-run` (HCD-081).
+- Un comando inexistente (`mem comando-mal-escrito`) ya no crea un store de 540 KB en el almacén global: sale con el mismo error sin abrir la base (HCD-081).
+
 ## [v2.65.0] - 2026-12-05
 
 ### Added
