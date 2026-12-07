@@ -276,16 +276,26 @@ func (w Workspace) GitState(ctx context.Context) (domain.GitState, error) {
 	if err != nil {
 		return st, err
 	}
-	for _, rec := range splitZ(out) {
+	inHCD := func(p string) bool { return p == "hcd" || strings.HasPrefix(p, "hcd/") }
+	recs := splitZ(out)
+	for i := 0; i < len(recs); i++ {
+		rec := recs[i]
 		if len(rec) < 4 {
 			continue
 		}
-		p := rec[3:]
-		if p == "hcd" || strings.HasPrefix(p, "hcd/") {
-			continue
+		paths := []string{rec[3:]}
+		// Un renombrado o una copia (R/C en X o Y) ocupa dos registros: el
+		// destino con su XY y, a continuación, el origen sin prefijo (HCD-091).
+		if strings.ContainsAny(rec[:2], "RC") && i+1 < len(recs) {
+			i++
+			paths = append(paths, recs[i])
 		}
-		st.Dirty = true
-		break
+		for _, p := range paths {
+			if !inHCD(p) {
+				st.Dirty = true
+				return st, nil
+			}
+		}
 	}
 	return st, nil
 }
