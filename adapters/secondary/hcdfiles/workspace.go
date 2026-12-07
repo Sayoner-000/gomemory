@@ -261,6 +261,35 @@ func (w Workspace) git(ctx context.Context, args ...string) ([]byte, error) {
 	return cmd.Output()
 }
 
+// GitState lee la rama actual y si hay cambios sin guardar fuera de hcd/,
+// solo con comandos de lectura (HCD-089). Fuera de git, Repo=false.
+func (w Workspace) GitState(ctx context.Context) (domain.GitState, error) {
+	if _, err := w.git(ctx, "rev-parse", "--is-inside-work-tree"); err != nil {
+		return domain.GitState{}, nil
+	}
+	st := domain.GitState{Repo: true}
+	// symbolic-ref falla con HEAD separado: la rama queda vacía.
+	if out, err := w.git(ctx, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
+		st.Branch = strings.TrimSpace(string(out))
+	}
+	out, err := w.git(ctx, "status", "--porcelain", "-z", "--untracked-files=all")
+	if err != nil {
+		return st, err
+	}
+	for _, rec := range splitZ(out) {
+		if len(rec) < 4 {
+			continue
+		}
+		p := rec[3:]
+		if p == "hcd" || strings.HasPrefix(p, "hcd/") {
+			continue
+		}
+		st.Dirty = true
+		break
+	}
+	return st, nil
+}
+
 // gitIn es git con entrada estándar.
 func (w Workspace) gitIn(ctx context.Context, stdin string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)

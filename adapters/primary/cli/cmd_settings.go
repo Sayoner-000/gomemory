@@ -23,6 +23,7 @@ func CmdSettings(deps *Deps, args []string) {
 	concise := fs.Bool("concise-output", false, "Añadir la directiva de respuestas concisas al contexto (opt-in)")
 	lang := fs.String("lang", "", "Idioma del proyecto (ej: es, en)")
 	language := fs.String("language", "", "Alias de --lang")
+	protectedBranches := fs.String("protected-branches", "", "Ramas protegidas de la ceremonia HCD, separadas por coma (vacío = main, master, develop)")
 	show := fs.Bool("show", false, "Mostrar configuración actual")
 	if err := fs.Parse(args); err != nil {
 		return
@@ -70,6 +71,8 @@ func CmdSettings(deps *Deps, args []string) {
 			settings.ToolOutputCompression = *toolOutput
 		case "concise-output":
 			settings.ConciseOutputDirective = *concise
+		case "protected-branches":
+			settings.ProtectedBranches = splitProviderList(*protectedBranches)
 		case "lang", "language":
 			target := *lang
 			if target == "" {
@@ -124,6 +127,16 @@ func printSettings(deps *Deps, root string) {
 	humanf("%s: %v\n", cat.Get(lang, "settings_atomic_plan"), !s.AtomicPlanDisabled)
 	humanf("%s: %s\n", cat.Get(lang, "settings_language"), s.Language)
 	humanf("%s", formatCompressionSettings(s))
+	humanf("%s", formatProtectedBranches(s.ProtectedBranches))
+}
+
+// formatProtectedBranches muestra las ramas protegidas efectivas de la
+// ceremonia HCD y si salen del ajuste o del defecto (HCD-089).
+func formatProtectedBranches(list []string) string {
+	if len(list) == 0 {
+		return "Ramas protegidas (HCD): " + strings.Join(domain.DefaultProtectedBranches, ", ") + " (por defecto)\n"
+	}
+	return "Ramas protegidas (HCD): " + strings.Join(list, ", ") + " (ajuste)\n"
 }
 
 // applyCompressionLevel valida y fija el nivel de compresión. Rechaza un valor

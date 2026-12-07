@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
@@ -489,6 +490,12 @@ func runHookExpand(ctx context.Context, d hookExpandDeps, event, emit string, st
 		out.Context = append(out.Context, domain.HCDNoUnitWarning)
 		out.Fired = append(out.Fired, "expand.hcd:no-unit")
 	}
+	if out.Decision != domain.DecisionBlock {
+		if branch := hcdEditOnProtectedBranch(ctx, d, sig); branch != "" && expandEpisodeClaim(d.root, sid, "hcd:protected-branch") {
+			out.Context = append(out.Context, domain.HCDProtectedBranchEditWarning(branch))
+			out.Fired = append(out.Fired, "expand.hcd:protected-branch")
+		}
+	}
 	// HCD-047: un splash de Codex que heredaría la conversación del raíz.
 	if ev == domain.ExpandPreTool && out.Decision != domain.DecisionBlock {
 		toolInput, _ := payload["tool_input"].(map[string]any)
@@ -571,6 +578,51 @@ func hcdEditWithoutUnit(ctx context.Context, d hookExpandDeps, sig domain.Expand
 	}
 	active, err := d.hcdActive(ctx)
 	return err == nil && !active
+}
+
+// hcdEditOnProtectedBranch devuelve la rama protegida si se edita código con
+// una unidad HCD activa en ella (HCD-089); "" en otro caso. Lee .git/HEAD sin
+// lanzar git para caber en el plazo del hook; ante cualquier error no avisa.
+func hcdEditOnProtectedBranch(ctx context.Context, d hookExpandDeps, sig domain.ExpandSignals) string {
+	if d.hcdActive == nil || sig.Event != domain.ExpandPreTool || sig.Tool != domain.ToolFile || !domain.IsHCDCodePath(sig.FilePath) {
+		return ""
+	}
+	branch := gitHeadBranch(d.root)
+	if !domain.IsProtectedBranch(branch, d.settings.ProtectedBranches) {
+		return ""
+	}
+	if active, err := d.hcdActive(ctx); err != nil || !active {
+		return ""
+	}
+	return branch
+}
+
+// gitHeadBranch lee la rama de root/.git/HEAD; en un worktree, .git es un
+// archivo «gitdir: <ruta>» y HEAD vive en esa ruta.
+func gitHeadBranch(root string) string {
+	gitPath := filepath.Join(root, ".git")
+	info, err := os.Stat(gitPath)
+	if err != nil {
+		return ""
+	}
+	if !info.IsDir() {
+		data, err := os.ReadFile(gitPath)
+		if err != nil {
+			return ""
+		}
+		dir, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
+		if !ok {
+			return ""
+		}
+		if gitPath = strings.TrimSpace(dir); !filepath.IsAbs(gitPath) {
+			gitPath = filepath.Join(root, gitPath)
+		}
+	}
+	head, err := os.ReadFile(filepath.Join(gitPath, "HEAD"))
+	if err != nil {
+		return ""
+	}
+	return domain.BranchFromGitHead(string(head))
 }
 
 // builtinShellGuard decide un pre-tool de shell solo con la regla de serie

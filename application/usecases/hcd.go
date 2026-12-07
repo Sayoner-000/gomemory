@@ -23,6 +23,30 @@ type HCD struct {
 	history  ports.DecisionHistory
 	project  string
 	norms    hcdNorms
+	// protected son las ramas protegidas del proyecto (HCD-089); vacía =
+	// domain.DefaultProtectedBranches.
+	protected []string
+}
+
+// ConfigureBranches fija las ramas protegidas del proyecto (HCD-089).
+func (h *HCD) ConfigureBranches(protected []string) {
+	h.protected = protected
+}
+
+// branchWarnings añade a una unidad activa el aviso de rama protegida. Leer
+// git es un consejo: un fallo no rompe la consulta.
+func (h *HCD) branchWarnings(ctx context.Context, view HCDView) HCDView {
+	if view.Unit.State != domain.UnitActive || h.ws == nil {
+		return view
+	}
+	g, err := h.ws.GitState(ctx)
+	if err != nil {
+		return view
+	}
+	if w := domain.BranchWarning(view.Unit, g, h.protected); w != "" {
+		view.Warnings = append(view.Warnings, w)
+	}
+	return view
 }
 
 // hcdNorms resuelve la Constitución y el Playbook vigentes del proyecto: el
@@ -193,7 +217,7 @@ func (h *HCD) show(ctx context.Context, unit domain.Unit, data []byte, fingerpri
 	if s.ConstitutionRev, s.PlaybookRev, err = h.norms.revisions(); err != nil {
 		return HCDView{}, err
 	}
-	return viewOf(s), nil
+	return h.branchWarnings(ctx, viewOf(s)), nil
 }
 
 func viewOf(s domain.HCDState) HCDView {
@@ -203,7 +227,7 @@ func viewOf(s domain.HCDState) HCDView {
 		v.Tasks = append(v.Tasks, HCDTaskView{Task: t, Status: status[t.ID]})
 	}
 	if s.Fingerprint == domain.FingerprintNoGit {
-		v.Warnings = append(v.Warnings, "el proyecto no usa git: la huella no identifica el código evaluado y el rojo se acepta por orden")
+		v.Warnings = append(v.Warnings, domain.HCDNoGitWarning)
 	}
 	return v
 }
@@ -453,7 +477,27 @@ func (h *HCD) Close(ctx context.Context, in HCDCloseInput) (HCDView, error) {
 		return view, err
 	}
 	view.Unit.State = domain.UnitClosed
-	return h.finish(ctx, view, "Cerrada con aprobación sobre la revisión "+view.WorkRevision+".")
+	view, err = h.finish(ctx, view, "Cerrada con aprobación sobre la revisión "+view.WorkRevision+".")
+	if err != nil {
+		return view, err
+	}
+	return h.closeAdvice(ctx, view), nil
+}
+
+// closeAdvice añade al cierre la sugerencia de commit, push y PR (HCD-089).
+// Es un consejo: un fallo al leer git no cambia el resultado del cierre.
+func (h *HCD) closeAdvice(ctx context.Context, view HCDView) HCDView {
+	if h.ws == nil || view.Unit.State != domain.UnitClosed {
+		return view
+	}
+	g, err := h.ws.GitState(ctx)
+	if err != nil {
+		return view
+	}
+	if a := domain.CloseCommitAdvice(view.Unit, g, h.protected); a != "" {
+		view.Warnings = append(view.Warnings, a)
+	}
+	return view
 }
 
 func (h *HCD) Cancel(ctx context.Context, in HCDCloseInput) (HCDView, error) {

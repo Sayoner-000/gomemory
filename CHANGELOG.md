@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- La ceremonia HCD propone una rama de trabajo y el commit, pero el motor nunca escribe en git (HCD-089).
+  - Con una unidad activa en una rama protegida, `mem hcd start` y `mem hcd show` incluyen en `warnings` el comando `git switch -c <prefijo>/HCD-NNN-<slug>`. El prefijo sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. Si hay cambios sin guardar fuera de `hcd/`, el aviso recuerda apartarlos con `git stash` si no son de la unidad.
+  - Las ramas protegidas se configuran por proyecto con `mem settings --protected-branches=a,b` (`protected_branches` en `settings.json`). Por defecto son `main`, `master` y `develop`; un valor vacío vuelve al defecto.
+  - En un proyecto sin git, el aviso propone `git init` con un commit inicial antes de tocar código.
+  - El hook pre-edición avisa una vez por sesión, sin bloquear, si se edita código con la unidad activa en una rama protegida. Lee `.git/HEAD` sin lanzar git.
+  - Al cerrar, `mem hcd close` sugiere el commit Conventional del código y de `hcd/`, el `git push -u origin <rama>` y el PR con la skill `gitlab-release`.
+  - Las skills `hcd`, `hcd-implement` y `hcd-close` piden proponer estos comandos a la persona y ejecutarlos solo con su confirmación.
+
 ## [v2.66.6] - 2026-12-07
 
 ### Fixed
