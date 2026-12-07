@@ -51,7 +51,10 @@ func binRefFor(target string) BinRef {
 		Global:     true,
 	}
 
-	if _, err := exec.LookPath(binName); err == nil {
+	// lookPathGlobal y no exec.LookPath: en Windows, desde la copia del
+	// proyecto, LookPath devolvía exec.ErrDot y el global no contaba (HCD-093,
+	// C-006 de acr_11132420).
+	if _, err := lookPathGlobal(); err == nil {
 		base.HookCommand = "mem"
 		return base
 	}

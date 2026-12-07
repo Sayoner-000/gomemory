@@ -31,6 +31,7 @@ var primaryToSecondary = map[string]string{
 	"adapters/primary/cli -> adapters/secondary/i18n":          "catálogo de localización por defecto cuando Deps se construye sin contenedor",
 	"adapters/primary/cli -> adapters/secondary/persistence":   "rutas del almacén (MemDir, DataHome) y operaciones entre proyectos de install/uninstall/doctor",
 	"adapters/primary/cli -> adapters/secondary/release":       "adaptador por defecto del aviso de versión cuando Deps no lo trae",
+	"adapters/primary/setup -> adapters/secondary/atomicfs":    "escritura atómica de la configuración de cada agente (WriteConfigFile, HCD-093)",
 	"adapters/primary/setup -> adapters/secondary/configpath":  "resolución de rutas de configuración de cada agente",
 	"adapters/primary/setup -> adapters/secondary/persistence": "lectura de settings del proyecto al cablear hooks",
 }

@@ -50,7 +50,7 @@ func cleanupLegacyArtifacts(target, memDir string) {
 func limpiarArchivosDeAgente(target, memDir string) {
 	backupDir := filepath.Join(target, memDir, "backups", "agent-files")
 	for _, nombre := range legacyAgentFiles {
-		origen, err := setup.ProjectConfigPath(target, nombre)
+		origen, err := setup.AgentConfigPath(target, nombre)
 		if err != nil {
 			continue
 		}
@@ -137,7 +137,7 @@ func limpiarGenerados(target string) {
 // interpretar no se toca — es de alguien más y no sabemos qué contiene.
 func limpiarConfigsDeAgente(target string) {
 	for _, rel := range legacyMCPConfigs {
-		ruta, err := setup.ProjectConfigPath(target, rel)
+		ruta, err := setup.AgentConfigPath(target, rel)
 		if err != nil {
 			continue
 		}

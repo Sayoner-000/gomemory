@@ -324,7 +324,7 @@ func manualRemoval(it *domain.UninstallItem) string {
 func removeIntegrationBlocks(target string) error {
 	var errs []error
 	for _, fname := range legacyAgentFiles {
-		fpath, err := setup.ProjectConfigPath(target, fname)
+		fpath, err := setup.AgentConfigPath(target, fname)
 		if err != nil {
 			humanf("  ⚠ %v\n", err)
 			errs = append(errs, err)
@@ -347,7 +347,7 @@ func removeIntegrationBlocks(target string) error {
 func removeMCPEntries(target string) {
 	for _, conf := range uninstallMCPConfigs {
 		rel := conf.path
-		fpath, err := setup.ProjectConfigPath(target, rel)
+		fpath, err := setup.AgentConfigPath(target, rel)
 		if err != nil {
 			humanf("  ⚠ %v\n", err)
 			continue
@@ -510,7 +510,7 @@ func removeOpenCodeArtifacts(target string) {
 func removeNativeWrappers(target string) {
 	retirados := 0
 	for _, seg := range setup.GeneratedWrapperPaths() {
-		ruta, err := setup.ProjectConfigPath(target, seg...)
+		ruta, err := setup.AgentConfigPath(target, seg...)
 		if err != nil {
 			humanf("  ⚠ %v\n", err)
 			continue

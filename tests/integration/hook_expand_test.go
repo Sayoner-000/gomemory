@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -111,22 +112,8 @@ func TestHookExpandInstinctsTwoProjects(t *testing.T) {
 				t.Fatalf("observation %d: %q %q %d", n, out, errOut, code)
 			}
 		}
-		_, _, code := expandRun(t, bin, dir, `{"session_id":"fold"}`, "stop")
-		if code != 0 {
-			t.Fatal(code)
-		}
-		cmd := exec.Command(bin, "expand", "instincts", "list", "--json")
-		cmd.Dir = dir
-		raw, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("list: %v %s", err, raw)
-		}
-		var list []struct {
-			Slug, Scope  string
-			Confidence   float64
-			Observations int
-		}
-		if json.Unmarshal(raw, &list) != nil || len(list) != 1 || list[0].Slug != "cmd:go-test" || list[0].Observations != 16 || list[0].Confidence < .699 {
+		raw, list := foldAndListInstincts(t, bin, dir, p == 1, nil)
+		if len(list) != 1 || list[0].Slug != "cmd:go-test" || list[0].Observations != 16 || list[0].Confidence < .699 {
 			t.Fatalf("%s %s", raw, expandTimeouts(dir))
 		}
 		if p == 1 && list[0].Scope != "global" {
@@ -138,6 +125,119 @@ func TestHookExpandInstinctsTwoProjects(t *testing.T) {
 	raw, err := cmd.CombinedOutput()
 	if err != nil || !strings.Contains(string(raw), "## Instincts") {
 		t.Fatalf("context: %v %s", err, raw)
+	}
+}
+
+type listedInstinct struct {
+	Slug, Scope  string
+	Confidence   float64
+	Observations int
+}
+
+// stopFoldAttempts acota cuántos stop se lanzan hasta ver el plegado.
+const stopFoldAttempts = 5
+
+// foldAndListInstincts lanza el hook stop y lista los instincts del proyecto.
+// El stop pliega con su propio plazo de 2 s; en un runner lento (Windows) el
+// primer plegado, que abre y migra la base y el store global, puede vencer, y
+// la cola se conserva para el siguiente stop o session-start. Por eso se
+// repite solo el stop (HCD-094): no encola ni cuenta, y Fold es idempotente
+// por id de observación (instinct_folded), así que no duplica. Repetir
+// pre-tool o post-tool sí duplicaría (memoria 808). beforeAttempt, si no es
+// nil, corre antes de cada stop y devuelve la función que lo deshace al
+// terminar ese stop.
+func foldAndListInstincts(t *testing.T, bin, dir string, wantGlobal bool, beforeAttempt func(attempt int) func()) ([]byte, []listedInstinct) {
+	t.Helper()
+	var raw []byte
+	var list []listedInstinct
+	for attempt := 1; attempt <= stopFoldAttempts; attempt++ {
+		undo := func() {}
+		if beforeAttempt != nil {
+			undo = beforeAttempt(attempt)
+		}
+		_, _, code := expandRun(t, bin, dir, `{"session_id":"fold"}`, "stop")
+		undo()
+		if code != 0 {
+			t.Fatal(code)
+		}
+		cmd := exec.Command(bin, "expand", "instincts", "list", "--json")
+		cmd.Dir = dir
+		var err error
+		if raw, err = cmd.CombinedOutput(); err != nil {
+			t.Fatalf("list: %v %s", err, raw)
+		}
+		list = nil
+		if json.Unmarshal(raw, &list) == nil && len(list) > 0 && (!wantGlobal || list[0].Scope == "global") {
+			if attempt > 1 {
+				t.Logf("plegado completo en el stop %d (%s)", attempt, expandTimeouts(dir))
+			}
+			break
+		}
+	}
+	return raw, list
+}
+
+// TestHCD094PlegadoVencidoSeCompletaEnElSiguienteStop reproduce en cualquier
+// sistema lo que ocurrió en el runner de Windows: el primer stop no puede
+// plegar dentro de su plazo (aquí, porque la base del proyecto está tomada
+// en exclusiva) y la cola debe plegarse en el siguiente, sin duplicar.
+func TestHCD094PlegadoVencidoSeCompletaEnElSiguienteStop(t *testing.T) {
+	bin := buildMemBinary(t)
+	t.Setenv("GOMEMORY_DATA_HOME", t.TempDir())
+	dir := expandEligibleGitProject(t)
+	for n := range 16 {
+		payload := fmt.Sprintf(`{"tool_name":"Bash","session_id":"s","tool_use_id":"call-%d","tool_input":{"command":"go test ./..."}}`, n)
+		if _, errOut, code := expandRun(t, bin, dir, payload, "pre-tool"); errOut != "" || code != 0 {
+			t.Fatalf("pre-tool %d: %q %d", n, errOut, code)
+		}
+		if out, errOut, code := expandRun(t, bin, dir, payload, "post-tool"); out != "" || errOut != "" || code != 0 {
+			t.Fatalf("observation %d: %q %q %d", n, out, errOut, code)
+		}
+	}
+	lockFirst := func(attempt int) func() {
+		if attempt != 1 {
+			return func() {}
+		}
+		return lockProjectDB(t, dir)
+	}
+	raw, list := foldAndListInstincts(t, bin, dir, false, lockFirst)
+	if len(list) != 1 || list[0].Slug != "cmd:go-test" || list[0].Observations != 16 {
+		t.Fatalf("tras un plegado vencido, el siguiente stop debe plegar las 16 observaciones sin duplicar: %s %s", raw, expandTimeouts(dir))
+	}
+}
+
+// lockProjectDB toma la base del proyecto en exclusiva (crea la base si hace
+// falta) y devuelve la función que la libera.
+func lockProjectDB(t *testing.T, dir string) func() {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	root, err := persistence.FindRoot()
+	_ = os.Chdir(wd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := persistence.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(ctx, "BEGIN EXCLUSIVE"); err != nil {
+		t.Fatal(err)
+	}
+	return func() {
+		_, _ = conn.ExecContext(ctx, "ROLLBACK")
+		_ = conn.Close()
+		_ = db.Close()
 	}
 }
 
