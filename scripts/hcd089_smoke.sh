@@ -17,7 +17,7 @@ git init -q -b main
 git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 out=$("$work/mem" hcd start --kind fix --lane fast --title "Prueba real" --why w --intent i --json)
 echo "repo en main: $out" | grep -o '"warnings":\[[^]]*\]'
-echo "$out" | grep -q 'git switch -c bugfix/HCD-001-prueba-real' || { echo "FALTA la sugerencia de rama"; exit 1; }
+echo "$out" | grep -qF "git switch -c 'bugfix/HCD-001-prueba-real'" || { echo "FALTA la sugerencia de rama"; exit 1; }
 "$work/mem" settings --protected-branches=trunk >/dev/null
 out=$("$work/mem" hcd show --json)
 if echo "$out" | grep -q 'git switch -c'; then echo "con --protected-branches=trunk, main no debe avisar"; exit 1; fi

@@ -26,6 +26,6 @@ description: "Paso close de HCD: cierra o cancela la unidad con la aprobación c
 4. Con su respuesta literal: `mem hcd close --quote "<respuesta>" --json --client <agente>`. Si responde `invalid_quote`, vuelve a preguntar.
 5. **Cancelar**: solo si la persona lo pide, `mem hcd cancel --quote "<su motivo>" --json --client <agente>`.
 
-6. **Llevar el cambio al repositorio.** Tras cerrar, los `warnings` del motor traen el commit Conventional del código y de `hcd/`, el `git push` de la rama de la unidad y el PR. Propónlos a la persona y ejecútalos solo con su confirmación, con la skill `gitlab-release` si está disponible. El motor nunca hace commit ni push.
+6. **Llevar el cambio al repositorio.** Tras cerrar, los `warnings` del motor traen el commit Conventional del código y de `hcd/`, el `git push` de la rama que indican y el PR. Si la rama actual está protegida, no tiene nombre o no es apta, el commit llega encadenado como `git switch -c '<rama>' && git add -A && git commit …`: si falla el primer paso, no sigas. Propón cada comando tal cual, sin quitar sus comillas simples ni reescribirlo, y ejecútalo solo con la confirmación de la persona, con la skill `gitlab-release` si está disponible. El motor nunca hace commit ni push.
 
 El documento en `hcd/` viaja en el commit o el PR del cambio.

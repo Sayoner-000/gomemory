@@ -1967,10 +1967,12 @@ El motor propone dónde trabajar la unidad y cómo llevarla al repositorio. Solo
 
 | Momento | Qué aparece en `warnings` |
 |---|---|
-| `mem hcd start` o `show` con la unidad activa en una rama protegida | `git switch -c <prefijo>/HCD-NNN-<slug>`. Si hay cambios sin guardar fuera de `hcd/`, recuerda apartarlos con `git stash` cuando no sean de la unidad |
+| `mem hcd start` o `show` con la unidad activa en una rama protegida | `git switch -c '<prefijo>/HCD-NNN-<slug>'` (sin `-<slug>` si el nombre del archivo de la unidad se cambió a mano con caracteres fuera de `a-z`, `0-9` y `-`). Si hay cambios sin guardar fuera de `hcd/`, recuerda apartarlos con `git stash` cuando no sean de la unidad |
 | Proyecto sin git | `git init && git add -A && git commit -m "chore: estado inicial"` antes de tocar código |
 | Primer cambio de código en una rama protegida | Un aviso del hook pre-edición, una vez por sesión, que no bloquea |
-| `mem hcd close` | Commit Conventional del código y de `hcd/`, `git push -u origin <rama>` y el PR con la skill `gitlab-release` |
+| `mem hcd close` | Commit Conventional del código y de `hcd/`, `git push -u origin '<rama>'` y el PR con la skill `gitlab-release`. Si estás en una rama protegida, sin rama o en una rama con caracteres fuera de `A-Z`, `a-z`, `0-9`, `.`, `_`, `/` y `-`, propone `git switch -c '<prefijo>/HCD-NNN-<slug>' && git add -A && git commit …` y el push de esa rama |
+
+El título y las ramas van entre comillas simples, de modo que el comando se puede ejecutar tal cual en sh, bash, zsh o fish sin que el shell interprete su contenido. Una rama protegida con caracteres fuera de esa lista no se nombra en el aviso.
 
 El prefijo de la rama sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. El commit usa `feat`, `fix` o `chore` con el mismo criterio.
 

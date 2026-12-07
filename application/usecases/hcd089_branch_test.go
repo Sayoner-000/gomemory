@@ -29,7 +29,7 @@ func TestHCD089ShowSuggestsBranch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "git switch -c bugfix/HCD-001-guardado-pierde-datos"
+	want := "git switch -c 'bugfix/HCD-001-guardado-pierde-datos'"
 	if !hasWarning(view.Warnings, want) || !hasWarning(view.Warnings, "«main»") {
 		t.Fatalf("start en main debe sugerir %q: %v", want, view.Warnings)
 	}
@@ -99,7 +99,7 @@ func TestHCD089CloseSuggestsCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`git commit -m "chore(hcd): HCD-001 Ramas de trabajo"`, "git push -u origin chore/HCD-001-ramas-de-trabajo", "gitlab-release"} {
+	for _, want := range []string{`git commit -m 'chore(hcd): HCD-001 Ramas de trabajo'`, "git push -u origin 'chore/HCD-001-ramas-de-trabajo'", "gitlab-release"} {
 		if !hasWarning(view.Warnings, want) {
 			t.Fatalf("el cierre debe sugerir %q: %v", want, view.Warnings)
 		}
