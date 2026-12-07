@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.5] - 2026-12-07
+
+### Fixed
+
+- `mem doctor --fix` ya no repite una acción inútil cuando agy está en una versión sin comprobar. Con agy 1.5.25, el doctor marcaba el canal como desactualizado y `--fix` ejecutaba `mem setup-mcp --scope global --agents agy`, que no cambia la versión, así que el plan nunca convergía. Ahora ese caso sale bajo «Sin corrección automática», sin acción en `--fix` ni `remedio` en `--json`, y sigue contando como problema. Un grupo de hooks manual conserva su remedio ([manual](docs/MANUAL.md#mem-doctor---fix--reparar-y-volver-a-diagnosticar), HCD-088).
+
+### Changed
+
+- La compatibilidad de agy se decide con una lista explícita de series comprobadas, cada una con su evidencia; hoy solo la 1.4.x. El detalle del doctor nombra esas series. La 1.5 no se añadió: la sonda de la 1.5.25 quedó incompleta porque la cuenta de Antigravity se desactivó antes de observar `PreToolUse` y `PostToolUse` ([evidencia](docs/evidence/hcd088/agy-1.5.25.md), HCD-088).
+
 ## [v2.66.4] - 2026-12-07
 
 ### Fixed

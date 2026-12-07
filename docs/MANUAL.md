@@ -1342,7 +1342,13 @@ Ejecuta las correcciones que el informe ya propone, solo para lo que gestiona go
 | Plugin de OpenCode que no carga, o `gomemory.test.mjs` sobrante | `mem setup-mcp --scope global --agents opencode` | máquina |
 | Hooks de Claude repetidos en usuario y proyecto | retira del proyecto los que ya cubre el global | proyecto |
 | Almacén de originales al 90 % | `mem pack purge` | proyecto |
+| Memorias fuera del índice de búsqueda o desfasadas (HCD-087) | reindexarlas, como `mem optimize` | proyecto |
 | Servidor MCP de CodeGraph sin conectar | `codegraph install --target … --location global --yes` | máquina |
+
+Algunos problemas no tienen corrección automática y el informe los lista aparte, bajo «Sin
+corrección automática». Por ejemplo, un agy en una versión cuyo contrato de hooks nadie ha
+comprobado: reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
+`remedio` para ese canal (HCD-088). Siguen contando como problema.
 
 Las acciones de proyecto se confirman juntas. Cada acción de ámbito máquina se confirma por
 separado y muestra que afecta a todos los proyectos. Después se repite el diagnóstico y se

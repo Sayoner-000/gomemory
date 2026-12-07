@@ -180,7 +180,7 @@ garantía completa sin una sola línea modificada en gomemory.
 | `PostToolUse` | actividad; no recibe la salida de la herramienta |
 | `Stop` | checkpoint del turno |
 
-En agy 1.4.12 no hay compresión automática de salidas ni aviso tras compactar. `allow` no aprueba nada: la decisión sigue siendo de los permisos de agy. `mem doctor` marca como desactualizada cualquier otra versión. Las skills se instalan en `~/.gemini/config/skills`, la carpeta global de agy. La instalación también convierte a rutas absolutas las entradas de `skills.json` que empiezan por `~`, porque agy las descarta. Evidencia: `docs/evidence/hcd015/`.
+En agy 1.4.12 no hay compresión automática de salidas ni aviso tras compactar. `allow` no aprueba nada: la decisión sigue siendo de los permisos de agy. `mem doctor` solo acepta las series cuyo contrato de hooks se observó en una sesión real, cada una con su evidencia: hoy la 1.4.x. Cualquier otra, como la 1.5.25, sale desactualizada «sin comprobar» y sin corrección automática, porque reinstalar no la arregla. La sonda de la 1.5.25 quedó incompleta: la cuenta de Antigravity se desactivó antes de observar `PreToolUse` y `PostToolUse` (`docs/evidence/hcd088/agy-1.5.25.md`, HCD-088). Las skills se instalan en `~/.gemini/config/skills`, la carpeta global de agy. La instalación también convierte a rutas absolutas las entradas de `skills.json` que empiezan por `~`, porque agy las descarta. Evidencia: `docs/evidence/hcd015/`.
 
 ## Subagente splash: revisor sin contexto
 

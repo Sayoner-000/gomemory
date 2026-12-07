@@ -227,6 +227,12 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Desinstalación de las skills HCD (HCD-080).** `setup.HCDSkillNames` es la lista única de skills HCD: `installHCDSkills` la usa para instalar y `globalSkillNames` la incluye, de modo que `GlobalGeneratedArtifacts` enumera sus carpetas en todos los destinos y los comandos `~/.config/opencode/commands/<skill>.md`.
 
+## Canales sin corrección automática y series de agy comprobadas (v2.66.5)
+
+**`NoRemedy` (HCD-088).** `domain.ActivationChannel` tiene `NoRemedy`: el canal cuenta como problema, pero ningún comando de gomemory lo corrige. `buildFixPlan` lo salta para que el plan de `--fix` converja, `CmdDoctor` no le asigna `remedio` en `--json` y `printDoctorRemedies` lo lista bajo «Sin corrección automática».
+
+**Series de agy.** `agyVerifiedSeries` (`adapters/primary/setup/agy_setup.go`) enumera las series mayor.menor cuyo contrato de hooks se observó en una sesión real, cada una con la ruta de su evidencia; hoy solo la 1.4. `isAgyVersionCompatible` acepta los parches de esas series. `InspectAgyEntry` marca `outdated` y `NoRemedy` cualquier otra versión, con un detalle que nombra las series comprobadas. Un grupo de hooks manual sigue `outdated` sin `NoRemedy`, porque `mem install --agents agy` lo corrige.
+
 ## Índice de búsqueda de memorias reconciliable (v2.66.4)
 
 **Guardar sin bloquear (HCD-087).** `upsertMemorySearch` y `upsertMemorySearchTx` (`adapters/secondary/persistence/memory.go`) devuelven el error de `memory_search`, pero `insertMemory`, `UpdateMemoryContent` e `ImportMemory` no bloquean el guardado por él (Q1). `writeMemorySearchTx` es el punto de inyección de las pruebas.
