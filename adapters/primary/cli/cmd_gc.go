@@ -91,6 +91,12 @@ func gcEmptyStores(currentKey string, args []string) {
 		fail("retirar stores vacíos: %v", err)
 	}
 	for _, s := range res.InUse {
+		if cause := res.RenameErrors[s.Key]; cause != nil {
+			// Sigue «en uso» (en Windows es la señal de base abierta), pero con la
+			// causa a la vista para distinguir un fallo de permisos (HCD-085).
+			humanf("  %s %s en uso o no se pudo renombrar (%v): se conserva\n", console.Mark(console.StatePending), s.Key, cause)
+			continue
+		}
 		humanf("  %s %s en uso: se conserva\n", console.Mark(console.StatePending), s.Key)
 	}
 	for _, f := range res.Failed {

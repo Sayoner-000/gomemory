@@ -61,6 +61,11 @@ type OmittedStore struct {
 type RetireResult struct {
 	Retired []EmptyStore
 	InUse   []EmptyStore
+	// RenameErrors guarda, por clave, la causa de los stores de InUse que
+	// siguen ahí porque falló el renombrado. En Windows ese fallo es la señal
+	// de base abierta (HCD-081, Q5), así que el store sigue en InUse; la causa
+	// permite distinguirlo de un problema de permisos (HCD-085).
+	RenameErrors map[string]error
 	// Failed son retiradas que quedaron a medias, con la ruta en retiring/.
 	Failed []RetireFailure
 	// Leftovers son restos de retiring/ de ejecuciones anteriores ya borrados.
@@ -224,7 +229,7 @@ func RetireEmptyStores(stores []EmptyStore, now time.Time) (RetireResult, error)
 	}
 	sort.Slice(stores, func(i, j int) bool { return stores[i].Key < stores[j].Key })
 	for _, s := range stores {
-		retirado, destino, err := retirarStore(s, retiring, now)
+		retirado, destino, renameErr, err := retirarStore(s, retiring, now)
 		switch {
 		case err != nil:
 			res.Failed = append(res.Failed, RetireFailure{Store: s, Path: destino, Err: err})
@@ -232,30 +237,37 @@ func RetireEmptyStores(stores []EmptyStore, now time.Time) (RetireResult, error)
 			res.Retired = append(res.Retired, s)
 		default:
 			res.InUse = append(res.InUse, s)
+			if renameErr != nil {
+				if res.RenameErrors == nil {
+					res.RenameErrors = map[string]error{}
+				}
+				res.RenameErrors[s.Key] = renameErr
+			}
 		}
 	}
 	return res, nil
 }
 
-// retirarStore devuelve (false, "", nil) si el store está en uso y queda
-// intacto, y un error con la ruta en retiring/ si el borrado quedó a medias.
-func retirarStore(s EmptyStore, retiring string, now time.Time) (bool, string, error) {
+// retirarStore devuelve retirado=false y err=nil si el store está en uso y
+// queda intacto; renameErr lleva la causa si fue el renombrado lo que falló.
+// Devuelve un error con la ruta en retiring/ si el borrado quedó a medias.
+func retirarStore(s EmptyStore, retiring string, now time.Time) (retirado bool, destino string, renameErr, err error) {
 	liberar, libre := bloquearStore(s.Dir)
 	if !libre {
-		return false, "", nil
+		return false, "", nil, nil
 	}
 	defer liberar()
 	if reciente, err := modificadoHaceMenosDe(s.Dir, now); err != nil || reciente {
-		return false, "", nil
+		return false, "", nil, nil
 	}
 	sufijo := make([]byte, 4)
 	_, _ = rand.Read(sufijo)
-	destino := filepath.Join(retiring, s.Key+"-"+hex.EncodeToString(sufijo))
+	destino = filepath.Join(retiring, s.Key+"-"+hex.EncodeToString(sufijo))
 	if err := renameStore(s.Dir, destino); err != nil {
-		return false, "", nil
+		return false, "", err, nil
 	}
 	if err := os.RemoveAll(destino); err != nil {
-		return false, destino, err
+		return false, destino, nil, err
 	}
-	return true, "", nil
+	return true, "", nil, nil
 }

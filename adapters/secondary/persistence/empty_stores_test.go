@@ -260,6 +260,13 @@ func TestEmptyStores_Retirada(t *testing.T) {
 	if got := strings.Join(claves(res.InUse), ","); got != "b" {
 		t.Errorf("en uso = %s, se esperaba b", got)
 	}
+	// HCD-085: el store sigue en uso, pero conserva la causa del renombrado.
+	if cause := res.RenameErrors["b"]; cause == nil || !strings.Contains(cause.Error(), "inyectado: archivo en uso") {
+		t.Errorf("causa de renombrado de b = %v, se esperaba el error inyectado", cause)
+	}
+	if cause, ok := res.RenameErrors["a"]; ok {
+		t.Errorf("el store retirado a no debe tener causa: %v", cause)
+	}
 	if res.Leftovers != 1 {
 		t.Errorf("restos borrados = %d, se esperaba 1", res.Leftovers)
 	}
@@ -338,6 +345,10 @@ func TestEmptyStores_EnUso(t *testing.T) {
 	}
 	if len(res.InUse) != 1 || len(res.Retired) != 0 {
 		t.Fatalf("con la base abierta: en uso %v, retirados %v", claves(res.InUse), claves(res.Retired))
+	}
+	// HCD-085: el bloqueo ajeno no es un fallo de renombrado y no tiene causa.
+	if cause, ok := res.RenameErrors["abierto"]; ok {
+		t.Errorf("un store bloqueado por otro proceso no debe tener causa de renombrado: %v", cause)
 	}
 	if _, err := os.Stat(filepath.Join(dir, DbName)); err != nil {
 		t.Fatalf("el store en uso debía seguir intacto: %v", err)
