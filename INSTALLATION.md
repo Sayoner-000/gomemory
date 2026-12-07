@@ -190,7 +190,7 @@ activación con:
 ```bash
 mem doctor                 # reporte legible
 mem doctor --json          # salida estable, para scripts
-mem doctor --strict        # exit != 0 si hay canales rotos (uso en CI)
+mem doctor --strict        # sale con código 1 si detecta problemas, incluido un fallo al comprobar el índice
 ```
 
 Reporta cada canal (hooks, MCP, texto) como `ok`, `broken` o `not_applicable`

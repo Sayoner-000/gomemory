@@ -149,9 +149,10 @@ listed here, see [`docs/AGENT-INTEGRATION.md`](docs/AGENT-INTEGRATION.md).
   as the external multi-language graph.
 - `expand` rules that keep agents on their native read, search and edit tools
   instead of `cat`, `grep -r` or `sed -i` in the shell.
-- `mem doctor --fix` repairs the integrations gomemory manages and runs the
-  diagnosis again. It asks once for the project changes and once for each
-  change that affects the whole machine; `--yes` skips the questions.
+- `mem doctor --fix` repairs the integrations gomemory manages and reindexes
+  memories when it confirms the index is incomplete or out of date. If the index
+  check fails, `--fix` reports the error without reindexing, and `--strict` exits
+  with status `1`. `--yes` skips repair prompts.
 - Optional Octopus AAR routing, which recommends whether to run a task inline
   or in a subagent.
 

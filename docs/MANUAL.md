@@ -917,7 +917,7 @@ mem optimize --reindex-external   # Reindexa proveedores externos desactualizado
 - **Ámbito por defecto**: `all` (almacén interno y proveedores externos). Válidos: `all`, `internal`, `external`.
 - **Aislamiento por proyecto**: el saneamiento de nodos y aristas de código solo afecta al proyecto actual en SQLite.
 - **Entregas de sesiones cerradas**: retira las filas de `delivered_blocks` y `context_deliveries` cuya sesión ya no está abierta, y las cuenta en el informe.
-- **Índice de búsqueda de memorias** (HCD-087): vuelve a indexar las memorias que no tienen fila en `memory_search` o la tienen con un texto antiguo, y las cuenta en el informe (`search_index_repaired`). Esas memorias se guardaron, pero `mem search` no las encontraba o las encontraba por lo que decían antes. Un fallo al escribir el índice nunca impide guardar una memoria: `mem doctor` muestra cuántas hay en la clave `search_index` de `--json`, las cuenta como problema (`--strict` falla) y `mem doctor --fix` las repara igual que `mem optimize`.
+- **Índice de búsqueda de memorias** (HCD-087): vuelve a indexar las memorias que no tienen fila en `memory_search` o la tienen con un texto antiguo, y las cuenta en el informe (`search_index_repaired`). Esas memorias se guardaron, pero `mem search` no las encontraba o las encontraba por lo que decían antes. Si falla la escritura en el índice, la memoria se guarda de todos modos. `mem doctor --json` indica cuántas memorias están desfasadas o faltan en el índice, y `mem doctor --fix` puede reindexarlas.
 - **TUI interactiva**: También accesible desde la TUI (tecla `m` → Opción 4: *Optimizar (grafos, relaciones e índices)*).
 
 ### Desinstalación completa
@@ -1311,7 +1311,7 @@ para que cualquier agente, incluso uno que gomemory no conozca, pueda implementa
 ```bash
 mem doctor                 # reporte legible
 mem doctor --json          # salida estable, para scripts
-mem doctor --strict        # exit != 0 si hay canales rotos (uso en CI)
+mem doctor --strict        # sale con código 1 si detecta problemas (uso en CI)
 ```
 
 Recorre, por agente y por ámbito (proyecto/usuario), los canales del modo plan atómico —guard de
@@ -1321,6 +1321,10 @@ de código (de solo lectura: `mem doctor` nunca lo escribe ni lo corrige). Repor
 tipo de canal — nunca se usa para ocultar un canal roto). Un canal `not_applicable` con motivo es una
 **degradación declarada**, no un problema; `outdated`, `duplicated` y `missing` sí cuentan para
 `--strict`.
+
+El diagnóstico también comprueba el índice de búsqueda. Si la comprobación falla,
+`--json` deja la causa en `search_index.error`, suma un problema en `problems` y
+`--strict` sale con código `1`.
 
 En ámbito proyecto, un hook de Claude que ya registra `~/.claude/settings.json` cuenta como
 cubierto: `mem install .` no lo repite en el proyecto para que cada evento no corra dos veces.
@@ -1342,13 +1346,16 @@ Ejecuta las correcciones que el informe ya propone, solo para lo que gestiona go
 | Plugin de OpenCode que no carga, o `gomemory.test.mjs` sobrante | `mem setup-mcp --scope global --agents opencode` | máquina |
 | Hooks de Claude repetidos en usuario y proyecto | retira del proyecto los que ya cubre el global | proyecto |
 | Almacén de originales al 90 % | `mem pack purge` | proyecto |
-| Memorias fuera del índice de búsqueda o desfasadas (HCD-087) | reindexarlas, como `mem optimize` | proyecto |
+| Memorias fuera del índice de búsqueda o desfasadas (HCD-087) | reindexar las memorias afectadas | proyecto |
 | Servidor MCP de CodeGraph sin conectar | `codegraph install --target … --location global --yes` | máquina |
 
 Algunos problemas no tienen corrección automática y el informe los lista aparte, bajo «Sin
 corrección automática». Por ejemplo, un agy en una versión cuyo contrato de hooks nadie ha
 comprobado: reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
-`remedio` para ese canal (HCD-088). Siguen contando como problema.
+`remedio` para ese canal (HCD-088). El canal sigue contando como problema.
+
+Si falla la comprobación del índice de búsqueda, `--fix` informa del fallo sin
+intentar reindexar. Revisa la causa y vuelve a ejecutar el diagnóstico.
 
 Las acciones de proyecto se confirman juntas. Cada acción de ámbito máquina se confirma por
 separado y muestra que afecta a todos los proyectos. Después se repite el diagnóstico y se

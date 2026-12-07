@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.6] - 2026-12-07
+
+### Fixed
+
+- `mem doctor --strict` sale con código `1` si no puede comprobar el índice de búsqueda. El fallo cuenta en `problems` y su causa aparece en `search_index.error`. Si la comprobación falla, `mem doctor --fix` informa del problema y no intenta reindexar. Si confirma que el índice está desfasado o incompleto, sigue ofreciendo la reparación ([manual](docs/MANUAL.md#mem-doctor---fix--reparar-y-volver-a-diagnosticar)).
+
 ## [v2.66.5] - 2026-12-07
 
 ### Fixed

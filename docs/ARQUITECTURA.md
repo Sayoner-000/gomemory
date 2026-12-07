@@ -237,7 +237,9 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Guardar sin bloquear (HCD-087).** `upsertMemorySearch` y `upsertMemorySearchTx` (`adapters/secondary/persistence/memory.go`) devuelven el error de `memory_search`, pero `insertMemory`, `UpdateMemoryContent` e `ImportMemory` no bloquean el guardado por él (Q1). `writeMemorySearchTx` es el punto de inyección de las pruebas.
 
-**Reconciliación.** `ReconcileSearchIndex` (`search_index_reconcile.go`) recibe un `*sql.DB` o un `*sql.Tx` y compara `memories` con el índice por `rowid = memories.id`. Con `dryRun` cuenta; sin él borra la fila por `rowid` o `memory_id` y la reinserta. Sin FTS5 devuelve 0. `OptimizeStorage` la cuenta en la fase de detección y la aplica dentro de su transacción (`SearchIndexRepaired`). `MaintenanceRepository.ReconcileSearchIndex` la expone al doctor: `withSearchIndex` cuenta en `collectDoctorState` y suma un problema si hay divergencia (Q2), y `searchIndexFixStep` añade la acción de `--fix`.
+**Reconciliación.** `reconcileSearchIndex` (`search_index_reconcile.go`) compara `memories` con el índice por `rowid = memories.id`. En modo `dryRun` cuenta las memorias que faltan o están desfasadas. En modo de reparación, borra la fila por `rowid` o `memory_id` y la reinserta. Sin FTS5 devuelve `0`. `OptimizeStorage` cuenta las divergencias en la fase de detección y las repara dentro de su transacción (`SearchIndexRepaired`).
+
+**Diagnóstico (v2.66.6).** `withSearchIndex` consulta `MaintenanceRepository.ReconcileSearchIndex` en modo `dryRun`. Cuenta un problema si detecta divergencia o si falla la comprobación. Ante un fallo, conserva la causa en `search_index.error`. `searchIndexFixStep` solo ofrece reindexar si la comprobación confirma una divergencia.
 
 ## Diagnóstico de compresión sin purga (v2.66.3)
 
