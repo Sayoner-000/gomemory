@@ -917,6 +917,7 @@ mem optimize --reindex-external   # Reindexa proveedores externos desactualizado
 - **Ámbito por defecto**: `all` (almacén interno y proveedores externos). Válidos: `all`, `internal`, `external`.
 - **Aislamiento por proyecto**: el saneamiento de nodos y aristas de código solo afecta al proyecto actual en SQLite.
 - **Entregas de sesiones cerradas**: retira las filas de `delivered_blocks` y `context_deliveries` cuya sesión ya no está abierta, y las cuenta en el informe.
+- **Índice de búsqueda de memorias** (HCD-087): vuelve a indexar las memorias que no tienen fila en `memory_search` o la tienen con un texto antiguo, y las cuenta en el informe (`search_index_repaired`). Esas memorias se guardaron, pero `mem search` no las encontraba o las encontraba por lo que decían antes. Un fallo al escribir el índice nunca impide guardar una memoria: `mem doctor` muestra cuántas hay en la clave `search_index` de `--json`, las cuenta como problema (`--strict` falla) y `mem doctor --fix` las repara igual que `mem optimize`.
 - **TUI interactiva**: También accesible desde la TUI (tecla `m` → Opción 4: *Optimizar (grafos, relaciones e índices)*).
 
 ### Desinstalación completa

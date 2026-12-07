@@ -227,6 +227,12 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Desinstalación de las skills HCD (HCD-080).** `setup.HCDSkillNames` es la lista única de skills HCD: `installHCDSkills` la usa para instalar y `globalSkillNames` la incluye, de modo que `GlobalGeneratedArtifacts` enumera sus carpetas en todos los destinos y los comandos `~/.config/opencode/commands/<skill>.md`.
 
+## Índice de búsqueda de memorias reconciliable (v2.66.4)
+
+**Guardar sin bloquear (HCD-087).** `upsertMemorySearch` y `upsertMemorySearchTx` (`adapters/secondary/persistence/memory.go`) devuelven el error de `memory_search`, pero `insertMemory`, `UpdateMemoryContent` e `ImportMemory` no bloquean el guardado por él (Q1). `writeMemorySearchTx` es el punto de inyección de las pruebas.
+
+**Reconciliación.** `ReconcileSearchIndex` (`search_index_reconcile.go`) recibe un `*sql.DB` o un `*sql.Tx` y compara `memories` con el índice por `rowid = memories.id`. Con `dryRun` cuenta; sin él borra la fila por `rowid` o `memory_id` y la reinserta. Sin FTS5 devuelve 0. `OptimizeStorage` la cuenta en la fase de detección y la aplica dentro de su transacción (`SearchIndexRepaired`). `MaintenanceRepository.ReconcileSearchIndex` la expone al doctor: `withSearchIndex` cuenta en `collectDoctorState` y suma un problema si hay divergencia (Q2), y `searchIndexFixStep` añade la acción de `--fix`.
+
 ## Diagnóstico de compresión sin purga (v2.66.3)
 
 **Sonda de escritura (HCD-086).** `ports.OriginalStoreRepository` tiene `CheckWritable(ctx) error`. La implementación SQLite (`adapters/secondary/persistence/compression_originals.go`) abre una transacción, ejecuta `DELETE FROM compression_originals WHERE 0`, que no toca filas pero exige el bloqueo de escritura, y la revierte. `buildDoctorCompression` la usa para `store_writable`; ya no llama a `Purge`, que borra caducados y expulsa por LRU. `Purge` queda en `Put`, `mem pack purge` y el paso confirmado de `mem doctor --fix`.

@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.4] - 2026-12-07
+
+### Fixed
+
+- Una memoria que se guardó pero quedó fuera del índice de búsqueda ya no pasa desapercibida. Si falla la escritura en `memory_search`, la memoria se sigue guardando, pero hasta ahora nadie lo detectaba: `mem search` no la encontraba, o la encontraba por su texto anterior. `mem optimize` vuelve a indexar esas memorias y las cuenta en `search_index_repaired`. `mem doctor` las cuenta como problema (clave `search_index` en `--json`, `--strict` falla) y `mem doctor --fix` las repara. En la base de desarrollo no había ninguna; el fallo era latente ([manual](docs/MANUAL.md#optimizar-grafos-relaciones-e-índices-mem-optimize), HCD-087).
+
 ## [v2.66.3] - 2026-12-07
 
 ### Fixed
