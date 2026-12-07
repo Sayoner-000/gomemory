@@ -491,7 +491,7 @@ func runHookExpand(ctx context.Context, d hookExpandDeps, event, emit string, st
 		out.Fired = append(out.Fired, "expand.hcd:no-unit")
 	}
 	if out.Decision != domain.DecisionBlock {
-		if branch := hcdEditOnProtectedBranch(ctx, d, sig); branch != "" && expandEpisodeClaim(d.root, sid, "hcd:protected-branch") {
+		if branch := hcdEditOnProtectedBranch(ctx, d, sig); branch != "" && expandEpisodeClaim(d.root, sid, protectedBranchEpisodeKey(branch)) {
 			out.Context = append(out.Context, domain.HCDProtectedBranchEditWarning(branch))
 			out.Fired = append(out.Fired, "expand.hcd:protected-branch")
 		}
@@ -595,6 +595,15 @@ func hcdEditOnProtectedBranch(ctx context.Context, d hookExpandDeps, sig domain.
 		return ""
 	}
 	return branch
+}
+
+// protectedBranchEpisodeKey es la clave del episodio para el aviso de rama
+// protegida: una por rama y sesión (HCD-091). Lleva un hash corto, no el
+// nombre, para que la rama no quede escrita en el estado de la sesión y la
+// clave cumpla expandEpisodeKeyRe.
+func protectedBranchEpisodeKey(branch string) string {
+	sum := sha256.Sum256([]byte(branch))
+	return "hcd:protected-branch:" + hex.EncodeToString(sum[:])[:16]
 }
 
 // gitHeadBranch lee la rama de root/.git/HEAD; en un worktree, .git es un
