@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.3] - 2026-12-07
+
+### Fixed
+
+- `mem doctor` ya no borra originales comprimidos para saber si el almacén admite escritura. Hasta ahora lo comprobaba purgando: cada diagnóstico, también el que precede a `mem doctor --fix`, borraba los originales caducados y, con el almacén por encima del tope, expulsaba originales vigentes, así que una `ref=` podía dejar de recuperarse por ejecutar el doctor. Ahora abre una transacción con una escritura sin efecto y la revierte. `store_writable` y el aviso de nivel `max` con almacén no escribible no cambian. Purgar queda para `mem pack purge` y para el paso confirmado de `--fix` ([manual](docs/MANUAL.md), HCD-086).
+
 ## [v2.66.2] - 2026-12-07
 
 ### Fixed

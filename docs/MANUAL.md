@@ -1782,6 +1782,11 @@ marca desactualizado.
 `mem doctor` muestra el nivel efectivo, el uso del almacén de originales, el
 estado por runtime y los ajustes adaptativos. Con `--strict`, un nivel `max`
 sin almacén escribible produce un código de salida distinto de cero.
+La escritura se comprueba sin borrar ningún original: se abre una
+transacción y se revierte (HCD-086). Antes, cada `mem doctor` purgaba los caducados y,
+con el almacén lleno, también originales vigentes. Purgar queda para
+`mem pack purge` y para el paso que `mem doctor --fix` propone, y que hay que
+confirmar, cuando el almacén llega al 90 %.
 
 ---
 

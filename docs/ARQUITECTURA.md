@@ -227,6 +227,10 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Desinstalación de las skills HCD (HCD-080).** `setup.HCDSkillNames` es la lista única de skills HCD: `installHCDSkills` la usa para instalar y `globalSkillNames` la incluye, de modo que `GlobalGeneratedArtifacts` enumera sus carpetas en todos los destinos y los comandos `~/.config/opencode/commands/<skill>.md`.
 
+## Diagnóstico de compresión sin purga (v2.66.3)
+
+**Sonda de escritura (HCD-086).** `ports.OriginalStoreRepository` tiene `CheckWritable(ctx) error`. La implementación SQLite (`adapters/secondary/persistence/compression_originals.go`) abre una transacción, ejecuta `DELETE FROM compression_originals WHERE 0`, que no toca filas pero exige el bloqueo de escritura, y la revierte. `buildDoctorCompression` la usa para `store_writable`; ya no llama a `Purge`, que borra caducados y expulsa por LRU. `Purge` queda en `Put`, `mem pack purge` y el paso confirmado de `mem doctor --fix`.
+
 ## Instincts sin comandos crudos y con procedencia Git (v2.66.1)
 
 **Patrón canónico (HCD-084).** `domain.CommandInstinctPattern` devuelve la clave y la etiqueta a la vez. `observationParts` solo añade el subcomando si figura en `instinctSubcommands` para ese binario, y una clave de más de 80 caracteres se descarta en vez de recortarse. `Instincts.Observe` guarda esa etiqueta como `Sample` del comando.
