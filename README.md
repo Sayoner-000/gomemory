@@ -175,6 +175,12 @@ it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
 evidence is recorded. `mem hcd history` lists what earlier units and audits
 decided, by text or by file, and brings itself up to date when you query it.
 
+When a unit is active on a protected branch (`main`, `master` and `develop` by
+default, configurable with `mem settings --protected-branches`), the engine
+suggests a work branch such as `bugfix/HCD-012-<slug>`. In a folder without
+git it suggests `git init`. On close it suggests the commit, push and pull
+request. It only suggests: the agent asks before running any git command.
+
 ## Reference
 
 <details>

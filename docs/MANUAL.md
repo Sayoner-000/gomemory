@@ -1127,6 +1127,7 @@ mem setup claude-code           # Plugin para Claude Code
 mem settings --show                       # Ver settings (auto-approve, grafo externo, etc.)
 mem settings --code-graph=false           # Apagar el grafo de código externo
 mem settings --code-graph-providers=a,b   # Proveedores candidatos, en orden de prioridad
+mem settings --protected-branches=a,b     # Ramas protegidas de HCD (vacío = main, master, develop)
 
 # Portabilidad de memorias
 mem export                          # Volcar memorias + relaciones a un JSON portable
@@ -1959,6 +1960,29 @@ O, para una sesión: `codex --add-dir ~/.local/share/gomemory`.
 - **La Constitución y el Playbook mandan.** Cada skill los lee antes de definir, aprobar, implementar y cerrar. Si cambias la Constitución (por ejemplo, desde la TUI) después de aprobar la definición, `analyze` lo avisa y el cierre pide volver a aprobarla con las reglas nuevas.
 - **`analyze` no escribe.** Clasifica los hallazgos en `CRITICAL`, `HIGH` y `MEDIUM`; con algún `CRITICAL` el cierre se rechaza.
 - **Aviso al editar sin unidad.** En Claude Code, editar código sin unidad activa muestra un aviso una vez por sesión. Nunca bloquea.
+
+### Rama de trabajo, commit y push (HCD-089, v2.67.0)
+
+El motor propone dónde trabajar la unidad y cómo llevarla al repositorio. Solo sugiere: nunca crea ramas, ni hace commit, push o `git init`. El agente te propone el comando y lo ejecuta solo si lo confirmas.
+
+| Momento | Qué aparece en `warnings` |
+|---|---|
+| `mem hcd start` o `show` con la unidad activa en una rama protegida | `git switch -c <prefijo>/HCD-NNN-<slug>`. Si hay cambios sin guardar fuera de `hcd/`, recuerda apartarlos con `git stash` cuando no sean de la unidad |
+| Proyecto sin git | `git init && git add -A && git commit -m "chore: estado inicial"` antes de tocar código |
+| Primer cambio de código en una rama protegida | Un aviso del hook pre-edición, una vez por sesión, que no bloquea |
+| `mem hcd close` | Commit Conventional del código y de `hcd/`, `git push -u origin <rama>` y el PR con la skill `gitlab-release` |
+
+El prefijo de la rama sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. El commit usa `feat`, `fix` o `chore` con el mismo criterio.
+
+Las ramas protegidas son `main`, `master` y `develop`. Cada proyecto puede cambiarlas:
+
+```bash
+mem settings --protected-branches=trunk,release   # guarda protected_branches en settings.json
+mem settings --protected-branches=                # vuelve a main, master y develop
+mem settings --show                               # muestra las ramas efectivas
+```
+
+Con HEAD separado no hay aviso de rama. El hook lee `.git/HEAD` directamente, también en un worktree, para no lanzar git dentro de su plazo.
 
 ### Desde la terminal
 

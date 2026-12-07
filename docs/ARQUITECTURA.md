@@ -227,6 +227,14 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Desinstalación de las skills HCD (HCD-080).** `setup.HCDSkillNames` es la lista única de skills HCD: `installHCDSkills` la usa para instalar y `globalSkillNames` la incluye, de modo que `GlobalGeneratedArtifacts` enumera sus carpetas en todos los destinos y los comandos `~/.config/opencode/commands/<skill>.md`.
 
+## Rama de trabajo y commit sugeridos por HCD (v2.67.0)
+
+**Dominio (HCD-089).** `domain/hcd_branch.go` reúne las reglas puras. `SuggestedBranch` arma `<prefijo>/HCD-NNN-<slug>` con `branchPrefixByKind`. `IsProtectedBranch` compara con la lista del proyecto o, si está vacía, con `DefaultProtectedBranches` (`main`, `master` y `develop`). `BranchWarning`, `CloseCommitAdvice` y `HCDNoGitWarning` redactan los avisos, y `commitTypeByKind` da el tipo Conventional del commit.
+
+**Lectura de git.** `HCDWorkspace.GitState` devuelve `domain.GitState`: si hay repositorio, la rama y si hay cambios fuera de `hcd/`. `hcdfiles.Workspace` lo implementa con `rev-parse`, `symbolic-ref` y `status --porcelain`, todos de solo lectura. `HCD.branchWarnings` añade el aviso en `show` solo a las unidades activas, y `HCD.closeAdvice` añade la sugerencia de commit tras un cierre correcto. Si falla la lectura de git, la respuesta sale sin el aviso. El motor no ejecuta ningún comando de git que escriba.
+
+**Configuración y hook.** `protected_branches` viaja en `Settings` y `ports.SettingsData`. `NewContainer` lo pasa a `HCD.ConfigureBranches`, y `mem settings --protected-branches` lo escribe. En el hook pre-edición, `hcdEditOnProtectedBranch` lee la rama con `gitHeadBranch`, que abre `.git/HEAD` o sigue el `gitdir:` de un worktree sin lanzar git, y emite `HCDProtectedBranchEditWarning` una vez por sesión con la clave `hcd:protected-branch`.
+
 ## Canales sin corrección automática y series de agy comprobadas (v2.66.5)
 
 **`NoRemedy` (HCD-088).** `domain.ActivationChannel` tiene `NoRemedy`: el canal cuenta como problema, pero ningún comando de gomemory lo corrige. `buildFixPlan` lo salta para que el plan de `--fix` converja, `CmdDoctor` no le asigna `remedio` en `--json` y `printDoctorRemedies` lo lista bajo «Sin corrección automática».
