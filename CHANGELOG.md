@@ -7,6 +7,19 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.67.2] - 2026-12-07
+
+### Fixed
+
+- `mem install`, `update` y `uninstall` siguen en el HOME la configuración de cualquier agente enlazada desde un repositorio de dotfiles (`~/.claude`, `~/.opencode`, `~/.cursor`, `~/opencode.json`, `~/.mcp.json`…) y escriben en su destino; en un proyecto siguen rechazando cualquier tramo enlazado. Antes solo los ajustes y el plugin de Claude seguían el enlace (HCD-093).
+- La escritura de configuración ya no sustituye un enlace simbólico por un archivo normal (tampoco uno colgante): lo rechaza con un error. Escribe el temporal a disco antes de publicarlo, para que un corte no deje el archivo vacío (HCD-093).
+- `mem update` en Windows solo aparta el binario instalado si está en uso, e informa si no puede restaurarlo tras un fallo (HCD-093).
+- Con el binario global en el PATH y ejecutando la copia del proyecto, los hooks apuntan al global también en Windows (HCD-093).
+- La compresión de logs de `go test` reconoce los resúmenes de paquete por su forma: una aserción con «ok» o «FAIL» en el texto ya no corta el detalle del test fallido (HCD-093).
+- Si `.specify` está enlazado, `mem` avisa de que no actualizó la constitución de spec-kit en vez de callar (HCD-093).
+
+Estos arreglos cierran la revisión ACR `acr_11132420`, cuyos cambios habían quedado en una rama sin fusionar.
+
 ## [v2.67.1] - 2026-12-07
 
 ### Fixed
