@@ -33,7 +33,7 @@ func withSearchIndex(st doctorState, deps *Deps) doctorState {
 		s.Error = domain.StripTerminalControls(err.Error())
 	}
 	st.searchIndex = s
-	if n > 0 {
+	if err != nil || n > 0 {
 		st.problems++
 	}
 	return st
@@ -41,7 +41,7 @@ func withSearchIndex(st doctorState, deps *Deps) doctorState {
 
 // searchIndexFixStep es la acción de --fix que repara el índice en proceso.
 func searchIndexFixStep(st doctorState) (fixStep, bool) {
-	if st.searchIndex == nil || st.searchIndex.Divergent == 0 || st.deps == nil || st.deps.MaintenanceRepo == nil {
+	if st.searchIndex == nil || st.searchIndex.Error != "" || st.searchIndex.Divergent == 0 || st.deps == nil || st.deps.MaintenanceRepo == nil {
 		return fixStep{}, false
 	}
 	deps := st.deps

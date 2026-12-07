@@ -230,7 +230,11 @@ func runDoctorFix(deps *Deps, root string, st doctorState, mode fixMode, show bo
 	rep := doctorFixReportJSON{Acciones: []doctorFixActionJSON{}, ProblemasAntes: st.problems}
 	if len(steps) == 0 {
 		if show {
-			humanf("Reparación: nada que reparar en lo que gestiona gomemory.\n\n")
+			if st.searchIndex != nil && st.searchIndex.Error != "" {
+				humanf("Reparación: no se pudo comprobar el índice de búsqueda; revisa el error y vuelve a ejecutar mem doctor --fix.\n\n")
+			} else {
+				humanf("Reparación: nada que reparar en lo que gestiona gomemory.\n\n")
+			}
 		}
 		rep.ProblemasDespues = st.problems
 		return st, rep
