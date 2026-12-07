@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.67.1] - 2026-12-07
+
+### Fixed
+
+- Renombrar o mover documentos dentro de `hcd/` ya no cuenta como cambio sin guardar: `mem hcd show` deja de recomendar `git stash` en ese caso. Un renombrado solo cuenta si la ruta de origen o la de destino queda fuera de `hcd/` (HCD-091).
+- El aviso del hook pre-edición por editar en una rama protegida sale una vez por rama y sesión, no una vez por sesión: si cambias de `main` a `develop` en la misma sesión, también avisa de `develop`. El estado de la sesión no guarda el nombre de la rama (HCD-091).
+- `review_status` y `mem review show` leen los re-juicios de toda la revisión en una sola consulta, en vez de tres consultas por hallazgo. El estado de una revisión con 1000 hallazgos pasaba de 2 s en Windows (HCD-092).
+
 ## [v2.67.0] - 2026-12-07
 
 ### Added
