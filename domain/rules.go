@@ -134,9 +134,10 @@ func (in RuleInput) nativeGrepTool() string {
 
 // RuleVerdict es el resultado de evaluar las reglas para un evento.
 type RuleVerdict struct {
-	Action RuleAction
-	Reason string
-	Rule   string
+	Action           RuleAction
+	Reason           string
+	Rule             string
+	NativeRestricted bool // a matching native-tools rule, even if another rule wins
 }
 
 // ParseRule valida una regla propia. source es el nombre del archivo; si el
@@ -251,6 +252,9 @@ func EvaluateRules(target RuleEvent, in RuleInput, rules []Rule) RuleVerdict {
 			continue
 		}
 		action, detail := r.evaluate(target, in)
+		if action == RuleWarn || action == RuleBlock {
+			best.NativeRestricted = best.NativeRestricted || nativeToolRule(r.Name) || nativeToolRule(r.Overrides)
+		}
 		if rank(action) <= rank(best.Action) {
 			continue
 		}
@@ -258,9 +262,17 @@ func EvaluateRules(target RuleEvent, in RuleInput, rules []Rule) RuleVerdict {
 		if msg == "" {
 			msg = detail
 		}
-		best = RuleVerdict{Action: action, Rule: r.Name, Reason: ruleReason(action, r.Name, msg)}
+		best.Action, best.Rule, best.Reason = action, r.Name, ruleReason(action, r.Name, msg)
 	}
 	return best
+}
+
+func nativeToolRule(name string) bool {
+	switch name {
+	case NativeReadOverShellRule, NativeEditOverScriptsRule, GraphBeforeGrepRule:
+		return true
+	}
+	return false
 }
 
 func rank(a RuleAction) int {

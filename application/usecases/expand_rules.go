@@ -49,7 +49,7 @@ func (e ExpandRules) Evaluate(ctx context.Context, target string, sig domain.Exp
 		}
 	}
 	v := domain.EvaluateRules(domain.RuleEvent(target), in, rules)
-	res := RuleResult{Decision: domain.DecisionAllow, Reason: v.Reason, Rule: v.Rule}
+	res := RuleResult{Decision: domain.DecisionAllow, Reason: v.Reason, Rule: v.Rule, NativeRestricted: v.NativeRestricted}
 	switch v.Action {
 	case domain.RuleBlock:
 		res.Decision = domain.DecisionBlock

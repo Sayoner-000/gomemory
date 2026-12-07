@@ -466,7 +466,7 @@ export const GomemoryPlugin: Plugin = async ({ $, directory, client }) => {
     "tool.execute.after": async (input, output) => {
       // Observación de instincts (feature 040): sin salida, sin esperar.
       if (input.tool === "bash") {
-        void expand("post-tool", { tool: input.tool, args: (input as any)?.args ?? {}, session_id: input.sessionID });
+        void expand("post-tool", { tool: input.tool, args: (input as any)?.args ?? {}, session_id: input.sessionID, tool_use_id: input.callID });
       }
       // Compresión de salidas de herramientas (feature 033, opt-in). El ajuste
       // se consulta una sola vez por proceso: con el ajuste apagado no se
@@ -519,7 +519,7 @@ export const GomemoryPlugin: Plugin = async ({ $, directory, client }) => {
     // sugerencia no puede inyectarse en esta misma herramienta: se entrega en
     // el próximo system.transform (excepción de paridad declarada).
     "tool.execute.before": async (input, output) => {
-      const res = await expand("pre-tool", { tool: input.tool, args: output?.args ?? {}, session_id: input.sessionID });
+      const res = await expand("pre-tool", { tool: input.tool, args: output?.args ?? {}, session_id: input.sessionID, tool_use_id: input.callID });
       if (res.startsWith(EXPAND_BLOCK)) {
         throw new Error(res.slice(EXPAND_BLOCK.length));
       }

@@ -17,6 +17,9 @@ type Instincts struct {
 	Repo    ports.InstinctRepository
 	Global  ports.InstinctGlobalRepository
 	Project string
+	// CommandOrigin identifies an eligible Git repository for global command
+	// promotion only. An empty value leaves command learning local.
+	CommandOrigin string
 	// Ephemeral marca un proyecto con raíz en el directorio temporal: lee los
 	// instincts globales, pero no cuenta como proyecto para promoverlos.
 	Ephemeral bool
@@ -76,20 +79,18 @@ func (u *Instincts) Observe(ctx context.Context, sig domain.ExpandSignals) error
 	if u.Queue == nil {
 		return nil
 	}
-	sample := sig.Command
+	var key, sample string
 	kind := "cmd"
-	key := ""
 	if sig.Event == domain.ExpandPrompt {
 		kind = "correction"
-		sample = sig.Prompt
-		key = domain.CorrectionKey(sample)
+		key = domain.CorrectionKey(sig.Prompt)
+		sample = domain.TruncateRunes(domain.StripTerminalControls(domain.RedactSecrets(domain.RedactPrivate(sig.Prompt))), 200)
 	} else if sig.Tool == domain.ToolShell {
-		key = domain.ObservationKey(sample)
+		key, sample = domain.CommandInstinctPattern(sig.Command)
 	}
 	if key == "" {
 		return nil
 	}
-	sample = domain.TruncateRunes(domain.StripTerminalControls(domain.RedactSecrets(domain.RedactPrivate(sample))), 200)
 	var id string
 	if u.NewID != nil {
 		id = u.NewID()
@@ -100,7 +101,11 @@ func (u *Instincts) Observe(ctx context.Context, sig domain.ExpandSignals) error
 		}
 		id = v.String()
 	}
-	return u.Queue.Append(ctx, domain.Observation{ID: id, T: u.now(), Kind: kind, Key: key, Sample: sample})
+	obs := domain.Observation{ID: id, T: u.now(), Kind: kind, Key: key, Sample: sample}
+	if kind == "cmd" {
+		obs.CommandOrigin = u.CommandOrigin
+	}
+	return u.Queue.Append(ctx, obs)
 }
 func (u *Instincts) Fold(ctx context.Context) error { return u.FoldPending(ctx, u.now()) }
 func (u *Instincts) FoldPending(ctx context.Context, now time.Time) error {
@@ -112,6 +117,12 @@ func (u *Instincts) FoldPending(ctx context.Context, now time.Time) error {
 		return err
 	}
 	if len(batch) > 0 {
+		for i := range batch {
+			if batch[i].CommandOrigin != u.CommandOrigin {
+				// An origin must be eligible both at observation and at folding.
+				batch[i].CommandOrigin = ""
+			}
+		}
 		if err := u.Repo.Fold(ctx, batch, now); err != nil {
 			return err
 		}
@@ -130,12 +141,32 @@ func (u *Instincts) FoldPending(ctx context.Context, now time.Time) error {
 			return errors.Join(removeErr, err)
 		}
 		for _, i := range all {
+			if i.Kind == "cmd" {
+				continue // never rewrite or republish legacy command proposals
+			}
 			if err := u.Global.RecordProject(ctx, u.Project, i, now); err != nil {
 				return errors.Join(removeErr, err)
 			}
 		}
 	}
+	if u.CommandOrigin != "" && u.Global != nil && !u.Ephemeral {
+		return errors.Join(removeErr, u.syncCommandEvidence(ctx))
+	}
 	return removeErr
+}
+
+func (u *Instincts) syncCommandEvidence(ctx context.Context) error {
+	local, localOK := u.Repo.(ports.LocalCommandEvidenceRepository)
+	global, globalOK := u.Global.(ports.GlobalCommandEvidenceRepository)
+	if !localOK || !globalOK {
+		return errors.New("verified command evidence repository unavailable")
+	}
+	evidence, err := local.CommandEvidence(ctx, u.CommandOrigin)
+	if err != nil || len(evidence) == 0 {
+		return err
+	}
+	// Snapshots make publishing retryable even after the queue was drained.
+	return global.RecordCommandEvidence(ctx, u.CommandOrigin, u.Project, evidence)
 }
 
 func (u *Instincts) List(ctx context.Context, all bool) ([]domain.Instinct, error) {

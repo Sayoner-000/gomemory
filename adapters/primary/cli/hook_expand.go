@@ -277,7 +277,11 @@ func expandEvaluators(deps *Deps, root string) usecases.ExpandHookDeps {
 type lazyExpandInstincts struct{ deps *Deps }
 
 func (l lazyExpandInstincts) Observe(ctx context.Context, sig domain.ExpandSignals) error {
-	return (&usecases.Instincts{Queue: l.deps.ExpandQueue}).Observe(ctx, sig)
+	var origin string
+	if sig.Event == domain.ExpandPostTool && sig.Tool == domain.ToolShell && l.deps.ExpandCommandOrigin != nil {
+		origin = l.deps.ExpandCommandOrigin()
+	}
+	return (&usecases.Instincts{Queue: l.deps.ExpandQueue, CommandOrigin: origin}).Observe(ctx, sig)
 }
 func (l lazyExpandInstincts) Fold(ctx context.Context) error {
 	if l.deps.ExpandFull == nil {
@@ -402,6 +406,25 @@ func runHookExpand(ctx context.Context, d hookExpandDeps, event, emit string, st
 		}
 	}
 	actions := domain.RouteSupertools(sig, sw)
+	var receipt string
+	rulesActive := !sw.Off[domain.SupertoolRules]
+	if sig.Tool == domain.ToolShell && !sw.Off[domain.SupertoolInstincts] && d.hook.Instincts != nil {
+		receipt = instinctReceiptPath(d.root, sig.Agent, in.sessionID, in.toolUseID)
+		if ev == domain.ExpandPostTool && (rulesActive || receipt != "") {
+			// No second rules evaluation. Trust only the one-use receipt from
+			// this invocation; it also supplies the safe label to runtimes that
+			// omit command arguments in the completion event.
+			sig.Command = ""
+			if receipt != "" {
+				sig.Command = takeInstinctReceipt(receipt, time.Now())
+			}
+			if sig.Command == "" {
+				actions = slices.DeleteFunc(actions, func(a domain.SupertoolAction) bool {
+					return a.Kind == domain.ActionInstinctsObserve
+				})
+			}
+		}
+	}
 	var work []domain.SupertoolAction
 	for _, a := range actions {
 		switch a.Kind {
@@ -440,6 +463,10 @@ func runHookExpand(ctx context.Context, d hookExpandDeps, event, emit string, st
 			return renderExpandOutput(dialect, ev, guard)
 		}
 		return allow
+	}
+	if ev == domain.ExpandPreTool && receipt != "" && ctx.Err() == nil && out.Decision != domain.DecisionBlock &&
+		(!rulesActive || out.InstinctShellChecked && !out.NativeRestricted) {
+		saveInstinctReceipt(receipt, sig.Command)
 	}
 	if out.Decision != domain.DecisionBlock {
 		for _, skill := range out.Suggestions {
@@ -568,7 +595,7 @@ func builtinShellGuard(settings ports.SettingsData, ev domain.ExpandEvent, paylo
 
 // expandInput es el payload normalizado de los tres harnesses.
 type expandInput struct {
-	sessionID, source, tool, command, filePath, content, prompt, lastMessage string
+	sessionID, toolUseID, source, tool, command, filePath, content, prompt, lastMessage string
 	// stopHookActive: el harness ya está continuando por un bloqueo previo en
 	// stop (Claude Code y Codex). Volver a bloquear crearía un bucle.
 	stopHookActive bool
@@ -594,6 +621,7 @@ func normalizeExpandPayload(payload map[string]any, raw []byte) expandInput {
 	}
 	in := expandInput{
 		sessionID:   str(payload, "session_id", "sessionID"),
+		toolUseID:   str(payload, "tool_use_id", "call_id", "callID"),
 		source:      str(payload, "source"),
 		tool:        str(payload, "tool_name", "tool"),
 		prompt:      str(payload, "prompt"),

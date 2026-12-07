@@ -125,9 +125,10 @@ type Deps struct {
 	// ruta ligera y necesita la base (registrar una activación, plegar
 	// instincts); es nil cuando este Deps ya es el completo. Devuelve el
 	// error de apertura para que quien lo necesite lo registre (H-01).
-	ExpandQueue ports.ObservationQueueRepository
-	ShieldState ports.ShieldStateRepository
-	ExpandFull  func() (*Deps, error)
+	ExpandQueue         ports.ObservationQueueRepository
+	ExpandCommandOrigin func() string
+	ShieldState         ports.ShieldStateRepository
+	ExpandFull          func() (*Deps, error)
 	// RuleSource carga las reglas de expand (US1).
 	RuleSource  ports.RuleSourcePort
 	AgentConfig ports.AgentConfigReaderPort

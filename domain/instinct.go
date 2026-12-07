@@ -16,11 +16,20 @@ import (
 // observación, así que una ya plegada nunca vuelve a contar aunque el
 // proceso muera antes de borrarla de la cola. Sample está redactado.
 type Observation struct {
-	ID     string    `json:"id"`
-	T      time.Time `json:"t"`
-	Kind   string    `json:"kind"`
-	Key    string    `json:"key"`
-	Sample string    `json:"sample,omitempty"`
+	ID            string    `json:"id"`
+	T             time.Time `json:"t"`
+	Kind          string    `json:"kind"`
+	Key           string    `json:"key"`
+	Sample        string    `json:"sample,omitempty"`
+	CommandOrigin string    `json:"command_origin,omitempty"`
+}
+
+// CommandEvidence is a cumulative snapshot from one local project. The
+// global store combines snapshots from worktrees of the same Git origin.
+type CommandEvidence struct {
+	Slug, Label  string
+	Observations int
+	LastSeen     time.Time
 }
 
 type Instinct struct {
@@ -58,8 +67,29 @@ func trivialCommand(toks []string) bool {
 	return trivialCommands[bin] || (bin == "python3" && len(toks) > 1 && toks[1] == "-c")
 }
 
-// observationParts devuelve binario y subcomando del primer comando
-// significativo: salta asignaciones VAR=valor, sudo y comandos triviales.
+// Only recognized subcommands may enter a pattern. A positional word can be
+// a private filename, package name or identifier, even when it looks simple.
+var instinctSubcommands = map[string]string{
+	"docker":  "build compose container exec image inspect logs network ps pull push rm run start stop volume",
+	"gh":      "api issue pr release repo run workflow",
+	"git":     "add bisect branch checkout cherry-pick clone commit diff fetch log merge mv pull push rebase reflog remote reset restore rev-parse rm show stash status switch tag worktree",
+	"go":      "build clean doc env fmt generate get install list mod run test tool vet work",
+	"kubectl": "apply config create delete describe exec get logs port-forward rollout scale version",
+	"mem":     "context doctor expand gc hcd index install mcp optimize pack project review sanitize search session setup update",
+	"npm":     "ci exec install run test uninstall update",
+	"pnpm":    "add exec install remove run test update",
+	"yarn":    "add install remove run test upgrade",
+}
+
+func isInstinctSubcommand(bin, sub string) bool {
+	if !observationWord.MatchString(sub) {
+		return false
+	}
+	return strings.Contains(" "+instinctSubcommands[bin]+" ", " "+sub+" ")
+}
+
+// observationParts returns the binary and, when recognized, its subcommand
+// from the first significant command, skipping shell assignments and noise.
 func observationParts(cmd string) []string {
 	for _, toks := range SplitShellCommands(ProtectText(cmd)) {
 		toks = stripEnvAssignments(toks)
@@ -72,7 +102,7 @@ func observationParts(cmd string) []string {
 		}
 		if len(toks) > 1 && !strings.HasPrefix(toks[1], "-") {
 			sub := strings.ToLower(toks[1])
-			if observationWord.MatchString(sub) {
+			if isInstinctSubcommand(parts[0], sub) {
 				parts = append(parts, sub)
 			}
 		}
@@ -85,11 +115,22 @@ func observationParts(cmd string) []string {
 // parece credencial (p. ej. `sk-…`) nunca llega a la clave ni al slug que
 // se persiste y se comparte entre proyectos (B-001 del ACR de 040).
 func ObservationKey(cmd string) string {
+	key, _ := CommandInstinctPattern(cmd)
+	return key
+}
+
+// CommandInstinctPattern derives the persisted key and display label together.
+// A command too long to fit the key is not a reusable command pattern.
+func CommandInstinctPattern(cmd string) (key, label string) {
 	parts := observationParts(cmd)
 	if len(parts) == 0 {
-		return ""
+		return "", ""
 	}
-	return TruncateRunes("cmd:"+strings.Join(parts, "-"), 80)
+	key = "cmd:" + strings.Join(parts, "-")
+	if len(key) > 80 {
+		return "", ""
+	}
+	return key, strings.Join(parts, " ")
 }
 
 // ObservationLabel es la forma legible de la clave («go test»).

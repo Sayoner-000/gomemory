@@ -744,7 +744,7 @@ test('expand: tool.execute.before throws the Go block reason and sends tool, arg
   );
   const [call] = expandCalls(f);
   assert.deepEqual(call.args, ['hook', 'expand', 'pre-tool', '--emit=text']);
-  assert.deepEqual(JSON.parse(call.input), { tool: 'bash', args: { command: 'rm -rf /tmp/x' }, session_id: 's1' });
+  assert.deepEqual(JSON.parse(call.input), { tool: 'bash', args: { command: 'rm -rf /tmp/x' }, session_id: 's1', tool_use_id: 'c1' });
 });
 
 test('expand: a failing mem never blocks a tool (fail-open)', async () => {
@@ -816,19 +816,19 @@ test('expand: stop without messages sends an empty last message', async () => {
 
 test('expand: post-tool observes bash only', async () => {
   const f = await fixture();
-  await f.hooks['tool.execute.after']({ tool: 'bash', sessionID: 's1', args: { command: 'go test ./...' } }, { output: 'ok' });
+  await f.hooks['tool.execute.after']({ tool: 'bash', sessionID: 's1', callID: 'c1', args: { command: 'go test ./...' } }, { output: 'ok' });
   await f.hooks['tool.execute.after']({ tool: 'read', sessionID: 's1' }, { output: 'ok' });
   await settle();
   const posts = expandCalls(f).filter(c => c.args[2] === 'post-tool');
   assert.equal(posts.length, 1);
-  assert.equal(JSON.parse(posts[0].input).args.command, 'go test ./...');
+  assert.deepEqual(JSON.parse(posts[0].input), { tool: 'bash', args: { command: 'go test ./...' }, session_id: 's1', tool_use_id: 'c1' });
 });
 
 test('v2 expand: execute.before propagates the block to OpenCode and passes the input', async () => {
   const f = await v2Fixture({ outputs: { 'hook expand pre-tool --emit=text': 'BLOCK: regla destructive-shell' } });
   await assert.rejects(f.toolHooks['execute.before']({ tool: 'shell', sessionID: 's1', id: 't1', input: { command: 'rm -rf /' } }), /destructive-shell/);
   const [call] = f.callsTo('hook expand pre-tool');
-  assert.deepEqual(JSON.parse(call.input), { tool: 'bash', args: { command: 'rm -rf /' }, session_id: 's1' });
+  assert.deepEqual(JSON.parse(call.input), { tool: 'bash', args: { command: 'rm -rf /' }, session_id: 's1', tool_use_id: 't1' });
 });
 
 test('v2 expand: execute.before allows when mem fails or the session is foreign', async () => {

@@ -48,6 +48,9 @@ func TestInstinctSanitizeAllStoresAndContext(t *testing.T) {
 		if err := g.RecordProject(ctx, p, domain.Instinct{Slug: "cmd:git-diff", Kind: "cmd", Confidence: .7, Description: "git diff"}, now); err != nil {
 			t.Fatal(err)
 		}
+		if err := g.RecordCommandEvidence(ctx, p, p, []domain.CommandEvidence{{Slug: "cmd:git-diff", Label: "git diff", Observations: 16, LastSeen: now}}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := g.db.Exec(`UPDATE instinct_global SET description=?`, "git diff "+leak); err != nil {
 		t.Fatal(err)
@@ -112,7 +115,7 @@ func TestInstinctGlobalProposalReviewableInNewProject(t *testing.T) {
 	}
 	defer g.Close()
 	for _, p := range []string{"a", "b"} {
-		if err := g.RecordProject(ctx, p, domain.Instinct{Slug: "cmd:go-test", Kind: "cmd", Confidence: .8, Description: "ejecuta go test"}, now); err != nil {
+		if err := g.RecordCommandEvidence(ctx, p, p, []domain.CommandEvidence{{Slug: "cmd:go-test", Label: "go test", Observations: 16, LastSeen: now}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -281,17 +284,17 @@ func TestInstinctKeysNeverKeepSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var projects []string
 	for _, i := range list {
 		if strings.Contains(i.Slug, secret) {
 			t.Errorf("slug con secreto en el listado: %q", i.Slug)
 		}
-		if i.Slug == "cmd:curl" {
-			projects = i.Projects
+		if i.Slug == "cmd:curl" && i.Scope == "global" {
+			t.Error("sanear el histórico no lo acredita para la promoción global")
 		}
 	}
-	if len(projects) != 2 {
-		t.Errorf("la fusión global une los proyectos: %v", projects)
+	var projectCount int
+	if err := g.db.QueryRow(`SELECT json_array_length(projects) FROM instinct_global WHERE slug='cmd:curl'`).Scan(&projectCount); err != nil || projectCount != 2 {
+		t.Errorf("la fusión histórica une los proyectos sin promoverlos: %d %v", projectCount, err)
 	}
 	for _, path := range []string{filepath.Join(root, MemDir, "expand-observations.ndjson"), filepath.Join(home, "instincts.db"), filepath.Join(home, "instincts.db-wal")} {
 		if data, err := os.ReadFile(path); err == nil && strings.Contains(string(data), secret) {
@@ -314,8 +317,8 @@ func TestInstinctKeysNeverKeepSecrets(t *testing.T) {
 }
 
 // A-001 (ronda 4): sin pasar por mem sanitize, un slug histórico con
-// credencial —local, global u observación pendiente— no llega al listado ni
-// al contexto, y sigue pudiendo revisarse por su forma protegida.
+// credencial no llega al listado ni al contexto. Una fila local se puede
+// revisar por su forma protegida; un comando global histórico queda inactivo.
 func TestInstinctHistoricSlugsProtectedOnRead(t *testing.T) {
 	home, root := t.TempDir(), t.TempDir()
 	t.Setenv("GOMEMORY_DATA_HOME", home)
@@ -367,7 +370,7 @@ func TestInstinctHistoricSlugsProtectedOnRead(t *testing.T) {
 		}
 		slugs[i.Slug] = true
 	}
-	for _, want := range []string{"cmd:curl", "cmd:wget", "cmd:git"} {
+	for _, want := range []string{"cmd:curl", "cmd:git"} {
 		if !slugs[want] {
 			t.Errorf("falta %s en el listado: %v", want, slugs)
 		}
@@ -389,10 +392,10 @@ func TestInstinctHistoricSlugsProtectedOnRead(t *testing.T) {
 	if err := db.QueryRow(`SELECT status FROM instinct_stats WHERE project=? AND slug=?`, project, "cmd:curl-"+secret).Scan(&status); err != nil || status != "rejected" {
 		t.Fatalf("estado de la fila histórica: %q %v", status, err)
 	}
-	if err := uc.Reject(ctx, "cmd:wget"); err != nil {
-		t.Fatalf("rechazar propuesta global por slug protegido: %v", err)
+	if slugs["cmd:wget"] || uc.Reject(ctx, "cmd:wget") == nil {
+		t.Fatal("no se ofrece ni se adopta un comando global histórico sin evidencia nueva")
 	}
-	if err := db.QueryRow(`SELECT COUNT(*) FROM instinct_stats WHERE slug LIKE ?`, "%"+secret+"%").Scan(&leaks); err != nil || leaks != 1 {
-		t.Fatalf("adoptar la propuesta global no debe copiar el secreto: %d %v", leaks, err)
+	if err := g.db.QueryRow(`SELECT COUNT(*) FROM instinct_global WHERE slug=?`, "cmd:wget-"+secret).Scan(&leaks); err != nil || leaks != 1 {
+		t.Fatalf("la exclusión no debe reescribir el histórico: %d %v", leaks, err)
 	}
 }

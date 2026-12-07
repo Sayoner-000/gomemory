@@ -9,9 +9,10 @@ import (
 
 // RuleResult es el veredicto de las reglas para un evento.
 type RuleResult struct {
-	Decision domain.ExpandDecision
-	Reason   string
-	Rule     string
+	Decision         domain.ExpandDecision
+	Reason           string
+	Rule             string
+	NativeRestricted bool
 }
 
 // RulesEvaluator evalúa las reglas (de serie y propias) sobre la entrada
@@ -67,6 +68,10 @@ func (ExpandHook) Run(ctx context.Context, sig domain.ExpandSignals, actions []d
 				continue
 			}
 			applyRuleResult(&out, res)
+			if a.Target == domain.RuleTargetBash {
+				out.InstinctShellChecked = true
+				out.NativeRestricted = out.NativeRestricted || res.NativeRestricted
+			}
 		case domain.ActionShieldScan:
 			if deps.Shield == nil {
 				continue

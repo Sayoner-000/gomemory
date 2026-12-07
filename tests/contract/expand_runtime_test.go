@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -42,8 +43,12 @@ func TestExpandRuntimeContract(t *testing.T) {
 			t.Fatalf("%v: %d %s %s", tc.args, r.ExitCode, r.Stdout, r.Stderr)
 		}
 	}
-	for range 16 {
-		r := run(`{"tool_name":"Bash","tool_input":{"command":"go test ./..."}}`, "hook", "expand", "post-tool")
+	for n := range 16 {
+		input := fmt.Sprintf(`{"tool_name":"Bash","session_id":"learn","tool_use_id":"call-%d","tool_input":{"command":"go test ./..."}}`, n)
+		if r := run(input, "hook", "expand", "pre-tool"); r.ExitCode != 0 || r.Stderr != "" {
+			t.Fatalf("pre-tool: %+v", r)
+		}
+		r := run(input, "hook", "expand", "post-tool")
 		if r.ExitCode != 0 || r.Stdout != "" || r.Stderr != "" {
 			t.Fatalf("post-tool: %+v", r)
 		}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"mem/adapters/secondary/gitdiff"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -157,7 +159,7 @@ func NewContainer(root, channel string) (*Container, error) {
 	if instinctGlobalErr == nil {
 		instinctGlobalPort = instinctGlobal
 	}
-	instinctUC := &usecases.Instincts{Queue: expandstate.NewQueue(filepath.Join(root, persistence.MemDir)), Repo: instinctRepo, Global: instinctGlobalPort, Project: project, Ephemeral: underTempDir(root, os.TempDir()), Memories: memRepo}
+	instinctUC := &usecases.Instincts{Queue: expandstate.NewQueue(filepath.Join(root, persistence.MemDir)), Repo: instinctRepo, Global: instinctGlobalPort, Project: project, CommandOrigin: instinctCommandOrigin(root), Ephemeral: underTempDir(root, os.TempDir()), Memories: memRepo}
 	contextBuilder := usecases.New(memRepo, sessRepo, relRepo, root, project)
 	unitTemplate, err := templatesFS.ReadFile("templates/hcd/unit/unit.md")
 	if err != nil {
@@ -356,6 +358,36 @@ func NewContainer(root, channel string) (*Container, error) {
 	}
 
 	return c, nil
+}
+
+func instinctCommandOrigin(root string) string {
+	if isInstinctTemporaryRoot(root) {
+		return ""
+	}
+	common, ok := persistence.InstinctGitCommonDir(root)
+	if !ok {
+		return ""
+	}
+	// Worktrees retain separate local identities but share one opaque Git key.
+	digest := sha256.Sum256([]byte(common))
+	return "git:" + hex.EncodeToString(digest[:])
+}
+
+// isInstinctTemporaryRoot includes platform locations even when the agent
+// overrides the process temp directory. It affects command promotion only.
+func isInstinctTemporaryRoot(root string) bool {
+	if underTempDir(root, os.TempDir()) {
+		return true
+	}
+	if runtime.GOOS != "windows" {
+		return underTempDir(root, "/tmp") || underTempDir(root, "/var/tmp")
+	}
+	for _, key := range []string{"LOCALAPPDATA", "SystemRoot"} {
+		if base := os.Getenv(key); base != "" && underTempDir(root, filepath.Join(base, "Temp")) {
+			return true
+		}
+	}
+	return false
 }
 
 // underTempDir indica si root está dentro de tmp. Resuelve los enlaces de

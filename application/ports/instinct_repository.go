@@ -16,6 +16,14 @@ type InstinctRepository interface {
 	Adopt(ctx context.Context, instinct domain.Instinct, status string, now time.Time) error
 	ForContext(ctx context.Context, minConfidence float64) ([]domain.Instinct, error)
 }
+type LocalCommandEvidenceRepository interface {
+	CommandEvidence(ctx context.Context, origin string) ([]domain.CommandEvidence, error)
+}
+
+type GlobalCommandEvidenceRepository interface {
+	RecordCommandEvidence(ctx context.Context, origin, contributor string, evidence []domain.CommandEvidence) error
+}
+
 type InstinctGlobalRepository interface {
 	SanitizeCandidates(ctx context.Context, project string) ([]domain.SanitizeCandidate, error)
 	RecordProject(ctx context.Context, project string, instinct domain.Instinct, now time.Time) error

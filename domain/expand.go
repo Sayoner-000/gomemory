@@ -398,6 +398,10 @@ type ExpandOutcome struct {
 	// TimedOut indica que el plazo venció antes de terminar.
 	Errors   []string
 	TimedOut bool
+	// InstinctShellChecked marks a completed evaluation of the shell rules.
+	// NativeRestricted is independent of the winning rule and render format.
+	InstinctShellChecked bool
+	NativeRestricted     bool
 	// EditContext es el contexto de la ruta editada (HCD-028), ya compuesto
 	// por RenderEditContext con su propio tope: no comparte el de Context,
 	// que es para avisos breves.

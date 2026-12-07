@@ -1,6 +1,7 @@
 package persistence
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -21,7 +22,10 @@ project TEXT NOT NULL,slug TEXT NOT NULL,kind TEXT NOT NULL,description TEXT NOT
 observations INTEGER NOT NULL DEFAULT 0,corrections INTEGER NOT NULL DEFAULT 0,
 confidence REAL NOT NULL DEFAULT 0.3,scope TEXT NOT NULL DEFAULT 'project',status TEXT NOT NULL DEFAULT 'proposed',
 first_seen TEXT NOT NULL,last_seen TEXT NOT NULL,PRIMARY KEY(project,slug));
-CREATE TABLE IF NOT EXISTS instinct_folded(project TEXT NOT NULL,obs_id TEXT NOT NULL,folded_at TEXT NOT NULL,PRIMARY KEY(project,obs_id));`
+CREATE TABLE IF NOT EXISTS instinct_folded(project TEXT NOT NULL,obs_id TEXT NOT NULL,folded_at TEXT NOT NULL,PRIMARY KEY(project,obs_id));
+CREATE TABLE IF NOT EXISTS instinct_command_evidence (
+project TEXT NOT NULL,origin TEXT NOT NULL,slug TEXT NOT NULL,label TEXT NOT NULL,
+observations INTEGER NOT NULL,last_seen_ns INTEGER NOT NULL,PRIMARY KEY(project,origin,slug));`
 
 type InstinctStore struct {
 	db      *sql.DB
@@ -76,6 +80,13 @@ ON CONFLICT(project,slug) DO UPDATE SET observations=instinct_stats.observations
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE instinct_stats SET confidence=? WHERE project=? AND slug=?`, domain.InstinctConfidence(total, corr), s.project, key); err != nil {
 			return err
+		}
+		if obs.Kind == "cmd" && obs.CommandOrigin != "" && !obs.T.IsZero() && canonicalEvidence(key, obs.Sample) {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO instinct_command_evidence(project,origin,slug,label,observations,last_seen_ns)
+VALUES(?,?,?,?,1,?) ON CONFLICT(project,origin,slug) DO UPDATE SET
+observations=instinct_command_evidence.observations+1,last_seen_ns=MAX(instinct_command_evidence.last_seen_ns,excluded.last_seen_ns)`, s.project, obs.CommandOrigin, key, obs.Sample, obs.T.UnixNano()); err != nil {
+				return err
+			}
 		}
 	}
 	return tx.Commit()
@@ -197,7 +208,10 @@ func OpenInstinctGlobal(dataHome string) (*InstinctGlobalStore, error) {
 	}
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`PRAGMA secure_delete=ON;
-CREATE TABLE IF NOT EXISTS instinct_global(slug TEXT PRIMARY KEY,kind TEXT NOT NULL,description TEXT NOT NULL,projects TEXT NOT NULL DEFAULT '[]',confidence REAL NOT NULL DEFAULT 0.3,updated_at TEXT NOT NULL);`)
+CREATE TABLE IF NOT EXISTS instinct_global(slug TEXT PRIMARY KEY,kind TEXT NOT NULL,description TEXT NOT NULL,projects TEXT NOT NULL DEFAULT '[]',confidence REAL NOT NULL DEFAULT 0.3,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS instinct_verified_commands (
+origin TEXT NOT NULL,contributor TEXT NOT NULL,slug TEXT NOT NULL,label TEXT NOT NULL,
+observations INTEGER NOT NULL,last_seen_ns INTEGER NOT NULL,PRIMARY KEY(origin,contributor,slug));`)
 	if err != nil {
 		_ = db.Close()
 		return nil, err
@@ -288,7 +302,26 @@ func (s *InstinctGlobalStore) RecordProject(ctx context.Context, project string,
 	return tx.Commit()
 }
 func (s *InstinctGlobalStore) GlobalFor(ctx context.Context, minConfidence float64) ([]domain.Instinct, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT slug,kind,description,projects,confidence,updated_at FROM instinct_global WHERE confidence>=? ORDER BY confidence DESC,slug`, minConfidence-1e-9)
+	out, err := s.legacyNonCommandInstincts(ctx, minConfidence)
+	if err != nil {
+		return nil, err
+	}
+	commands, err := s.verifiedGlobalCommands(ctx, minConfidence)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, commands...)
+	slices.SortFunc(out, func(a, b domain.Instinct) int {
+		if a.Confidence != b.Confidence {
+			return cmp.Compare(b.Confidence, a.Confidence)
+		}
+		return cmp.Compare(a.Slug, b.Slug)
+	})
+	return out, nil
+}
+
+func (s *InstinctGlobalStore) legacyNonCommandInstincts(ctx context.Context, minConfidence float64) ([]domain.Instinct, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT slug,kind,description,projects,confidence,updated_at FROM instinct_global WHERE kind!='cmd' AND confidence>=?`, minConfidence-1e-9)
 	if err != nil {
 		return nil, err
 	}

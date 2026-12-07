@@ -49,7 +49,7 @@ func TestInstinctFoldIdempotenceAndGlobal(t *testing.T) {
 	}
 	defer global.Close()
 	for _, p := range []string{"one", "one", "two"} {
-		if err := global.RecordProject(ctx, p, list[0], now); err != nil {
+		if err := global.RecordCommandEvidence(ctx, p, p, []domain.CommandEvidence{{Slug: "cmd:go-test", Label: "go test", Observations: 16, LastSeen: now}}); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -93,20 +94,18 @@ func TestHookExpandInstinctsTwoProjects(t *testing.T) {
 	bin := buildMemBinary(t)
 	data := t.TempDir()
 	t.Setenv("GOMEMORY_DATA_HOME", data)
-	// Los proyectos se crean en el directorio temporal; después el temporal
-	// apunta a otro vacío para que el binario no los tome por efímeros y
-	// cuenten para la promoción global. os.TempDir lee TMPDIR en Unix y
-	// TMP/TEMP en Windows.
-	dirs := []string{expandProject(t), expandProject(t)}
-	other := t.TempDir()
-	for _, env := range []string{"TMPDIR", "TMP", "TEMP"} {
-		t.Setenv(env, other)
-	}
+	// Real Git origins must live outside the configured and system temporary
+	// locations; changing TMPDIR alone cannot make a /tmp repo eligible.
+	dirs := []string{expandEligibleGitProject(t), expandEligibleGitProject(t)}
 	var second string
 	for p, dir := range dirs {
 		second = dir
 		for n := range 16 {
-			payload := fmt.Sprintf(`{"tool_name":"Bash","session_id":"p%d","tool_input":{"command":"go test ./..."}}`, p)
+			payload := fmt.Sprintf(`{"tool_name":"Bash","session_id":"p%d","tool_use_id":"call-%d","tool_input":{"command":"go test ./..."}}`, p, n)
+			_, errOut, code := expandRun(t, bin, dir, payload, "pre-tool")
+			if errOut != "" || code != 0 {
+				t.Fatalf("pre-tool %d: %q %d", n, errOut, code)
+			}
 			out, errOut, code := expandRun(t, bin, dir, payload, "post-tool")
 			if out != "" || errOut != "" || code != 0 {
 				t.Fatalf("observation %d: %q %q %d", n, out, errOut, code)
@@ -140,6 +139,50 @@ func TestHookExpandInstinctsTwoProjects(t *testing.T) {
 	if err != nil || !strings.Contains(string(raw), "## Instincts") {
 		t.Fatalf("context: %v %s", err, raw)
 	}
+}
+
+func expandEligibleGitProject(t *testing.T) string {
+	t.Helper()
+	cwd, _ := os.Getwd()
+	home, _ := os.UserHomeDir()
+	temps := []string{os.TempDir()}
+	if runtime.GOOS == "windows" {
+		for _, key := range []string{"LOCALAPPDATA", "SystemRoot"} {
+			if base := os.Getenv(key); base != "" {
+				temps = append(temps, filepath.Join(base, "Temp"))
+			}
+		}
+	} else {
+		temps = append(temps, "/tmp", "/var/tmp")
+	}
+	for _, parent := range []string{cwd, home} {
+		physical, err := filepath.EvalSymlinks(parent)
+		if parent == "" || err != nil {
+			continue
+		}
+		isTemp := false
+		for _, base := range temps {
+			if temp, err := filepath.EvalSymlinks(base); err == nil {
+				if rel, err := filepath.Rel(temp, physical); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+					isTemp = true
+					break
+				}
+			}
+		}
+		if !isTemp {
+			dir, err := os.MkdirTemp(physical, "hcd084-origin-")
+			if err != nil {
+				continue
+			}
+			t.Cleanup(func() { _ = os.RemoveAll(dir) })
+			if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+				t.Fatalf("git init: %v %s", err, out)
+			}
+			return dir
+		}
+	}
+	t.Skip("no writable fixture directory outside the platform temporary directory")
+	return ""
 }
 
 // expandProject usa dirDeProyecto: `mem context` lanza code-refresh en

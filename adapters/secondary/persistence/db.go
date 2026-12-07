@@ -194,7 +194,8 @@ func Init(root string) (*sql.DB, error) {
 // 14: reapuntes HCD pendientes, recuperables tras reiniciar el proceso.
 // 15: sin cambio de catálogo; barre una vez las entregas de sesiones cerradas
 // (HCD-081).
-const schemaVersion = 15
+// 16: evidence for new command instincts, separate from historical totals (HCD-084).
+const schemaVersion = 16
 
 // esperaOcupadaMs es el busy_timeout de cada conexión.
 const esperaOcupadaMs = 5000

@@ -149,7 +149,7 @@ func purgeExpandMarkers(root string, now time.Time) {
 	}
 	for _, e := range entries {
 		name := e.Name()
-		if !strings.HasPrefix(name, ".expand-episode-") && !strings.HasPrefix(name, ".expand-tools-") {
+		if !strings.HasPrefix(name, ".expand-episode-") && !strings.HasPrefix(name, ".expand-tools-") && !strings.HasPrefix(name, instinctReceiptPrefix) {
 			continue
 		}
 		info, err := e.Info()

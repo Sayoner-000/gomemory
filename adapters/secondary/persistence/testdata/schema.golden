@@ -1,4 +1,4 @@
-user_version=15
+user_version=16
 index|idx_adr_sync_block|adr_sync_records|CREATE UNIQUE INDEX idx_adr_sync_block ON adr_sync_records(project, provider, block_key)
 index|idx_adr_sync_memory|adr_sync_records|CREATE UNIQUE INDEX idx_adr_sync_memory ON adr_sync_records(project, memory_id) WHERE memory_id IS NOT NULL
 index|idx_automatic_original_grants_ref|automatic_original_grants|CREATE INDEX idx_automatic_original_grants_ref ON automatic_original_grants(ref)
@@ -59,6 +59,7 @@ index|sqlite_autoindex_hcd_pending_retargets_1|hcd_pending_retargets|
 index|sqlite_autoindex_hcd_units_1|hcd_units|
 index|sqlite_autoindex_hcd_units_2|hcd_units|
 index|sqlite_autoindex_hook_guard_events_1|hook_guard_events|
+index|sqlite_autoindex_instinct_command_evidence_1|instinct_command_evidence|
 index|sqlite_autoindex_instinct_folded_1|instinct_folded|
 index|sqlite_autoindex_instinct_stats_1|instinct_stats|
 index|sqlite_autoindex_memory_files_1|memory_files|
@@ -320,6 +321,9 @@ table|hook_guard_events|hook_guard_events|CREATE TABLE hook_guard_events (
 		updated_at TEXT NOT NULL,
 		PRIMARY KEY (project, agent, kind, day)
 	)
+table|instinct_command_evidence|instinct_command_evidence|CREATE TABLE instinct_command_evidence (
+project TEXT NOT NULL,origin TEXT NOT NULL,slug TEXT NOT NULL,label TEXT NOT NULL,
+observations INTEGER NOT NULL,last_seen_ns INTEGER NOT NULL,PRIMARY KEY(project,origin,slug))
 table|instinct_folded|instinct_folded|CREATE TABLE instinct_folded(project TEXT NOT NULL,obs_id TEXT NOT NULL,folded_at TEXT NOT NULL,PRIMARY KEY(project,obs_id))
 table|instinct_stats|instinct_stats|CREATE TABLE instinct_stats (
 project TEXT NOT NULL,slug TEXT NOT NULL,kind TEXT NOT NULL,description TEXT NOT NULL,
@@ -702,6 +706,12 @@ col|hook_guard_events|3|day|TEXT|1||4
 col|hook_guard_events|4|count|INTEGER|1|0|0
 col|hook_guard_events|5|last_detail|TEXT|1|''|0
 col|hook_guard_events|6|updated_at|TEXT|1||0
+col|instinct_command_evidence|0|project|TEXT|1||1
+col|instinct_command_evidence|1|origin|TEXT|1||2
+col|instinct_command_evidence|2|slug|TEXT|1||3
+col|instinct_command_evidence|3|label|TEXT|1||0
+col|instinct_command_evidence|4|observations|INTEGER|1||0
+col|instinct_command_evidence|5|last_seen_ns|INTEGER|1||0
 col|instinct_folded|0|project|TEXT|1||1
 col|instinct_folded|1|obs_id|TEXT|1||2
 col|instinct_folded|2|folded_at|TEXT|1||0

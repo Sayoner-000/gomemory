@@ -156,8 +156,10 @@ func (f *failingObserver) Fold(context.Context) error { return context.DeadlineE
 func TestRunHookExpand_NoRecorderStillAllows(t *testing.T) {
 	d := hookExpandDeps{root: t.TempDir()}
 	obs := &failingObserver{}
-	d.hook = usecases.ExpandHookDeps{Instincts: obs}
-	post := `{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"go test ./..."}}`
+	d.hook = usecases.ExpandHookDeps{Instincts: obs, Rules: usecases.ExpandRules{Source: expandStaticRules(domain.BuiltinRules()), Root: d.root}}
+	pre := `{"hook_event_name":"PreToolUse","tool_name":"Bash","session_id":"s","tool_use_id":"t","tool_input":{"command":"go test ./..."}}`
+	runHookExpand(context.Background(), d, "pre-tool", "", []byte(pre))
+	post := `{"hook_event_name":"PostToolUse","tool_name":"Bash","session_id":"s","tool_use_id":"t"}`
 	if out := runHookExpand(context.Background(), d, "post-tool", "", []byte(post)); out != (hookRenderedOutput{}) {
 		t.Fatalf("post-tool silencioso: %+v", out)
 	}

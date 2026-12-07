@@ -191,6 +191,7 @@ func expandHookDeps(root string) *cli.Deps {
 	deps.Root = root
 	deps.Project = persistence.ProjectKey(root)
 	deps.ExpandQueue = expandstate.NewQueue(memDir)
+	deps.ExpandCommandOrigin = func() string { return instinctCommandOrigin(root) }
 	deps.ShieldState = expandstate.NewShieldState(memDir)
 	deps.RuleSource = rulesfs.New()
 	deps.AgentConfig = agentconfig.New(agentHome(), root)
