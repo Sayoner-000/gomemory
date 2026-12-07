@@ -51,6 +51,7 @@ func (m *memStore) Get(_ context.Context, ref string) (string, ports.OriginalMet
 }
 
 func (m *memStore) Purge(context.Context) (int, int64, error) { return 0, 0, nil }
+func (m *memStore) CheckWritable(context.Context) error       { return nil }
 func (m *memStore) Usage(context.Context) (int64, int, error) { return 0, len(m.byRef), nil }
 
 // memStats cuenta las llamadas a Record.

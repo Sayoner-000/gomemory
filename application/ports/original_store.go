@@ -32,4 +32,7 @@ type OriginalStoreRepository interface {
 	Purge(ctx context.Context) (removed int, freedBytes int64, err error)
 	// Usage devuelve el espacio ocupado (bytes comprimidos) y el número de refs.
 	Usage(ctx context.Context) (bytes int64, count int, err error)
+	// CheckWritable comprueba si el almacén admite escritura sin cambiar ninguna
+	// fila. Lo usa el diagnóstico, que no debe purgar (HCD-086).
+	CheckWritable(ctx context.Context) error
 }

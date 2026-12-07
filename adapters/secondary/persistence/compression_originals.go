@@ -208,6 +208,21 @@ func (r *OriginalStoreRepository) purge(ctx context.Context, keepRef string) (in
 	return removed, freed, nil
 }
 
+// CheckWritable abre una transacción, ejecuta una escritura sin efecto (que
+// exige el bloqueo de escritura y falla en una base de solo lectura) y la
+// revierte siempre: no cambia ninguna fila (HCD-086).
+func (r *OriginalStoreRepository) CheckWritable(ctx context.Context) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("comprobar escritura de originales: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM compression_originals WHERE 0`); err != nil {
+		return fmt.Errorf("comprobar escritura de originales: %w", err)
+	}
+	return nil
+}
+
 func (r *OriginalStoreRepository) Usage(ctx context.Context) (int64, int, error) {
 	var bytes int64
 	var count int

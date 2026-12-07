@@ -125,8 +125,8 @@ func buildDoctorCompression(deps *Deps, root string) doctorCompressionJSON {
 			out.OriginalsBytes, out.OriginalsRefs = b, n
 			out.NearLimit = b*10 >= out.OriginalsMax*9
 		}
-		// Purge escribe (borra caducados): si funciona, el almacén es escribible.
-		if _, _, err := deps.OriginalStore.Purge(ctx); err == nil {
+		// Sonda sin efecto: el diagnóstico no purga ni expulsa originales (HCD-086).
+		if err := deps.OriginalStore.CheckWritable(ctx); err == nil {
 			out.StoreWritable = true
 		}
 	}

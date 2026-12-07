@@ -39,6 +39,7 @@ func (s *hcd001Store) Get(_ context.Context, ref string) (string, ports.Original
 }
 
 func (s *hcd001Store) Purge(context.Context) (int, int64, error) { return 0, 0, nil }
+func (s *hcd001Store) CheckWritable(context.Context) error       { return nil }
 func (s *hcd001Store) Usage(context.Context) (int64, int, error) {
 	return 0, len(s.originals), nil
 }
