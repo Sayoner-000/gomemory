@@ -161,6 +161,12 @@ func ReJudgmentsByReviewer(
 	if err != nil {
 		return nil, err
 	}
+	return reJudgmentStatesForRound(judgments, round), nil
+}
+
+// reJudgmentStatesForRound es la regla compartida por la lectura por hallazgo y
+// la lectura en bloque del estado de la revisión: solo cuenta la ronda dada.
+func reJudgmentStatesForRound(judgments []domain.ReJudgment, round int) map[domain.Reviewer]domain.ReJudgmentState {
 	out := make(map[domain.Reviewer]domain.ReJudgmentState, len(judgments))
 	for _, judgment := range judgments {
 		if judgment.Round != round {
@@ -168,5 +174,5 @@ func ReJudgmentsByReviewer(
 		}
 		out[judgment.Reviewer] = judgment.State
 	}
-	return out, nil
+	return out
 }

@@ -71,4 +71,9 @@ type ConsensusRepository interface {
 	// la columna derivada nunca contradiga a la tabla de la que se deriva.
 	UpsertReJudgment(project, reviewID string, judgment *domain.ReJudgment) error
 	ListReJudgments(project, reviewID, consensusLocalID string) ([]domain.ReJudgment, error)
+	// ListReviewReJudgments devuelve los re-juicios de TODOS los hallazgos de la
+	// revisión, por id local del hallazgo y en el mismo orden que
+	// ListReJudgments. Existe para leer el estado de una revisión sin una
+	// consulta por hallazgo (HCD-092).
+	ListReviewReJudgments(project, reviewID string) (map[string][]domain.ReJudgment, error)
 }

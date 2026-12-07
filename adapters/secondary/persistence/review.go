@@ -1458,6 +1458,55 @@ func (r *ReviewRepository) ListReJudgments(project, reviewID, consensusLocalID s
 	return reJudgmentsForFinding(r.db, internalID, findingID, reviewID, consensusLocalID)
 }
 
+// ListReviewReJudgments lee en una sola consulta los re-juicios de todos los
+// hallazgos de la revisión (HCD-092). Antes el estado de una revisión hacía
+// tres consultas por hallazgo y con 1000 hallazgos pasaba de 2 s en Windows.
+// Como ListReJudgments, una revisión inexistente es un error.
+func (r *ReviewRepository) ListReviewReJudgments(project, reviewID string) (map[string][]domain.ReJudgment, error) {
+	internalID, err := r.lookupReviewID(project, reviewID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.db.Query(`
+		SELECT rj.id, rj.round, rj.reviewer, rj.state, rj.evidence, cf.consensus_local_id
+		FROM rejudgments rj JOIN consensus_findings cf ON cf.id = rj.consensus_finding_id
+		WHERE rj.review_id = ? AND cf.review_id = ?
+		ORDER BY cf.id, rj.round, rj.reviewer`, internalID, internalID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string][]domain.ReJudgment{}
+	for rows.Next() {
+		var localID string
+		judgment, err := scanReJudgment(rows, reviewID, &localID)
+		if err != nil {
+			return nil, err
+		}
+		judgment.ConsensusLocalID = localID
+		out[localID] = append(out[localID], judgment)
+	}
+	return out, rows.Err()
+}
+
+// scanReJudgment lee id, ronda, revisor, estado y evidencia (más las columnas
+// extra que pida el llamador) y protege la evidencia, igual en las lecturas
+// por hallazgo y en bloque.
+func scanReJudgment(rows *sql.Rows, reviewID string, extra ...any) (domain.ReJudgment, error) {
+	judgment := domain.ReJudgment{ReviewID: reviewID}
+	var reviewer, state, evidence string
+	if err := rows.Scan(append([]any{&judgment.ID, &judgment.Round, &reviewer, &state, &evidence}, extra...)...); err != nil {
+		return judgment, err
+	}
+	judgment.Reviewer = domain.Reviewer(reviewer)
+	judgment.State = domain.ReJudgmentState(state)
+	if err := json.Unmarshal([]byte(evidence), &judgment.Evidence); err != nil {
+		return judgment, err
+	}
+	redactarEnLugar(judgment.Evidence)
+	return judgment, nil
+}
+
 // querier abstrae *sql.DB y *sql.Tx para poder leer los re-juicios dentro y fuera de
 // una transacción sin duplicar la consulta.
 type querier interface {
@@ -1477,17 +1526,11 @@ func reJudgmentsForFinding(
 	defer func() { _ = rows.Close() }()
 	var out []domain.ReJudgment
 	for rows.Next() {
-		judgment := domain.ReJudgment{ReviewID: reviewID, ConsensusLocalID: consensusLocalID}
-		var reviewer, state, evidence string
-		if err := rows.Scan(&judgment.ID, &judgment.Round, &reviewer, &state, &evidence); err != nil {
+		judgment, err := scanReJudgment(rows, reviewID)
+		if err != nil {
 			return nil, err
 		}
-		judgment.Reviewer = domain.Reviewer(reviewer)
-		judgment.State = domain.ReJudgmentState(state)
-		if err := json.Unmarshal([]byte(evidence), &judgment.Evidence); err != nil {
-			return nil, err
-		}
-		redactarEnLugar(judgment.Evidence)
+		judgment.ConsensusLocalID = consensusLocalID
 		out = append(out, judgment)
 	}
 	return out, rows.Err()
