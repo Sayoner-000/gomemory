@@ -128,7 +128,7 @@ func CmdDoctor(deps *Deps, args []string) {
 			}
 			switch c.State {
 			case domain.StateOutdated, domain.StateDuplicated, domain.StateMissing:
-				if c.Arm == domain.ArmGomemory {
+				if c.Arm == domain.ArmGomemory && !c.NoRemedy {
 					r := domain.CorreccionPara(c.Agent, c.Scope)
 					fila.Efecto = domain.EfectoDelCanal(c.Kind)
 					fila.Remedio = r.Comando
@@ -331,6 +331,7 @@ func printDoctorRemedies(report domain.CoverageReport) {
 	}
 	var orden []string
 	grupos := map[string]*grupo{}
+	var sinCorreccion []domain.ActivationChannel
 
 	for _, c := range report.Channels {
 		switch c.State {
@@ -340,6 +341,10 @@ func printDoctorRemedies(report domain.CoverageReport) {
 		}
 		if c.Arm != domain.ArmGomemory {
 			continue // el brazo extensor es de solo lectura: se observa, no se corrige
+		}
+		if c.NoRemedy {
+			sinCorreccion = append(sinCorreccion, c)
+			continue
 		}
 		r := domain.CorreccionPara(c.Agent, c.Scope)
 		if _, visto := grupos[r.Comando]; !visto {
@@ -351,6 +356,13 @@ func printDoctorRemedies(report domain.CoverageReport) {
 		g.efectos = append(g.efectos, domain.EfectoDelCanal(c.Kind))
 	}
 
+	if len(sinCorreccion) > 0 {
+		// HCD-088: problemas que ningún comando de gomemory resuelve.
+		humanln("\nSin corrección automática:")
+		for _, c := range sinCorreccion {
+			humanf("  %s · %s · %s: %s\n", c.Agent, c.Scope, c.Kind, c.Detail)
+		}
+	}
 	if len(orden) == 0 {
 		if report.Problems() == 0 {
 			humanln("\n✓ Sin problemas: todos los canales activos funcionan.")

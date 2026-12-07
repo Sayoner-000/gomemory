@@ -92,7 +92,9 @@ func buildFixPlan(st doctorState) []fixStep {
 	}
 
 	for _, c := range st.report.Channels {
-		if c.Arm != domain.ArmGomemory {
+		// Sin corrección automática (HCD-088): un comando no lo resolvería y el
+		// plan nunca convergería.
+		if c.Arm != domain.ArmGomemory || c.NoRemedy {
 			continue
 		}
 		switch c.State {

@@ -182,24 +182,32 @@ func editAgyConfig(path string, now time.Time, edit func(map[string]any)) (bool,
 	return true, nil
 }
 
-// agyCheckedVersion es la versión cuyo contrato de hooks se observó
-// (docs/evidence/hcd015/agy-native.md).
-const agyCheckedVersion = "1.4.12"
-
-// isAgyVersionCompatible determina si la versión de agy instalada es compatible
-// con el contrato de hooks observado (1.4.12 o parches de la serie 1.4.x).
-func isAgyVersionCompatible(version string) bool {
-	if version == agyCheckedVersion {
-		return true
-	}
-	return strings.HasPrefix(version, "1.4.")
+// agyVerifiedSeries son las series mayor.menor de agy cuyo contrato de hooks se
+// observó en una sesión real, cada una con su evidencia (HCD-088, Q1). Un parche
+// no cambia el contrato; una serie nueva sale como sin comprobar hasta que se
+// observe y se añada aquí con su evidencia.
+var agyVerifiedSeries = []struct{ series, evidence string }{
+	{"1.4", "docs/evidence/hcd015/agy-native.md"},
 }
 
-// agyCompatibleVersion acepta la versión observada y sus parches (misma serie
-// mayor.menor): un parche no cambia el contrato de hooks.
-func agyCompatibleVersion(version string) bool {
-	series := agyCheckedVersion[:strings.LastIndex(agyCheckedVersion, ".")+1]
-	return version == agyCheckedVersion || strings.HasPrefix(version, series)
+// isAgyVersionCompatible dice si version pertenece a una serie comprobada.
+func isAgyVersionCompatible(version string) bool {
+	for _, v := range agyVerifiedSeries {
+		if strings.HasPrefix(version, v.series+".") {
+			return true
+		}
+	}
+	return false
+}
+
+// agyVerifiedSummary nombra las series comprobadas y su evidencia para el detalle
+// del doctor.
+func agyVerifiedSummary() string {
+	parts := make([]string, 0, len(agyVerifiedSeries))
+	for _, v := range agyVerifiedSeries {
+		parts = append(parts, v.series+".x ("+v.evidence+")")
+	}
+	return strings.Join(parts, ", ")
 }
 
 func agyInstalledVersion() string {
@@ -226,8 +234,10 @@ func InspectAgyEntry(home, version string) domain.ActivationChannel {
 		ch.State = domain.StateOutdated
 		ch.Detail = "grupo manual en " + path + "; reemplázalo con mem install --agents agy"
 	case !isAgyVersionCompatible(version):
+		// Reinstalar no cambia la versión de agy: no hay comando que lo corrija.
 		ch.State = domain.StateOutdated
-		ch.Detail = fmt.Sprintf("agy %q sin comprobar; contrato observado en %s", version, agyCheckedVersion)
+		ch.NoRemedy = true
+		ch.Detail = fmt.Sprintf("agy %q sin comprobar; contrato de hooks comprobado en %s. Hace falta observar esta serie en una sesión real", version, agyVerifiedSummary())
 	default:
 		ch.State = domain.StateOK
 		ch.Detail = "hooks de gomemory en " + path + "; sin compresión automática de salidas ni aviso tras compactar"

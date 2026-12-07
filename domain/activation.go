@@ -55,6 +55,10 @@ type ActivationChannel struct {
 	Kind   ChannelKind
 	State  ChannelState
 	Detail string
+	// NoRemedy marca un estado que ningún comando de gomemory corrige, como un
+	// host en una versión cuyo contrato no se ha comprobado (HCD-088): cuenta
+	// como problema, pero --fix y los remedios no proponen nada.
+	NoRemedy bool
 }
 
 // CoverageReport es el agregado que compone el caso de uso de diagnóstico
