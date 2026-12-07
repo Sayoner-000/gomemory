@@ -19,6 +19,10 @@ func (m *optimizeTestMaintRepo) Stats(project string) (ports.StorageStats, error
 }
 func (m *optimizeTestMaintRepo) Purge(filter ports.PurgeFilter) (int64, error) { return 0, nil }
 func (m *optimizeTestMaintRepo) Compact() (int64, int64, error)                { return 0, 0, nil }
+func (m *optimizeTestMaintRepo) ReconcileSearchIndex(context.Context, string, bool) (int64, error) {
+	return 0, nil
+}
+
 func (m *optimizeTestMaintRepo) OptimizeStorage(ctx context.Context, project string, dryRun bool) (domain.StorageOptimizationReport, error) {
 	m.called = true
 	m.report.Project = project

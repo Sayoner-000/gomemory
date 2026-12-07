@@ -33,4 +33,7 @@ type MaintenanceRepository interface {
 	Purge(filter PurgeFilter) (deleted int64, err error)
 	Compact() (beforeBytes int64, afterBytes int64, err error)
 	OptimizeStorage(ctx context.Context, project string, dryRun bool) (domain.StorageOptimizationReport, error)
+	// ReconcileSearchIndex cuenta (dryRun) o repara las memorias sin fila en el
+	// índice de búsqueda o con la fila desfasada (HCD-087).
+	ReconcileSearchIndex(ctx context.Context, project string, dryRun bool) (int64, error)
 }

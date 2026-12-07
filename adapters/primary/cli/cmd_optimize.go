@@ -69,6 +69,7 @@ func CmdOptimize(deps *Deps, args []string) {
 		humanf("  • Aristas de código huérfanas detectadas: %d\n", sr.OrphanCodeEdgesCleaned)
 		humanf("  • Paquetes desreferenciados detectados: %d\n", sr.UnreferencedPackagesCleaned)
 		humanf("  • Entregas de sesiones cerradas detectadas: %d\n", sr.OrphanDeliveriesCleaned)
+		humanf("  • Memorias fuera del índice de búsqueda o desfasadas: %d\n", sr.SearchIndexRepaired)
 		for _, er := range out.ExternalReports {
 			if !er.Available {
 				humanf("  • %s: no disponible o no instalado.\n", er.Provider)
@@ -104,6 +105,9 @@ func CmdOptimize(deps *Deps, args []string) {
 		}
 		if sr.OrphanDeliveriesCleaned > 0 {
 			humanf("  • Entregas de sesiones cerradas retiradas: %d\n", sr.OrphanDeliveriesCleaned)
+		}
+		if sr.SearchIndexRepaired > 0 {
+			humanf("  • Memorias reindexadas para la búsqueda: %d\n", sr.SearchIndexRepaired)
 		}
 	}
 

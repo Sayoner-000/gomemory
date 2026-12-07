@@ -401,6 +401,10 @@ func (r *MaintenanceRepository) OptimizeStorage(ctx context.Context, project str
 	return OptimizeStorage(ctx, r.db, project, dryRun)
 }
 
+func (r *MaintenanceRepository) ReconcileSearchIndex(ctx context.Context, project string, dryRun bool) (int64, error) {
+	return ReconcileSearchIndex(ctx, r.db, project, dryRun)
+}
+
 var _ ports.MaintenanceRepository = (*MaintenanceRepository)(nil)
 
 type CodeGraphRepository struct {

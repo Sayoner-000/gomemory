@@ -27,6 +27,8 @@ type doctorState struct {
 	binary           doctorBinaryJSON
 	dupHooks         []string
 	codeGraphMissing []string
+	// searchIndex es el estado del índice de búsqueda de memorias (HCD-087).
+	searchIndex *doctorSearchIndexJSON
 }
 
 // Puntos de sustitución para las pruebas: el diagnóstico, el ejecutor de
@@ -61,7 +63,7 @@ func collectDoctorState(deps *Deps, root string) doctorState {
 			st.codeGraphMissing = codeGraphMissing(codeGraphMCPState(st.home, root))
 		}
 	}
-	return st
+	return withSearchIndex(st, deps)
 }
 
 // fixStep es una acción del plan con su forma de ejecutarse: por subproceso
@@ -152,6 +154,10 @@ func buildFixPlan(st doctorState) []fixStep {
 				return err
 			},
 		})
+	}
+
+	if s, ok := searchIndexFixStep(st); ok {
+		add(s)
 	}
 
 	if len(st.codeGraphMissing) > 0 {

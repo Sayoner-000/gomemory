@@ -125,6 +125,11 @@ func OptimizeStorage(ctx context.Context, db *sql.DB, project string, dryRun boo
 	}
 	report.OrphanDeliveriesCleaned = n
 
+	// 8. Contar memorias sin fila en el índice de búsqueda o desfasadas (HCD-087)
+	if report.SearchIndexRepaired, err = reconcileSearchIndex(ctx, db, project, true); err != nil {
+		return report, err
+	}
+
 	if dryRun {
 		return report, nil
 	}
@@ -246,6 +251,9 @@ func OptimizeStorage(ctx context.Context, db *sql.DB, project string, dryRun boo
 
 	// Sincronizar y optimizar FTS5 si aplica
 	_ = limpiarIndiceDeMemorias(tx)
+	if report.SearchIndexRepaired, err = reconcileSearchIndex(ctx, tx, project, false); err != nil {
+		return report, err
+	}
 	_, _ = tx.ExecContext(ctx, `DELETE FROM code_search WHERE node_id NOT IN (SELECT id FROM code_nodes)`)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO memory_search (memory_search) VALUES ('optimize')`); err == nil {
 		report.FTSOptimized = true

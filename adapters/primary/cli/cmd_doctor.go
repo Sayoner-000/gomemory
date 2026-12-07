@@ -50,6 +50,8 @@ type doctorReportJSON struct {
 	Fixes *doctorFixReportJSON `json:"fixes,omitempty"`
 	// EmptyStores (HCD-081): stores retirables del almacén global; informativo.
 	EmptyStores *doctorEmptyStoresJSON `json:"empty_stores,omitempty"`
+	// SearchIndex (HCD-087): memorias fuera del índice de búsqueda o desfasadas.
+	SearchIndex *doctorSearchIndexJSON `json:"search_index,omitempty"`
 }
 
 // CmdDoctor implementa `mem doctor [--json] [--strict] [--fix]`: el reporte
@@ -114,6 +116,7 @@ func CmdDoctor(deps *Deps, args []string) {
 			Binary:       binaryState,
 			Fixes:        fixes,
 			EmptyStores:  emptyStores,
+			SearchIndex:  st.searchIndex,
 		}
 		if out.Degradations == nil {
 			out.Degradations = []string{}
@@ -145,6 +148,7 @@ func CmdDoctor(deps *Deps, args []string) {
 		printDoctorCompression(compressionState)
 		printDoctorBinary(binaryState)
 		printDoctorEmptyStores(emptyStores)
+		printDoctorSearchIndex(st.searchIndex)
 		if shieldReport != nil {
 			humanln("\nShield")
 			for _, f := range shieldReport.Findings {

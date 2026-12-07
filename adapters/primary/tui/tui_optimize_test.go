@@ -20,6 +20,10 @@ func (m *tuiOptimizeMaintRepo) Stats(project string) (ports.StorageStats, error)
 }
 func (m *tuiOptimizeMaintRepo) Purge(filter ports.PurgeFilter) (int64, error) { return 0, nil }
 func (m *tuiOptimizeMaintRepo) Compact() (int64, int64, error)                { return 0, 0, nil }
+func (m *tuiOptimizeMaintRepo) ReconcileSearchIndex(context.Context, string, bool) (int64, error) {
+	return 0, nil
+}
+
 func (m *tuiOptimizeMaintRepo) OptimizeStorage(ctx context.Context, project string, dryRun bool) (domain.StorageOptimizationReport, error) {
 	m.called = true
 	return domain.StorageOptimizationReport{

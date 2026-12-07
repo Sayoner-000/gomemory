@@ -104,7 +104,9 @@ func insertMemory(db *sql.DB, m *domain.Memory, opts insertOpts) (int64, error) 
 		); err != nil {
 			return 0, fmt.Errorf("update memory (dedup): %w", err)
 		}
-		upsertMemorySearchTx(tx, existingID, title, content)
+		// Un fallo del índice no bloquea el guardado: lo detecta mem doctor y lo
+		// repara ReconcileSearchIndex (HCD-087, Q1).
+		_ = writeMemorySearchTx(tx, existingID, title, content)
 		if err := tx.Commit(); err != nil {
 			return 0, fmt.Errorf("commit dedup: %w", err)
 		}
@@ -124,7 +126,7 @@ func insertMemory(db *sql.DB, m *domain.Memory, opts insertOpts) (int64, error) 
 	if err != nil {
 		return 0, err
 	}
-	upsertMemorySearchTx(tx, id, title, content)
+	_ = writeMemorySearchTx(tx, id, title, content) // ver HCD-087, Q1
 	if err := tx.Commit(); err != nil {
 		return 0, fmt.Errorf("commit insert: %w", err)
 	}
@@ -160,31 +162,42 @@ func beginMemoryTx(db *sql.DB) (*sql.Tx, error) {
 // upsertMemorySearch mantiene memory_search (FTS5, specs/009-mitigacion-riesgos
 // Historia de Usuario 3) sincronizada 1:1 con memories: actualiza la fila de
 // índice si ya existía (consolidación por dedup) o la crea si es nueva.
-// Best-effort y silencioso: si memory_search no existe (build sin soporte
-// FTS5, ver migrate() en db.go), ambos Exec fallan sin afectar el guardado de
-// la memoria — SearchMemories cae a LIKE en ese caso.
-func upsertMemorySearch(db *sql.DB, id int64, title, content string) {
+// Devuelve el error, pero los llamadores no bloquean el guardado por él: si
+// memory_search no existe (build sin FTS5), SearchMemories cae a LIKE; si existe
+// y falla, la divergencia la detecta mem doctor y la repara
+// ReconcileSearchIndex (HCD-087, Q1).
+func upsertMemorySearch(db *sql.DB, id int64, title, content string) error {
 	res, err := db.Exec(`UPDATE memory_search SET title = ?, content = ? WHERE memory_id = ?`, title, content, id)
 	if err != nil {
-		return
+		return fmt.Errorf("índice de búsqueda: %w", err)
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		return
+		return nil
 	}
-	_, _ = db.Exec(`INSERT INTO memory_search (rowid, title, content, memory_id) VALUES (?, ?, ?, ?)`, id, title, content, id)
+	if _, err := db.Exec(`INSERT INTO memory_search (rowid, title, content, memory_id) VALUES (?, ?, ?, ?)`, id, title, content, id); err != nil {
+		return fmt.Errorf("índice de búsqueda: %w", err)
+	}
+	return nil
 }
 
 // upsertMemorySearchTx variante transaccional de upsertMemorySearch.
-func upsertMemorySearchTx(tx *sql.Tx, id int64, title, content string) {
+func upsertMemorySearchTx(tx *sql.Tx, id int64, title, content string) error {
 	res, err := tx.Exec(`UPDATE memory_search SET title = ?, content = ? WHERE memory_id = ?`, title, content, id)
 	if err != nil {
-		return
+		return fmt.Errorf("índice de búsqueda: %w", err)
 	}
 	if n, _ := res.RowsAffected(); n > 0 {
-		return
+		return nil
 	}
-	_, _ = tx.Exec(`INSERT INTO memory_search (rowid, title, content, memory_id) VALUES (?, ?, ?, ?)`, id, title, content, id)
+	if _, err := tx.Exec(`INSERT INTO memory_search (rowid, title, content, memory_id) VALUES (?, ?, ?, ?)`, id, title, content, id); err != nil {
+		return fmt.Errorf("índice de búsqueda: %w", err)
+	}
+	return nil
 }
+
+// writeMemorySearchTx es la escritura del índice que usa insertMemory; las
+// pruebas la sustituyen para simular un índice que falla (HCD-087).
+var writeMemorySearchTx = upsertMemorySearchTx
 
 // dedupWindowDays es la ventana (días) del dedup por identidad. Singleton de
 // proceso: el composition root lo fija desde settings (SetDedupWindowDays);
@@ -436,7 +449,7 @@ func UpdateMemoryContent(db *sql.DB, project string, id int64, title, content st
 	if n == 0 {
 		return fmt.Errorf("memory %d not found in project %s", id, project)
 	}
-	upsertMemorySearch(db, id, redTitle, redContent)
+	_ = upsertMemorySearch(db, id, redTitle, redContent) // ver HCD-087, Q1
 	return nil
 }
 
@@ -582,7 +595,7 @@ func ImportMemory(db *sql.DB, m *domain.Memory) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	upsertMemorySearch(db, id, title, content)
+	_ = upsertMemorySearch(db, id, title, content) // ver HCD-087, Q1
 	return id, nil
 }
 
