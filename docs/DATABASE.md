@@ -66,6 +66,8 @@ La v4 (catálogo HCD v1, 16 tablas) solo existió en la rama 045 y nunca se publ
 
 `instinct_global` vive en `DataHome()/instincts.db`, con permisos 0600 y WAL. La clave es `slug`; guarda tipo, descripción, conjunto JSON de proyectos, confianza y fecha de actualización. Dos proyectos con confianza mínima de 0,5 permiten promoción global. Las tres tablas se crean de forma aditiva.
 
+Desde el esquema 16 (v2.66.1, HCD-084), los comandos se promueven con otra evidencia. `instinct_command_evidence`, en el mem.db del proyecto, cuenta las observaciones nuevas de cada patrón por origen Git verificado, con clave `(project, origin, slug)`, la etiqueta canónica (`go test`) y la fecha de la última observación en nanosegundos. Tras cada plegado se copia a `instinct_verified_commands` en `instincts.db`, con clave `(origin, contributor, slug)`: el origen es `git:` más el SHA-256 de la ruta física del directorio común de metadatos Git, así que la ruta no se guarda, y el contribuyente es el proyecto local. Los worktrees comparten origen y cuentan una vez. `GlobalFor` toma los comandos de esta tabla y de `instinct_global` solo los demás tipos, de modo que las filas `cmd` anteriores se conservan sin contar.
+
 La cola transitoria `.memory/expand-observations.ndjson` tiene límite de 256 KiB. El plegado confirma hasta 500 observaciones y luego retira sus UUID de la cola; repetir un lote no incrementa los contadores. La reconciliación global ocurre después del commit y se reintenta por estado. `mem sanitize` informa por separado `instinct_stats`, `instinct_global` e `instinct_queue`.
 
 ## Originales por sesión (HCD-014, esquema v8)
@@ -87,6 +89,8 @@ El esquema 12 (v2.50.0) añade `memory_files`, que enlaza una memoria con los ar
 El esquema 13 (HCD-057) añade `hcd_definition_reviews` mediante migración aditiva transaccional. Registra el historial append-only de eventos de examen socrático y revisiones splash de la definición, con CAS para concurrencia sobre el último evento registrado de cada revisión, orden estable por `sequence` y sanitización de texto privado antes de persistir. Las unidades, evidencias y aprobaciones anteriores se conservan intactas.
 
 El esquema 15 (v2.66.0, HCD-081) no cambia el catálogo. Al subir una base existente borra una vez, tras confirmar la migración, las filas de `delivered_blocks` y `context_deliveries` cuya sesión no está abierta; desde esta versión `EndSession` las borra al cerrar y `mem optimize` repite el barrido. En la base de desarrollo eran 17 013 filas, el 17 % del archivo. Un fallo del barrido no impide abrir la base.
+
+El esquema 16 (v2.66.1, HCD-084) añade `instinct_command_evidence` (véase la sección de expand). La tabla nace vacía: la evidencia anterior no tiene procedencia verificable y no se migra.
 
 El esquema 14 (v2.55.1) añade `hcd_pending_retargets` para conservar de forma durable los reapuntes de ruta que queden pendientes si falla la actualización de memorias o enlaces tras renombrar o reconciliar una unidad. `Show` reintenta y limpia el pendiente antes de cargar el documento, incluso después de reiniciar el proceso.
 

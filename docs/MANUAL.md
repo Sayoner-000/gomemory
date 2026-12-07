@@ -1841,7 +1841,11 @@ agentes), **flow** (sugerencias de las skills `verify-loop`, `search-first`,
 aprendidos con confianza). El contexto muestra cada instinct como patrón, usos y
 fecha (`` `go test` · 40 usos · último 2026-10-24 (0.8) ``). Excluye los comandos
 triviales de lectura y navegación y los que llevan más de 30 días sin
-observarse (detalle en [`expand.md`](expand.md)).
+observarse. Desde la v2.66.1 se guarda solo el patrón, sin el comando ni sus
+rutas; un comando que las reglas de herramientas nativas advierten o bloquean
+no se aprende, y la promoción entre proyectos solo cuenta repositorios Git
+fuera del directorio temporal, con los worktrees de un repositorio como uno
+(detalle en [`expand.md`](expand.md#instincts)).
 
 ```bash
 mem expand status                       # cableado, reglas, errores y activaciones

@@ -7,6 +7,18 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.1] - 2026-12-07
+
+### Fixed
+
+- Los instincts de comandos nuevos guardan solo el patrón (`cmd:go-test`, `go test`) y sus estadísticas. El comando completo, sus argumentos y sus rutas ya no llegan a la cola ni a los registros local y global. Solo un subcomando reconocido del binario entra en la clave: `cp borrador destino` cuenta como `cmd:cp`, no como `cmd:cp-borrador`. Las muestras guardadas por versiones anteriores no se tocan ([expand.md](docs/expand.md#instincts), HCD-084).
+- Un comando que una regla de herramientas nativas advierte o bloquea ya no se aprende. El `PreTool` deja un recibo de un solo uso para esa invocación y el `PostTool` solo observa el comando si lo encuentra. Con las reglas activas, si el harness no envía el identificador de la invocación (`tool_use_id`, `call_id` o `callID`), el comando no se observa. Esto no cambia qué comandos se pueden ejecutar. El plugin de OpenCode envía ahora `callID` en los dos eventos (HCD-084).
+- La promoción global de comandos solo cuenta repositorios Git con metadatos válidos que no estén en el directorio temporal; en Unix también se excluyen `/tmp` y `/var/tmp`. El registro global identifica cada repositorio por un hash, no por su ruta. Los worktrees de un mismo repositorio cuentan como uno. Las carpetas sin Git siguen aprendiendo en local. Los aportes anteriores, cuya procedencia no se puede verificar, se conservan pero dejan de contar: un patrón vuelve a proponerse cuando se observa de nuevo en dos repositorios elegibles, con los umbrales de siempre (0,5 para el listado, 0,7 para el contexto) (HCD-084).
+
+### Changed
+
+- El esquema de `mem.db` pasa a la versión 16 con la tabla `instinct_command_evidence`, que separa la evidencia nueva de comandos de los totales históricos. `instincts.db` añade `instinct_verified_commands`. Las dos se crean de forma aditiva al abrir la base ([DATABASE.md](docs/DATABASE.md#expand-estadísticas-idempotencia-y-registro-global-040), HCD-084).
+
 ## [v2.66.0] - 2026-12-06
 
 ### Added
