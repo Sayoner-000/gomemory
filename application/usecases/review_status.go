@@ -72,6 +72,12 @@ func BuildReviewStatus(
 		}
 	}
 
+	// Una sola lectura para toda la revisión, no una por hallazgo (HCD-092).
+	rejudgments, err := consensus.ListReviewReJudgments(project, review.ID)
+	if err != nil {
+		return nil, fmt.Errorf("listar re-juicios: %w", err)
+	}
+
 	addressedBy := map[string]int{}
 	for _, fix := range fixes {
 		for _, localID := range fix.AddressedConsensusIDs {
@@ -89,10 +95,7 @@ func BuildReviewStatus(
 		},
 	}
 	for _, finding := range findings {
-		byReviewer, err := ReJudgmentsByReviewer(consensus, project, review.ID, finding.ConsensusLocalID, review.Round)
-		if err != nil {
-			return nil, fmt.Errorf("listar re-juicios: %w", err)
-		}
+		byReviewer := reJudgmentStatesForRound(rejudgments[finding.ConsensusLocalID], review.Round)
 		vigente := finding.EstadoVigente(review.Round)
 		round, addressed := addressedBy[finding.ConsensusLocalID]
 		status.Findings = append(status.Findings, ReviewFindingStatus{

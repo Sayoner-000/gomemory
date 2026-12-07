@@ -417,6 +417,16 @@ func (r *memoryConsensusRepository) ListReJudgments(project, reviewID, localID s
 	return append([]domain.ReJudgment(nil), r.rejudgment[rejudgmentKey(project, reviewID, localID)]...), nil
 }
 
+func (r *memoryConsensusRepository) ListReviewReJudgments(project, reviewID string) (map[string][]domain.ReJudgment, error) {
+	out := map[string][]domain.ReJudgment{}
+	for _, finding := range r.findings[reviewKey(project, reviewID)] {
+		if js := r.rejudgment[rejudgmentKey(project, reviewID, finding.ConsensusLocalID)]; len(js) > 0 {
+			out[finding.ConsensusLocalID] = append([]domain.ReJudgment(nil), js...)
+		}
+	}
+	return out, nil
+}
+
 func (r *memoryConsensusRepository) RecordFixAtomically(
 	project, reviewID string, transition ports.FixTransition,
 ) error {

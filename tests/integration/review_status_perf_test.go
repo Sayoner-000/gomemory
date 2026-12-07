@@ -70,7 +70,11 @@ func TestReviewStatusYFinalizeConMilHallazgos(t *testing.T) {
 	if len(estado.Findings) != total {
 		t.Fatalf("se leyeron %d hallazgos, se esperaban %d", len(estado.Findings), total)
 	}
-	if transcurrido := time.Since(inicio); transcurrido > 2*time.Second {
+	// Se registra el tiempo aunque pase: el CI de Windows llegó a 2.7 s con una
+	// lectura de re-juicios por hallazgo (HCD-092) y el margen hay que verlo.
+	transcurrido := time.Since(inicio)
+	t.Logf("estado con %d hallazgos: %v", total, transcurrido)
+	if transcurrido > 2*time.Second {
 		t.Errorf("el estado con %d hallazgos tardó %v, el límite es 2s", total, transcurrido)
 	}
 
@@ -78,7 +82,9 @@ func TestReviewStatusYFinalizeConMilHallazgos(t *testing.T) {
 	if _, _, err := usecases.FinalizeReviewWithMetrics(reviews, ledger, project, review.ID); err != nil {
 		t.Fatal(err)
 	}
-	if transcurrido := time.Since(inicio); transcurrido > 2*time.Second {
+	transcurrido = time.Since(inicio)
+	t.Logf("finalización con %d hallazgos: %v", total, transcurrido)
+	if transcurrido > 2*time.Second {
 		t.Errorf("la finalización con %d hallazgos tardó %v, el límite es 2s", total, transcurrido)
 	}
 }
