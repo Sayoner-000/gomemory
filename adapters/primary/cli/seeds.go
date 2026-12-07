@@ -121,6 +121,9 @@ func refreshSpeckitConstitution(w io.Writer, root string, doc domain.PinnedDoc, 
 	}
 	ruta, err := setup.ProjectConfigPath(root, ".specify", "memory", "constitution.md")
 	if err != nil {
+		// Un tramo enlazado no se sigue, pero la persona debe saber que su copia
+		// de spec-kit quedó sin actualizar (HCD-093, C-008 de acr_11132420).
+		_, _ = fmt.Fprintf(w, "⚠ no se actualizó la constitución de spec-kit: %v\n", err)
 		return
 	}
 	data, err := os.ReadFile(ruta)

@@ -676,13 +676,18 @@ no oculte los demás. Si el global se activa después que el proyecto,
   intervalo corto, y `ReadFile` abre compartiendo también el borrado
   (`FILE_SHARE_DELETE`), sin el cual un lector bloqueaba el reemplazo. En el
   resto de sistemas son `os.Rename` y `os.ReadFile`.
-- **Configuración del proyecto**: `setup.ProjectConfigPath(root, rel...)`
+- **Configuración del proyecto y de los agentes**: `setup.ProjectConfigPath(root, rel...)`
   rechaza un enlace simbólico en cualquier tramo bajo la raíz, antes de
-  `MkdirAll`, `RemoveAll` o la escritura; `setup.WriteConfigFile` escribe con
-  temporal y `rename` conservando el modo existente. En el HOME,
-  `ClaudeSettingsPath`, `ClaudePluginDir` y `GlobalConfigPath` siguen el
-  enlace y escriben en su destino, para no sustituir un enlace de dotfiles por
-  un archivo normal. La regla vive en `adapters/secondary/configpath`
+  `MkdirAll`, `RemoveAll` o la escritura. `setup.AgentConfigPath(root, rel...)`
+  aplica esa regla en un proyecto y, en el HOME, sigue el enlace, para
+  cualquier agente (HCD-093): todas las rutas de configuración de agente de
+  install, update y uninstall (Claude, OpenCode, Cursor, envoltorios, skills y
+  comandos) pasan por ella; `ProjectConfigPath` queda para lo que es del
+  proyecto (`.gitignore`, `.specify`). `setup.WriteConfigFile` rechaza una
+  ruta que ya es un enlace, escribe un temporal con `Sync` y lo publica con
+  `atomicfs.Replace` conservando el modo existente; quien deba seguir un
+  enlace lo resuelve antes con `GlobalConfigPath` o `AgentConfigPath`, para no
+  sustituir un enlace de dotfiles por un archivo normal. La regla vive en `adapters/secondary/configpath`
   (`Project`, `Global`, `ForRoot`), a la que delegan esas funciones de `setup`,
   para que también la use `persistence.ApplyAutoApprove` al reescribir
   `.mcp.json` y `.cursor/mcp.json` (`setup` importa `persistence`, no al revés).

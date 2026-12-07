@@ -796,7 +796,7 @@ func setupOpenCode(root string) bool {
 
 func setupClaude(root string) bool {
 	ref := binRefFor(root)
-	mcpPath, err := setup.ProjectConfigPath(root, ".mcp.json")
+	mcpPath, err := setup.AgentConfigPath(root, ".mcp.json")
 	if err != nil {
 		humanf("  ⚠ claude: %v\n", err)
 		return false
@@ -833,7 +833,7 @@ func setupClaude(root string) bool {
 
 func setupCursor(root string) bool {
 	ref := binRefFor(root)
-	mcpPath, err := setup.ProjectConfigPath(root, ".cursor", "mcp.json")
+	mcpPath, err := setup.AgentConfigPath(root, ".cursor", "mcp.json")
 	if err != nil {
 		humanf("  ⚠ cursor: %v\n", err)
 		return false

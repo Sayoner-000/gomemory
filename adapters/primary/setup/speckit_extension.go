@@ -51,7 +51,7 @@ func InstallSpeckitExtension(root string, templatesFS fs.FS) error {
 		return err
 	}
 
-	claudeSkillsDir, err := ProjectConfigPath(root, ".claude", "skills")
+	claudeSkillsDir, err := AgentConfigPath(root, ".claude", "skills")
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func InstallSpeckitExtension(root string, templatesFS fs.FS) error {
 		return err
 	}
 
-	opencodeCommandsDir, err := ProjectConfigPath(root, ".opencode", "commands")
+	opencodeCommandsDir, err := AgentConfigPath(root, ".opencode", "commands")
 	if err != nil {
 		return err
 	}

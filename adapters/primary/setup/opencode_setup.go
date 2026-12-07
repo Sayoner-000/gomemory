@@ -95,7 +95,7 @@ func OpenCodeGlobalRegistrationExists() bool {
 // nada más allá del $schema, se elimina; si conserva configuración propia de la
 // persona, se reescribe sin nuestras claves.
 func cleanupProjectOpenCodeRegistration(root string) {
-	cfgPath, err := ProjectConfigPath(root, "opencode.json")
+	cfgPath, err := AgentConfigPath(root, "opencode.json")
 	if err != nil {
 		return
 	}
@@ -277,7 +277,7 @@ func installOpenCodePlugin(root string, ref AgentRef) error {
 // que OpenCode ignora por completo (de ahí que las tools nunca aparecieran).
 // Es idempotente y preserva el resto de la config.
 func WriteOpenCodeMCP(root string, ref AgentRef) error {
-	cfgPath, err := ProjectConfigPath(root, "opencode.json")
+	cfgPath, err := AgentConfigPath(root, "opencode.json")
 	if err != nil {
 		return err
 	}
@@ -287,7 +287,7 @@ func WriteOpenCodeMCP(root string, ref AgentRef) error {
 
 	// Limpiar el .opencode.json legado si era nuestro artefacto (tenía la entrada
 	// gomemory en mcpServers), para no dejar config muerta que confunda.
-	if legacy, err := ProjectConfigPath(root, ".opencode.json"); err == nil {
+	if legacy, err := AgentConfigPath(root, ".opencode.json"); err == nil {
 		cleanupLegacyOpenCodeConfig(legacy)
 	}
 	return nil
@@ -368,7 +368,7 @@ func cleanupLegacyOpenCodeConfig(legacyPath string) {
 // Conservadora con lo ajeno: los permisos que la persona haya declarado por su
 // cuenta se conservan, y la clave "permission" solo desaparece si queda vacía.
 func RemoveOpenCodePermissions(root string) (changed bool, err error) {
-	cfgPath, err := ProjectConfigPath(root, "opencode.json")
+	cfgPath, err := AgentConfigPath(root, "opencode.json")
 	if err != nil {
 		return false, err
 	}

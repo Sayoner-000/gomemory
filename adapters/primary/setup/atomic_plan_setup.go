@@ -56,7 +56,7 @@ func InstallAtomicPlanWrappers(root, method string, agents ...string) error {
 		if !wrapperForAgents(w.path, agents) {
 			continue
 		}
-		dest, err := ProjectConfigPath(root, w.path...)
+		dest, err := AgentConfigPath(root, w.path...)
 		if err != nil {
 			return err
 		}

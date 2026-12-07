@@ -7,9 +7,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -465,17 +467,31 @@ func replaceSelf(currentPath, newPath string) error {
 // publica el nuevo y, si eso falla, se restaura. El .old lo retira
 // removeStaleBinary en la siguiente ejecución.
 func publishBinary(tmp, current string) error {
-	err := os.Rename(tmp, current)
-	if err == nil || runtime.GOOS != "windows" {
+	if runtime.GOOS != "windows" {
+		return os.Rename(tmp, current)
+	}
+	return publishBinaryWindows(tmp, current, os.Rename, os.Remove)
+}
+
+// publishBinaryWindows es la publicación de Windows con rename y remove
+// inyectados, para probarla en cualquier sistema (HCD-093).
+func publishBinaryWindows(tmp, current string, rename func(string, string) error, remove func(string) error) error {
+	err := rename(tmp, current)
+	// Solo un destino en uso (acceso denegado) justifica apartarlo: cualquier
+	// otro fallo, como un temporal ausente, se devuelve sin tocar el instalado
+	// (HCD-093, C-003 de acr_11132420).
+	if err == nil || !errors.Is(err, fs.ErrPermission) {
 		return err
 	}
 	old := current + ".old"
-	_ = os.Remove(old)
-	if aerr := os.Rename(current, old); aerr != nil {
+	_ = remove(old)
+	if aerr := rename(current, old); aerr != nil {
 		return err
 	}
-	if perr := os.Rename(tmp, current); perr != nil {
-		_ = os.Rename(old, current)
+	if perr := rename(tmp, current); perr != nil {
+		if rerr := rename(old, current); rerr != nil {
+			return fmt.Errorf("%w; además no se pudo restaurar el binario anterior, que quedó en %s: %v", perr, old, rerr)
+		}
 		return perr
 	}
 	return nil

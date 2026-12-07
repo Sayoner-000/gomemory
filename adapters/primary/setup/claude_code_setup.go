@@ -145,8 +145,9 @@ func InstallClaudeCode(root string, ref AgentRef) error {
 	}
 
 	// Antes de crear o limpiar: con un tramo enlazado, el RemoveAll de los
-	// artefactos legados borraría fuera del repositorio.
-	pluginDir, err := ProjectConfigPath(root, ".claude", "plugins", "gomemory")
+	// artefactos legados borraría fuera del repositorio. En el HOME el enlace
+	// se sigue, igual que en uninstall (HCD-093, C-007 de acr_11132420).
+	pluginDir, err := ClaudePluginDir(root)
 	if err != nil {
 		return err
 	}
@@ -174,7 +175,7 @@ func InstallClaudeCode(root string, ref AgentRef) error {
 		console.Println("  ✓ claude-code: plugin ya instalado")
 	}
 
-	mcpPath, err := ProjectConfigPath(root, ".mcp.json")
+	mcpPath, err := AgentConfigPath(root, ".mcp.json")
 	if err != nil {
 		return err
 	}

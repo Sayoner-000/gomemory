@@ -37,8 +37,12 @@ const traceKeepLines = 10
 var (
 	// failStart abre el bloque de un test fallido; goTestBoundary lo cierra.
 	// Ninguno va anclado: en los logs con prefijo la línea no empieza por él.
-	failStart      = regexp.MustCompile(`--- FAIL`)
-	goTestBoundary = regexp.MustCompile(`--- (PASS|FAIL|SKIP)|=== (RUN|PAUSE|CONT|NAME)|\bFAIL\b|(^|\s)ok\s+\S|(^|\s)PASS\s*$`)
+	failStart = regexp.MustCompile(`--- FAIL`)
+	// Los resúmenes de paquete se reconocen por su forma (`FAIL<tab>pkg`,
+	// `ok  <tab>pkg<tab>0.1s`) y no por la palabra: una aserción en prosa con
+	// «ok» o «FAIL» cerraba el bloque antes de tiempo (HCD-093, C-004 de
+	// acr_11132420).
+	goTestBoundary = regexp.MustCompile(`--- (PASS|FAIL|SKIP)|=== (RUN|PAUSE|CONT|NAME)|(^|\s)FAIL(\t|\s*$)|(^|\s)ok\s+\S+\s+(\(cached\)|[0-9.]+s)|(^|\s)PASS\s*$`)
 )
 
 // failBlockMaxLines acota cuántas líneas del bloque de un test fallido se
