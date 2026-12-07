@@ -828,7 +828,10 @@ La evaluación abre cada base en solo lectura y no cambia `mem.db` ni su WAL.
 Antes de borrar, comprueba que ningún proceso tiene la base abierta: en Linux y
 macOS con el bloqueo que SQLite mantiene en `mem.db-shm`, y en Windows porque no
 se puede renombrar una base abierta. Esos stores se informan como «en uso» y
-se conservan. El store se renombra a `DataHome/retiring/` y se borra desde ahí;
+se conservan. Si lo que falló fue el renombrado, la línea dice
+«en uso o no se pudo renombrar» y añade la causa entre paréntesis, por ejemplo
+`permission denied`: así se distingue una base abierta de un problema de permisos o del
+sistema de archivos. El store se renombra a `DataHome/retiring/` y se borra desde ahí;
 si el borrado queda a medias, la siguiente ejecución termina el trabajo. Las
 copias de `DataHome/backups/` no se tocan. Si no se retira ninguno, la salida lo
 dice y no anuncia éxito.

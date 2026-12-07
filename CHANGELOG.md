@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.66.2] - 2026-12-07
+
+### Fixed
+
+- `mem gc --empty-stores` ya no oculta por qué no pudo renombrar un store. El store sigue contándose como «en uso» y se conserva, porque en Windows ese fallo es la señal de que la base está abierta, pero la línea dice ahora «en uso o no se pudo renombrar» con la causa, por ejemplo `permission denied`. Un store bloqueado por otro proceso sigue saliendo como «en uso: se conserva». Corrige el hallazgo H-02 de la [auditoría del 2026-12-06](docs/audits/2026-12-06-acr-adm-project.md) (HCD-085).
+
 ## [v2.66.1] - 2026-12-07
 
 ### Fixed
