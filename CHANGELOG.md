@@ -7,6 +7,22 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.67.0] - 2026-12-07
+
+### Added
+
+- La ceremonia HCD propone una rama de trabajo y el commit, pero el motor nunca escribe en git ([manual](docs/MANUAL.md#rama-de-trabajo-commit-y-push-hcd-089-v2670), HCD-089).
+  - Con una unidad activa en una rama protegida, `mem hcd start` y `mem hcd show` incluyen en `warnings` el comando `git switch -c '<prefijo>/HCD-NNN-<slug>'`. El prefijo sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. Si hay cambios sin guardar fuera de `hcd/`, el aviso recuerda apartarlos con `git stash` si no son de la unidad.
+  - Las ramas protegidas se configuran por proyecto con `mem settings --protected-branches=a,b` (`protected_branches` en `settings.json`). Por defecto son `main`, `master` y `develop`; un valor vacío vuelve al defecto.
+  - En un proyecto sin git, el aviso propone `git init` con un commit inicial antes de tocar código.
+  - El hook pre-edición avisa una vez por sesión, sin bloquear, si se edita código con la unidad activa en una rama protegida. Lee `.git/HEAD` sin lanzar git.
+  - Al cerrar, `mem hcd close` sugiere el commit Conventional del código y de `hcd/`, el `git push -u origin '<rama>'` y el PR con la skill `gitlab-release`.
+  - Las skills `hcd`, `hcd-implement` y `hcd-close` piden proponer estos comandos a la persona y ejecutarlos solo con su confirmación.
+- Los comandos git sugeridos son seguros al ejecutarlos tal cual (HCD-090, cierra la auditoría ACR + ADM de HCD-089).
+  - El título y las ramas van entre comillas simples sin barras invertidas dentro, así que ni sh, bash, zsh ni fish interpretan su contenido.
+  - Un slug con caracteres fuera de `a-z`, `0-9` y `-` (nombre de archivo cambiado a mano) se descarta y la rama sugerida queda en `<prefijo>/HCD-NNN`.
+  - Si al cerrar estás en una rama protegida, sin rama o en una con caracteres fuera de `A-Za-z0-9._/-`, con `..` o que empieza por `-`, el consejo propone `git switch -c '<rama de la unidad>' && git add -A && git commit …` y el push de esa rama. Los avisos no nombran ramas protegidas con esos caracteres ni con datos que la redacción censura.
+
 ## [v2.66.6] - 2026-12-07
 
 ### Fixed

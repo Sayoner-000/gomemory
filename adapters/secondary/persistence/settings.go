@@ -175,6 +175,9 @@ type Settings struct {
 	CompressionOriginalsTTLDays     int `json:"compression_originals_ttl_days,omitempty"`
 	CompressionOriginalsMaxMB       int `json:"compression_originals_max_mb,omitempty"`
 	CompressionAdaptiveThresholdPct int `json:"compression_adaptive_threshold_pct,omitempty"`
+	// ProtectedBranches son las ramas en las que la ceremonia HCD sugiere no
+	// trabajar una unidad (HCD-089). Ausente/vacía = domain.DefaultProtectedBranches.
+	ProtectedBranches []string `json:"protected_branches,omitempty"`
 }
 
 // Defaults de la huella de contexto (feature 008). En CARACTERES emitidos salvo

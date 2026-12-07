@@ -27,6 +27,7 @@ TUI; `mem settings --show` prints the live values for the current project.
 | `context_compression_level` | `structural` | `none`, `structural` or `max`. `mem install` writes `max` only in projects without prior settings. The legacy `context_compression_disabled: true` means `none` when the level is unset |
 | `tool_output_compression` | `false` | Opt-in hook that compresses the agent's tool outputs (run `mem install` after changing it) |
 | `concise_output_directive` | `false` | Add a concise-answers directive to the volatile part of the context |
+| `protected_branches` | `main`, `master`, `develop` | Branches where HCD suggests creating a work branch for the active unit. Set with `mem settings --protected-branches=a,b`; an empty value restores the defaults |
 | `compression_min_tokens` · `compression_originals_ttl_days` · `compression_originals_max_mb` · `compression_adaptive_threshold_pct` | `64` · `7` · `256` · `20` | Compression engine limits (`0` = factory value; the originals store never goes below 8 MB) |
 | `usage_window_tokens` | *(unset)* | Reference window for the estimated percentage in `mem usage`; you provide it, it is never inferred |
 | `review_fix_authorized` | `true` | Whether new reviews may record corrections at all; frozen into each review when it starts |

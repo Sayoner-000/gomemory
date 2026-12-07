@@ -256,6 +256,7 @@ func (r *SettingsRepository) Read(root string) ports.SettingsData {
 		UpdateCheckDisabled:             s.UpdateCheckDisabled,
 		Agents:                          s.Agents,
 		AgentScope:                      s.AgentScope,
+		ProtectedBranches:               s.ProtectedBranches,
 	}
 }
 
@@ -309,6 +310,7 @@ func (r *SettingsRepository) Write(root string, s ports.SettingsData) error {
 		UpdateCheckDisabled:             s.UpdateCheckDisabled,
 		Agents:                          s.Agents,
 		AgentScope:                      s.AgentScope,
+		ProtectedBranches:               s.ProtectedBranches,
 	})
 }
 

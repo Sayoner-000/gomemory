@@ -50,6 +50,9 @@ type HCDWorkspace interface {
 	// PathExists informa si la ruta relativa existe dentro de la raíz del
 	// proyecto; una ruta absoluta o que sale de la raíz no existe (HCD-034).
 	PathExists(rel string) bool
+	// GitState lee, sin escribir, la rama actual y si hay cambios sin guardar
+	// fuera de hcd/ (HCD-089). Fuera de git devuelve Repo=false sin error.
+	GitState(ctx context.Context) (domain.GitState, error)
 }
 
 // HCDContextRepository alimenta la sección «HCD activo» del contexto.

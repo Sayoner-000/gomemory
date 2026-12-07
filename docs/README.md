@@ -1,6 +1,6 @@
 # Documentación de gomemory
 
-En v2.66.6, `mem doctor --strict` sale con código `1` si no puede comprobar el índice de búsqueda. `mem doctor --fix` informa del fallo y deja el índice intacto. Consulta el [manual de `mem doctor`](MANUAL.md#mem-doctor--reporte-de-cobertura) para ver el contrato de salida y el [changelog](../CHANGELOG.md) para los cambios de versiones anteriores.
+En v2.67.0, HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (`main`, `master` y `develop` por defecto, configurables con `mem settings --protected-branches`). Sin git propone `git init`, y al cerrar sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git ([manual](MANUAL.md#rama-de-trabajo-commit-y-push-hcd-089-v2670)). En v2.66.6, `mem doctor --strict` sale con código `1` si no puede comprobar el índice de búsqueda y `mem doctor --fix` deja el índice intacto ([manual de `mem doctor`](MANUAL.md#mem-doctor--reporte-de-cobertura)). El [changelog](../CHANGELOG.md) recoge los cambios de versiones anteriores.
 
 Consulta [Rendimiento](PERFORMANCE.md) para los cambios en duplicados y contexto, sus mediciones y sus límites.
 

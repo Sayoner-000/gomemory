@@ -156,6 +156,9 @@ type SettingsData struct {
 	CompressionOriginalsTTLDays     int `json:"compression_originals_ttl_days,omitempty"`
 	CompressionOriginalsMaxMB       int `json:"compression_originals_max_mb,omitempty"`
 	CompressionAdaptiveThresholdPct int `json:"compression_adaptive_threshold_pct,omitempty"`
+	// ProtectedBranches: ramas protegidas de la ceremonia HCD (HCD-089).
+	// Vacía = domain.DefaultProtectedBranches.
+	ProtectedBranches []string `json:"protected_branches,omitempty"`
 }
 
 type SettingsRepository interface {
