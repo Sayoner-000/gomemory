@@ -7,6 +7,23 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.70.0] - 2026-12-08
+
+### Added
+
+- `get_symbol` y `search_code` consultan codegraph cuando está disponible: devuelven llamadores y llamados de métodos, incluidos los que llegan por interfaz (un salto, marcados «vía interfaz», hasta 20 líneas), y buscan en todos los lenguajes que indexa codegraph. Cada llamada a la CLI tiene un plazo de 3 s y solo usa `status`, `sync`, `query`, `callers`, `callees` y `node` (HCD-096).
+- `get_symbol` acepta `include_body` (por defecto `false`) para devolver el cuerpo numerado del símbolo sin compresión (HCD-096).
+
+### Changed
+
+- Sin codegraph, o si falla o no está inicializado, `get_symbol` y `search_code` responden desde el índice propio y lo indican. Con codegraph instalado y sin `.codegraph/`, la inicialización en segundo plano solo se dispara desde estas tools en la raíz de un repositorio Git que no sea la raíz del sistema, el HOME ni un temporal (HCD-096).
+- `get_symbol` pasa su parte estructural por la compresión del nivel `max` sin omitir nunca las líneas de relación. La política de recuperación lo refleja y el contrato de la feature 038 se actualizó (HCD-096).
+- En Codex 0.167.0, responder «¿quién llama a…?» con `get_symbol` redujo los `input_tokens` un 40,0 % en el pico y un 60,7 % en el total frente a `codegraph_explore` (3 corridas por variante; [evidencia](docs/evidence/hcd096/resultados.md)).
+
+### Fixed
+
+- `get_symbol` y `list_dependencies` ya no muestran cero llamadores en silencio para un método cuando responden desde el índice propio, que no resuelve llamadas a métodos: avisan de que esas relaciones no están resueltas (HCD-096).
+
 ## [v2.69.0] - 2026-12-08
 
 ### Added

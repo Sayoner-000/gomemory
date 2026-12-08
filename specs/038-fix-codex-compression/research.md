@@ -1,5 +1,7 @@
 # Investigación — 038
 
+> **Superado por HCD-096 (2026-12-08):** ver `hcd/HCD-096-recuperacion-de-codigo-acotada-en-origen.md` y `domain/code_retrieval_policy.go` para la superficie vigente de `search_code` y `get_symbol`.
+
 Fecha: 2026-10-12. Investigación de diseño, no implementación ni nueva reproducción del fallo upstream.
 
 ## 1. Prioridad condicionada por capacidad y suficiencia

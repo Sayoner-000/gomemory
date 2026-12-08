@@ -60,6 +60,10 @@ type Deps struct {
 	// hooks los usan para refrescar el snapshot por turno sin bloquear
 	// (MaybeRefresh es fire-and-forget). Vacío si están deshabilitados.
 	CodeProviders []ports.CodeGraphProvider
+	// CodeRelations es el puerto síncrono y acotado de consulta de símbolos y
+	// relaciones sobre el grafo externo (HCD-096, S4). Solo lo usan search_code
+	// y get_symbol; puede ser nil si el grafo externo está desactivado.
+	CodeRelations ports.CodeRelations
 	// TUIProvider es el proveedor de grafo externo para la TUI. Se construye
 	// SIEMPRE (independiente del toggle) para poder mostrar el estado del grafo
 	// aunque esté desactivado; Snapshot() solo lee el cache y nunca bloquea.

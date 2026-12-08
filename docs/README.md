@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+Desde v2.70.0, `get_symbol` y `search_code` consultan codegraph: dan llamadores de métodos e interfaces, buscan en todos sus lenguajes y aceptan `include_body`. Sin codegraph responden desde el índice propio y lo indican ([changelog](../CHANGELOG.md), [evidencia en Codex](evidence/hcd096/resultados.md)).
+
 Desde v2.69.0, `mem skill gitlab-release` imprime la guía embebida sin abrir un almacén. La guía prepara la versión y actualiza la documentación vigente en el mismo PR o MR que el cambio.
 
 Desde v2.68.0, gomemory instala [`gitlab-release`](../skills/gitlab-release/SKILL.md) en la configuración global de los agentes soportados. La skill guía la integración por PR o MR y la publicación en GitHub y GitLab. Consulta el [procedimiento de gomemory](release_gomemory_notes.md) para identificar el CI y verificar los binarios.

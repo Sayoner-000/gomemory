@@ -78,6 +78,7 @@ type Container struct {
 	Conversation  ports.ConversationResolver
 	HostBinding   ports.HostBinding
 	CodeProviders []ports.CodeGraphProvider
+	CodeRelations ports.CodeRelations
 	Compressor    ports.Compressor
 	TokenCounter  ports.TokenCounter
 	// CompressionLevel: nivel efectivo de compresión (feature 033).
@@ -317,6 +318,7 @@ func NewContainer(root, channel string) (*Container, error) {
 		RevisionDiff:                 gitdiff.New(root),
 		RevisionFiles:                gitdiff.New(root),
 		CodeProviders:                codeProviders,
+		CodeRelations:                firstCodeRelations(codeProviders),
 		Compressor:                   engine,
 		OriginalStore:                originalStore,
 		AutomaticOriginalGrants:      persistence.NewAutomaticOriginalGrantsRepository(db),
@@ -505,6 +507,7 @@ func (c *Container) ToDeps() *cli.Deps {
 		Conversation:                 c.Conversation,
 		HostBinding:                  c.HostBinding,
 		CodeProviders:                c.CodeProviders,
+		CodeRelations:                c.CodeRelations,
 		TUIProvider:                  c.tuiProvider(),
 		TUIProviders:                 c.tuiProviders(),
 		Compressor:                   c.Compressor,
@@ -563,6 +566,15 @@ func (c *Container) tuiProviders() []ports.CodeGraphProvider {
 // que incluye el legado CodeGraphCommand cuando la lista viene vacía). Sin
 // ningún candidato configurado, arma el único proveedor por defecto
 // (autodetección en PATH) — mismo comportamiento que antes de Historia 3.
+func firstCodeRelations(providers []ports.CodeGraphProvider) ports.CodeRelations {
+	for _, p := range providers {
+		if r, ok := p.(ports.CodeRelations); ok {
+			return r
+		}
+	}
+	return nil
+}
+
 func buildCodeProviders(root string, settings persistence.Settings) []ports.CodeGraphProvider {
 	memDir := filepath.Join(root, persistence.MemDir)
 	return codegraph.NewProviders(root, memDir, settings.CodeGraphProviders)
