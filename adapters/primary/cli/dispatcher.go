@@ -18,7 +18,7 @@ import (
 func IsCommand(name string) bool { return knownCommands[name] }
 
 var knownCommands = map[string]bool{
-	"version": true, "--version": true, "-v": true, "update": true, "update-check": true,
+	"version": true, "--version": true, "-v": true, "update": true, "update-check": true, "skill": true,
 	"index": true, "init": true, "migrate": true, "save": true, "capture": true,
 	"compare": true, "judge": true, "review": true, "forget": true, "project": true,
 	"context": true, "plan-context": true, "search": true, "session": true, "pack": true,
@@ -60,6 +60,10 @@ func Run(cmd string, args []string, deps *Deps) {
 	switch cmd {
 	case "version", "--version", "-v":
 		fmt.Println("gomemory " + version.Version)
+	case "skill":
+		if err := writeBundledSkill(args, os.Stdout); err != nil {
+			fail("%v", err)
+		}
 	case "update":
 		CmdUpdate(deps, args)
 	case "update-check":

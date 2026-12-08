@@ -88,6 +88,7 @@ var rootIndependentCommands = map[string]bool{
 	// migrate --force descarta el store global previo: si el proceso lo
 	// tuviera abierto, Windows no podría borrarlo.
 	"migrate":   true,
+	"skill":     true,
 	"version":   true,
 	"--version": true,
 	"-v":        true,

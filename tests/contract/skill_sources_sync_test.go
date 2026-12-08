@@ -108,5 +108,58 @@ func TestGitlabReleaseRunbook(t *testing.T) {
 	}
 }
 
+func TestGitlabReleaseSkillDesdeBinario(t *testing.T) {
+	s := newLifecycleSandbox(t)
+	root := s.Project("skill-sin-memoria")
+	want := readAll(t, "../../infrastructure/templates/gitlab-release/SKILL.md")
+	r := s.Run("", root, "skill", "gitlab-release")
+	if r.ExitCode != 0 || r.Stdout != want {
+		t.Fatalf("mem skill gitlab-release: código %d; stderr: %s", r.ExitCode, r.Stderr)
+	}
+	r = s.Run("", root, "skill", "desconocida")
+	if r.ExitCode == 0 || r.Stdout != "" {
+		t.Fatal("se aceptó un nombre no publicado o se escribió en stdout")
+	}
+	if dirs := s.storeDirs(); len(dirs) != 0 {
+		t.Fatalf("la consulta no debe abrir un almacén: %v", dirs)
+	}
+}
+
+func TestGitlabReleaseUnSoloPR(t *testing.T) {
+	for _, tc := range []struct {
+		path    string
+		ordered []string
+	}{
+		{"../../skills/gitlab-release/SKILL.md", []string{
+			"## 2. Prepara la versión en el mismo PR o MR", "`CHANGELOG`", "guías HTML y MD versionadas", "no renombres ni borres los históricos",
+			"## 3. Envía el cambio por su rama", "## 4. Espera el CI del PR/MR y el del push",
+			"## 5. Fusiona y espera el CI de integración", "## 6. Etiqueta y verifica el artefacto publicado",
+		}},
+		{"../../docs/release_gomemory_notes.md", []string{
+			"## 1. Prepara la versión en el mismo PR", "`version/version.go`", "`CHANGELOG.md`",
+			"## 2. Verifica e integra el PR", "CI del PR y del push", "CI del push a `main`",
+			"## 3. Crear y enviar el tag",
+		}},
+	} {
+		t.Run(filepath.Base(tc.path), func(t *testing.T) {
+			data, err := os.ReadFile(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := string(data)
+			if strings.Contains(body, "chore/release-vX.Y.Z") {
+				t.Error("la guía todavía prescribe una rama separada de preparación")
+			}
+			for _, marker := range tc.ordered {
+				_, rest, ok := strings.Cut(body, marker)
+				if !ok {
+					t.Fatalf("falta este paso en el orden de publicación: %q", marker)
+				}
+				body = rest
+			}
+		})
+	}
+}
+
 // expandSkillNames son las flow-skills de expand (contracts/skills.md).
 var expandSkillNames = []string{"verify-loop", "search-first", "iterative-retrieval", "strategic-compact", "instincts"}
