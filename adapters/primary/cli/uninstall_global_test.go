@@ -30,6 +30,40 @@ func readFile(t *testing.T, path string) string {
 }
 
 // FR-012: en ~/.claude.json solo se retira la entrada de gomemory.
+func TestUninstallGitlabReleaseRevalidaProcedencia(t *testing.T) {
+	const valid = `{"schema":1,"skill":"gitlab-release","mem_version":"1.0.0","sha256":"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"}`
+	for _, change := range []string{"SKILL.md", ".gomemory-skill.json"} {
+		t.Run(change, func(t *testing.T) {
+			home := t.TempDir()
+			dir := filepath.Join(home, ".claude", "skills", "gitlab-release")
+			bodyPath, markPath := filepath.Join(dir, "SKILL.md"), filepath.Join(dir, ".gomemory-skill.json")
+			writeFile(t, bodyPath, "hello")
+			writeFile(t, markPath, valid)
+			pl := uninstallPlanner{home: home}
+			pl.planGlobalAgentConfig()
+			for _, step := range pl.steps {
+				if step.item.Path != dir {
+					continue
+				}
+				writeFile(t, filepath.Join(dir, change), "editado tras el inventario")
+				if err := step.apply(); err == nil {
+					t.Error("el plan no informó que cambió la procedencia")
+				}
+				for path, original := range map[string]string{bodyPath: "hello", markPath: valid} {
+					if filepath.Base(path) == change {
+						original = "editado tras el inventario"
+					}
+					if got := readFile(t, path); got != original {
+						t.Errorf("cambió %s", path)
+					}
+				}
+				return
+			}
+			t.Fatal("el plan no inventarió la skill con procedencia válida")
+		})
+	}
+}
+
 func TestRemoveJSONServerEntry_ConservaLasAjenas(t *testing.T) {
 	p := filepath.Join(t.TempDir(), ".claude.json")
 	writeFile(t, p, `{"mcpServers":{"otro":{"command":"otro"},"gomemory":{"command":"mem","args":["mcp"]}},"theme":"dark"}`)
