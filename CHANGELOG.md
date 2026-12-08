@@ -15,7 +15,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `gitlab-release` prepara la versión en el mismo PR o MR del cambio y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos. Si hay guías HTML y Markdown versionadas, actualiza la edición vigente y sus enlaces sin retirar históricos por defecto.
+- `gitlab-release` prepara la versión en el mismo PR o MR del cambio, optimiza el uso de CI por hitos completos y conserva las comprobaciones, la autorización del tag y la verificación de los artefactos. Además es agnóstica de lenguaje y soporta tanto flujo directo (`main`) como separación entre rama de integración y publicación (`develop` → `main` con back-merge), contemplando pipelines sin duplicados (`workflow:rules`) y métodos de merge definidos por cada repositorio. Si hay guías HTML y Markdown versionadas, actualiza la edición vigente y sus enlaces sin retirar históricos por defecto.
 
 ## [v2.68.0] - 2026-12-07
 
