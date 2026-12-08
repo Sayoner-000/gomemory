@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+Desde v2.69.0, `mem skill gitlab-release` imprime la guía embebida sin abrir un almacén. La guía prepara la versión y actualiza la documentación vigente en el mismo PR o MR que el cambio.
+
 Desde v2.68.0, gomemory instala [`gitlab-release`](../skills/gitlab-release/SKILL.md) en la configuración global de los agentes soportados. La skill guía la integración por PR o MR y la publicación en GitHub y GitLab. Consulta el [procedimiento de gomemory](release_gomemory_notes.md) para identificar el CI y verificar los binarios.
 
 En v2.67.2, install, update y uninstall siguen en el HOME la configuración enlazada desde dotfiles de cualquier agente y nunca sustituyen un enlace por un archivo normal ([changelog](../CHANGELOG.md)). En v2.67.1, el aviso de rama protegida del hook sale una vez por rama y sesión, renombrar documentos dentro de `hcd/` ya no se cuenta como cambio pendiente, y el estado de una revisión ACR lee sus re-juicios en una sola consulta ([changelog](../CHANGELOG.md)). En v2.67.0, HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (`main`, `master` y `develop` por defecto, configurables con `mem settings --protected-branches`). Sin git propone `git init`, y al cerrar sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git ([manual](MANUAL.md#rama-de-trabajo-commit-y-push-hcd-089-v2670)). En v2.66.6, `mem doctor --strict` sale con código `1` si no puede comprobar el índice de búsqueda y `mem doctor --fix` deja el índice intacto ([manual de `mem doctor`](MANUAL.md#mem-doctor--reporte-de-cobertura)). El [changelog](../CHANGELOG.md) recoge los cambios de versiones anteriores.
@@ -34,8 +36,8 @@ gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, O
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
 - [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.56.html)](Guia-Rapida-HCD_GOMEMORY-v2.56.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
-- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.68.html)](Guia-SDD_HCD_GOMEMORY-v2.68.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.68.html)](Guia-Tecnica_GOMEMORY-v2.68.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
+- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.69.html)](Guia-SDD_HCD_GOMEMORY-v2.69.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.69.html)](Guia-Tecnica_GOMEMORY-v2.69.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
 - [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): guía visual e introductoria para equipos de ingeniería sobre el funcionamiento, arquitectura y adopción de gomemory.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 

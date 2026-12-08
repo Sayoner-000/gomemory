@@ -7,10 +7,15 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.69.0] - 2026-12-08
+
+### Added
+
+- `mem skill gitlab-release` imprime la guía embebida sin abrir un almacén. Pi puede sincronizarla desde el binario sin mantener su propia copia.
+
 ### Changed
 
-- `gitlab-release` prepara la versión en el mismo PR o MR del cambio. Ya no exige un PR separado y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos. Las guías HTML y MD versionadas se actualizan junto con sus enlaces, sin retirar históricos por defecto.
-- `mem skill gitlab-release` entrega la guía embebida sin abrir la memoria del proyecto. Pi puede sincronizarla desde el binario sin mantener otra fuente.
+- `gitlab-release` prepara la versión en el mismo PR o MR del cambio y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos. Si hay guías HTML y Markdown versionadas, actualiza la edición vigente y sus enlaces sin retirar históricos por defecto.
 
 ## [v2.68.0] - 2026-12-07
 
