@@ -333,6 +333,13 @@ func runGlobalScopeSetup(agentList []string) map[string]bool {
 	skillsWritten = skillSummary("diseño de sistemas de datos", datos) || skillsWritten
 	written = append(written, datos...)
 
+	release, err := setup.InstallGitlabReleaseSkill(embeddedTemplate("gitlab-release/SKILL.md"))
+	if err != nil {
+		humanf("  ⚠ gitlab-release (scope global): %v\n", err)
+	}
+	skillsWritten = skillSummary("gitlab-release", release) || skillsWritten
+	written = append(written, release...)
+
 	// Socratica: habilidad más envoltorios finos de /socratica, /socratic-q y /socratica-hu,
 	// por el mismo canal y con el mismo criterio de ámbito.
 	socratica, err := setup.InstallSocraticaSkill(embeddedTemplate("socratica/SKILL.md"), map[string]string{

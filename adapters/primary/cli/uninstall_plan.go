@@ -331,6 +331,11 @@ func (pl *uninstallPlanner) planGlobalAgentConfig() {
 			return errors.Join(errs...)
 		})
 	}
+	for _, artifact := range setup.GitlabReleaseSkillRemovals(pl.home) {
+		it := domain.NewUninstallItem(domain.CategoryAgentConfig, artifact.Path, domain.KindDir)
+		it.Label = "Habilidad gitlab-release gestionada por gomemory"
+		pl.add(it, artifact.Remove)
+	}
 }
 
 func (pl *uninstallPlanner) planStore() {

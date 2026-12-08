@@ -9,21 +9,13 @@ necesario compilar, comprimir ni subir archivos a GitHub de forma manual.
 - Go 1.27 o posterior para validar el código localmente.
 - Permiso para enviar commits y tags al repositorio.
 - Una rama `main` limpia y actualizada.
-- `gh` es opcional para consultar el workflow y el release desde la terminal.
+- `gh` autenticado en el repositorio para abrir el PR y verificar los runs.
 
-## 1. Preparar el cambio
+## 1. Integrar el cambio y preparar la versión
 
-Actualiza `CHANGELOG.md`, confirma la versión que se publicará y ejecuta las
-validaciones del repositorio:
+Sigue la [skill `gitlab-release`](../skills/gitlab-release/SKILL.md). Si hay una unidad HCD activa, ciérrala con autorización antes del primer commit. Envía cada cambio por su rama y abre un PR a `main`. Identifica el CI de `test.yml` del PR y del push de rama para la revisión vigente y espera ambos con `gh run watch <id> --exit-status`, sin tubería. Los jobs exigidos son núcleo de Go en Linux, Windows y plugin/instalador. Fusiona con merge commit, condicionado a la revisión comprobada, y vuelve a esperar `test.yml` para el SHA del push a `main`.
 
-```bash
-git status --short
-go test ./...
-go vet ./...
-git diff --check
-```
-
-El release debe apuntar a un commit ya integrado en `main`.
+Desde `main` sincronizada, prepara `chore/release-vX.Y.Z`: actualiza `version/version.go`, `CHANGELOG.md`, README, docs y las referencias de versión afectadas. Conserva los badges dinámicos que ya apuntan a Latest. Integra la preparación con el mismo ciclo de PR, CI del PR y del push, merge commit y CI del push a `main`. En gomemory el CI está configurado: un run ausente, fallido o no verificable bloquea la publicación.
 
 ### Mantener las guías HTML vigentes
 
@@ -35,17 +27,18 @@ cambio, y elimina las guías de versión anterior. Actualiza sus enlaces en
 
 ## 2. Crear y enviar el tag
 
-Usa una versión semántica con prefijo `v`:
+Comprueba que `release.yml` está activo y acepta el tag. Verifica que el merge de preparación en `origin/main` tiene CI verde y que `version/version.go` contiene la versión del tag. La publicación debe ser la siguiente estable Latest. Coordina que no haya otra publicación ni otro cambio de versión hasta que termine `sync-version`: ese job compara `main` con Latest, no con el tag que lo disparó. Si no puedes sostener estas condiciones, detente antes de etiquetar.
+
+Comprueba que el tag no exista en local ni en remoto. Pide autorización explícita para ese tag y ese SHA. Con la autorización, ejecuta:
 
 ```bash
 version=vX.Y.Z
-git tag -a "$version" -m "Release $version"
-git push origin main
-git push origin "$version"
+sha=SHA_COMPLETO_DEL_MERGE_VERIFICADO
+git tag -a "$version" "$sha" -m "Release $version"
+git push origin "refs/tags/$version"
 ```
 
-El tag activa el workflow de release. GoReleaser toma la versión del propio tag
-y la inyecta en el binario mediante `-ldflags`.
+El tag activa el workflow de release. GoReleaser toma la versión del tag y la inyecta en el binario mediante `-ldflags`.
 
 ## 3. Artefactos publicados
 
@@ -62,34 +55,14 @@ El release también publica `checksums.txt` con las sumas SHA-256.
 
 ## 4. Verificar el release
 
-Comprueba que el workflow terminó correctamente y que GitHub muestra los cinco
-paquetes y el archivo de checksums:
+Identifica el run de `release.yml` del repositorio por el evento de push, el tag (`headBranch`) y el SHA (`headSha`). Espera ese ID antes de descargar:
 
 ```bash
-gh run list --workflow release.yml --limit 1
+gh run list --workflow release.yml --event push --branch "$version" --json databaseId,headBranch,headSha,status,conclusion
+gh run watch "$run_id" --exit-status
 gh release view "$version"
 ```
 
-Después valida el instalador fijando la versión recién publicada:
+Descarga en un directorio vacío los cinco paquetes y `checksums.txt`. Comprueba los SHA-256 de los archivos descargados (`shasum -a 256 -c checksums.txt` en macOS, `sha256sum -c checksums.txt` en Linux o `Get-FileHash -Algorithm SHA256` en Windows). Extrae el paquete de tu plataforma, ejecuta `mem version` con ese binario y prueba el cambio real de la release. Si el cambio distribuye una skill, ejecuta la instalación con un HOME aislado y verifica el `SKILL.md` y su marca de procedencia.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | \
-  GOMEMORY_VERSION="$version" bash
-mem --version
-```
-
-En PowerShell:
-
-```powershell
-$base = "https://github.com/Sayoner-000/gomemory/releases/download/vX.Y.Z"
-Invoke-WebRequest "$base/mem_windows_amd64.zip" -OutFile "$env:TEMP\mem.zip"
-Expand-Archive "$env:TEMP\mem.zip" -DestinationPath "$env:TEMP\mem-vX.Y.Z" -Force
-& "$env:TEMP\mem-vX.Y.Z\mem.exe" --version
-```
-
-El job de Windows de `test.yml` ejecuta esta misma descarga contra el último
-release y comprueba además el SHA-256.
-
-Si el workflow falla, corrige la causa y publica un tag nuevo. No reemplaces un
-tag ya distribuido ni subas artefactos construidos con pasos distintos a los de
-`.goreleaser.yml`.
+Si falla el workflow o la comprobación del artefacto, detente. No muevas el tag ni improvises una subida. Si hace falta otro tag, repite las puertas aplicables sobre su SHA y pide una nueva autorización. Tras verificar la publicación, elimina las ramas fusionadas que aún existan y sincroniza `main` con el remoto.
