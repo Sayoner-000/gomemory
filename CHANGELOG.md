@@ -7,6 +7,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.68.0] - 2026-12-07
+
+### Added
+
+- `mem install` con alcance global y `mem setup-mcp --scope global` distribuyen [`gitlab-release`](skills/gitlab-release/SKILL.md). La skill explica cómo integrar cambios por PR o MR, verificar el CI del commit que se va a etiquetar y comprobar el artefacto publicado. Incluye GitHub y GitLab autohospedados y un procedimiento para repositorios sin CI que requiere autorización por publicación.
+- Si ya hay una copia sin marca válida, el instalador la conserva, incluso si el contenido coincide. La desinstalación de sistema comprueba la procedencia antes de retirar la skill y deja intactos los archivos auxiliares. La copia externa de `pi-gomemory` no se modifica (HCD-095).
+
 ## [v2.67.2] - 2026-12-07
 
 ### Fixed
