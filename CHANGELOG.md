@@ -9,7 +9,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- `gitlab-release` prepara la versión en el mismo PR o MR del cambio. Ya no exige un PR separado y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos.
+- `gitlab-release` prepara la versión en el mismo PR o MR del cambio. Ya no exige un PR separado y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos. Las guías HTML y MD versionadas se actualizan junto con sus enlaces, sin retirar históricos por defecto.
+- `mem skill gitlab-release` entrega la guía embebida sin abrir la memoria del proyecto. Pi puede sincronizarla desde el binario sin mantener otra fuente.
 
 ## [v2.68.0] - 2026-12-07
 

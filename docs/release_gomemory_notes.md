@@ -19,11 +19,7 @@ Si el PR está abierto, añade la preparación a su rama y verifica el nuevo SHA
 
 ### Mantener las guías HTML vigentes
 
-El repositorio publica una sola edición de cada guía: `Guia-SDD_HCD_GOMEMORY-vX.Y.html`
-y `Guia-Tecnica_GOMEMORY-vX.Y.html` en `docs/`. Para cada release, actualiza ambas
-guías desde la edición vigente, revisa los capítulos y recuentos afectados por el
-cambio, y elimina las guías de versión anterior. Actualiza sus enlaces en
-`README.md` y `docs/ARQUITECTURA.md`. No mantengas un archivo histórico de ediciones.
+Actualiza en el mismo PR las guías HTML o MD de `docs/` que describen el cambio. Para las guías vigentes `Guia-SDD_HCD_GOMEMORY-vX.Y.html` y `Guia-Tecnica_GOMEMORY-vX.Y.html`, comprueba la versión de la portada y sus enlaces en `README.md`, `docs/README.md`, `docs/MANUAL.md` y `docs/ARQUITECTURA.md`. Si cambia el nombre de la edición vigente, actualiza las referencias a esa edición. Deja intactos los documentos históricos que no forman parte de la publicación.
 
 ## 2. Verifica e integra el PR
 

@@ -17,6 +17,8 @@ Si el cambio se va a publicar, decide la versión antes de fusionar. Revisa los 
 
 En la rama de trabajo, incluye la versión, la entrada de `CHANGELOG` según Keep a Changelog con fecha `YYYY-MM-DD`, y las referencias de README y docs afectadas. Actualiza los badges fijos si cambió su valor; conserva los dinámicos que apuntan a la release o al workflow correctos. Usa `/humanizer` solo en la prosa nueva si está disponible; si no, revísala manualmente. Código y preparación se revisan en el mismo PR o MR; no abras otro solo para preparar la versión.
 
+Si el repositorio mantiene guías HTML y MD versionadas en `docs/`, actualiza la edición vigente y sus enlaces en el mismo PR o MR. Revisa el nombre, la versión que muestra la guía y las referencias desde el índice, README y otros documentos afectados. Respeta la convención del repositorio: no renombres ni borres los históricos por defecto.
+
 Si el PR o MR ya está abierto, añade la preparación en esa misma rama antes de fusionarlo. El nuevo SHA necesita pasar los controles. Si el cambio ya se fusionó sin preparar la versión, intégrala en el próximo PR o MR con cambios que se vayan a publicar; no etiquetes un commit con la versión desfasada. Un cambio que no se va a publicar no necesita subir la versión.
 
 ## 3. Envía el cambio por su rama
