@@ -56,13 +56,13 @@ func TestIntegrationBlock_PrioridadCondicionalPorCapacidad(t *testing.T) {
 	prohibido := map[string]marca{
 		"proveedor externo incondicional":   {vetada: "úsalo SIEMPRE para exploración de código en vez de leer archivos a mano"},
 		"ahorro por nombre de herramienta":  {salvaguarda: "No infieras ahorro de una herramienta por su nombre"},
-		"cuerpos entregados por get_symbol": {salvaguarda: "sin asumir que entrega cuerpos"},
-		"cuerpo literal":                    {salvaguarda: "sin asumir que entrega cuerpos"},
-		"compresion de get_symbol":          {salvaguarda: "sin asumir que entrega cuerpos o compresión"},
+		"cuerpos entregados por get_symbol": {salvaguarda: "get_symbol entrega firma, ubicación y relaciones; el cuerpo solo con include_body"},
+		"cuerpo literal":                    {salvaguarda: "get_symbol entrega firma, ubicación y relaciones; el cuerpo solo con include_body"},
+		"compresion de get_symbol":          {salvaguarda: "la compresión de search_code y get_symbol solo actúa en el nivel max"},
 		"origen como equivalente":           {salvaguarda: "Si la cobertura o la evidencia no basta, usa un proveedor externo"},
 		"ahorro atribuido":                  {salvaguarda: "No infieras ahorro de una herramienta por su nombre"},
 		"ahorro-atribuido":                  {salvaguarda: "No infieras ahorro de una herramienta por su nombre"},
-		"grafo propio como cobertura":       {salvaguarda: "usa search_code para búsquedas Go cubiertas"},
+		"grafo propio como cobertura":       {salvaguarda: "sin codegraph, search_code y get_symbol solo cubren Go y no resuelven llamadas a métodos"},
 		"indice propio como disponible":     {salvaguarda: "cuando cubran el proyecto y la consulta"},
 		"excepcion-codex-impuesta":          {salvaguarda: "En agentes con compresión externa compatible conserva su ruta compatible"},
 		"lecturas-exactas-como-comprimidas": {salvaguarda: "sin asumir que todas las herramientas o lecturas exactas se comprimen"},
@@ -71,7 +71,7 @@ func TestIntegrationBlock_PrioridadCondicionalPorCapacidad(t *testing.T) {
 	}
 	exigidoPorCaso := map[string][]string{
 		"codex-incompatible-go-cubierto": {"recuperación comprimida en origen disponible y suficiente"},
-		"codex-firma-relacion":           {"sin asumir que entrega cuerpos"},
+		"codex-firma-relacion":           {"el cuerpo solo con include_body"},
 		"codex-cuerpo-requerido":         {"Si la cobertura o la evidencia no basta"},
 		"codex-otro-lenguaje":            {"Si la cobertura o la evidencia no basta"},
 		"codex-indice-ausente":           {"Si la cobertura o la evidencia no basta"},

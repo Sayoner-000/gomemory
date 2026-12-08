@@ -1,5 +1,7 @@
 # Contrato de prioridad de recuperación — 038
 
+> **Superado por HCD-096 (2026-12-08):** `search_code` y `get_symbol` consultan codegraph (multilenguaje y con relaciones de métodos e interfaces), `get_symbol` comprime en nivel `max` y entrega cuerpo numerado solo cuando se pasa `include_body=true`. La política canónica vigente vive en `domain/code_retrieval_policy.go`.
+
 ## Superficies y versión
 
 La directiva `domain.CodeRetrievalPolicy` DEBE estar presente sin divergencias semánticas en:

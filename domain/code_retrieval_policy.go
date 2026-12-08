@@ -9,8 +9,9 @@ const CodeRetrievalPolicy = "Prioridad de recuperación según capacidades: " +
 	"Si el agente no admite compresión de resultados externos, como Codex en las versiones verificadas o " +
 	"Antigravity (agy), cuyos hooks no reciben la salida de las herramientas, prioriza recuperación comprimida " +
 	"en origen disponible y suficiente antes que lecturas o grep: get_context y search_memories para memoria, " +
-	"y search_code, cuyas salidas comprime gomemory según su nivel de compresión; usa search_code para búsquedas Go " +
-	"cubiertas y get_symbol para firma, ubicación y relaciones, sin asumir que entrega cuerpos o compresión. " +
+	"y search_code/get_symbol: get_symbol entrega firma, ubicación y relaciones; el cuerpo solo con include_body; " +
+	"la compresión de search_code y get_symbol solo actúa en el nivel max; " +
+	"sin codegraph, search_code y get_symbol solo cubren Go y no resuelven llamadas a métodos. " +
 	"Si la cobertura o la evidencia no basta, usa un proveedor externo disponible para el proyecto y, si " +
 	"tampoco basta, una lectura focalizada, indicando la limitación. En agentes con compresión externa compatible " +
 	"conserva su ruta compatible, sin asumir que todas las herramientas o lecturas exactas se comprimen. " +

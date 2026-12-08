@@ -12,12 +12,11 @@ import (
 	"mem/adapters/secondary/persistence"
 )
 
-// T006 (feature 038, FR-009): fija la superficie real de recuperación propia.
-// search_code entrega líneas de ubicación; get_symbol entrega firma, paquete,
-// ubicación y vecinos, pero NO el cuerpo literal. Sin compresor configurado el
-// resultado va íntegro y sin marcas de omisión. Candado de comportamiento:
-// ningún cambio de esta feature debe presentar get_symbol como equivalente a
-// un cuerpo.
+// T006 (feature 038, FR-009; actualizado en HCD-096): fija la superficie de
+// recuperación sin include_body. search_code entrega líneas de ubicación;
+// get_symbol sin include_body entrega firma, paquete, ubicación y vecinos, pero
+// NO el cuerpo literal. Sin compresor configurado el resultado va íntegro y sin
+// marcas de omisión.
 func TestCodeToolsPolicy_SuperficieEstructuralSinCuerpos(t *testing.T) {
 	root := t.TempDir()
 	write := func(rel, body string) {
