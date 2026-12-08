@@ -7,6 +7,10 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `gitlab-release` prepara la versión en el mismo PR o MR del cambio. Ya no exige un PR separado y conserva las comprobaciones de CI, la autorización del tag y la verificación de los artefactos.
+
 ## [v2.68.0] - 2026-12-07
 
 ### Added
