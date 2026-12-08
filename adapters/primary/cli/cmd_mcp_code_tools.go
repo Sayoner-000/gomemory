@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -294,6 +295,9 @@ func isSafeCodeGraphInitRoot(root string) bool {
 	gitRoot, err := canonicalPath(strings.TrimSpace(string(out)))
 	if err != nil {
 		return false
+	}
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(gitRoot, canon)
 	}
 	return gitRoot == canon
 }

@@ -431,6 +431,16 @@ func TestHCD096InicializacionRaizSegura(t *testing.T) {
 		}
 	}
 
+	// Aparta el directorio temporal del sistema de las raíces de prueba. En
+	// Windows os.TempDir() lee TMP/TEMP, no TMPDIR.
+	setOtherTemp := func(t *testing.T) {
+		t.Helper()
+		otherTmp := t.TempDir()
+		for _, k := range []string{"TMPDIR", "TMP", "TEMP"} {
+			t.Setenv(k, otherTmp)
+		}
+	}
+
 	t.Run("temporal no inicializa", func(t *testing.T) {
 		dir := t.TempDir()
 		_ = exec.Command("git", "-C", dir, "init", "-q").Run()
@@ -439,24 +449,22 @@ func TestHCD096InicializacionRaizSegura(t *testing.T) {
 
 	t.Run("HOME no inicializa", func(t *testing.T) {
 		dir := t.TempDir()
-		otherTmp := t.TempDir()
-		t.Setenv("TMPDIR", otherTmp)
+		setOtherTemp(t)
 		t.Setenv("HOME", dir)
+		t.Setenv("USERPROFILE", dir)
 		_ = exec.Command("git", "-C", dir, "init", "-q").Run()
 		runCase(t, dir, 0)
 	})
 
 	t.Run("sin git no inicializa", func(t *testing.T) {
 		dir := t.TempDir()
-		otherTmp := t.TempDir()
-		t.Setenv("TMPDIR", otherTmp)
+		setOtherTemp(t)
 		runCase(t, dir, 0)
 	})
 
 	t.Run("raiz git segura si inicializa", func(t *testing.T) {
 		dir := t.TempDir()
-		otherTmp := t.TempDir()
-		t.Setenv("TMPDIR", otherTmp)
+		setOtherTemp(t)
 		if err := exec.Command("git", "-C", dir, "init", "-q").Run(); err != nil {
 			t.Fatalf("git init: %v", err)
 		}

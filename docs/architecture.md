@@ -480,8 +480,8 @@ Servidor MCP (Model Context Protocol) sobre transporte stdio. Usa la SDK oficial
 |---|---|---|
 | `index_project` | force | Indexa o reindexa el codigo Go en el grafo de simbolos |
 | `graph_status` | — | Muestra el tamano del grafo de codigo indexado |
-| `search_code` | query, limit | Busca simbolos por nombre, firma o paquete |
-| `get_symbol` | name | Obtiene definicion con callers y callees directos |
+| `search_code` | query, limit | Busca simbolos por nombre; con CodeGraph, en todos sus lenguajes (respaldo: indice propio Go) |
+| `get_symbol` | name, include_body | Definicion con callers y callees directos; con CodeGraph incluye metodos y un salto por interfaz; `include_body` anade el cuerpo numerado (HCD-096) |
 | `list_dependencies` | name, direction, kind, depth | Recorre dependencias por profundidad |
 
 **Herramientas de optimización de contexto (6, features 015 y 033 — ver sección 16 más abajo):**

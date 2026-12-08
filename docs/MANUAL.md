@@ -987,6 +987,25 @@ multi-lenguaje) si está instalado, salvo que se pase `--skip-graph`. Si no est�
 instalado o falla, informa el resultado y continúa; el exit code permanece `0`
 (el indexado nativo ya tuvo éxito).
 
+Desde la v2.70.0 (HCD-096), `search_code` y `get_symbol` consultan primero
+CodeGraph si está disponible e inicializado:
+
+- `get_symbol` devuelve firma, ubicación, llamadores y llamados, incluidas las
+  llamadas a métodos y un salto por interfaz (marcado «vía interfaz», hasta 20
+  líneas). Acepta `Nombre` o `Tipo.Método` y, con `include_body: true`, añade el
+  cuerpo numerado sin compresión.
+- `search_code` busca en todos los lenguajes que indexa CodeGraph.
+- Cada llamada a la CLI de CodeGraph tiene un plazo de 3 s y solo usa `status`,
+  `sync`, `query`, `callers`, `callees` y `node`. Si hay cambios pendientes,
+  sincroniza antes; si el plazo vence, la respuesta avisa de que las relaciones
+  pueden estar desfasadas.
+- Sin CodeGraph, sin `.codegraph/` o ante un fallo, ambas responden desde el
+  índice propio y lo indican. El índice propio no resuelve llamadas a métodos:
+  `get_symbol` y `list_dependencies` lo avisan en lugar de mostrar cero
+  llamadores. Desde estas tools, la inicialización de CodeGraph solo se dispara
+  en la raíz de un repositorio Git que no sea la raíz del sistema, el HOME ni un
+  directorio temporal.
+
 El indexado es incremental: solo vuelve a leer los archivos cuyo contenido
 cambió. Desde la v2.49.2, una llamada a una función que todavía no existe queda
 guardada como pendiente (tabla `code_pending_calls`). Cuando la función aparece
