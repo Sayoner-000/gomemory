@@ -42,7 +42,7 @@ No commitees ni empujes cambios directamente a `main`, `develop` ni a ninguna ra
 
 Usa Conventional Commits: `tipo(ámbito): descripción`, con cuerpo opcional para explicar por qué. Omite trailers y menciones de atribución a herramientas o de generación del texto. Envía la rama de trabajo y abre un PR con `gh pr create` o un MR con `glab mr create` hacia la rama destino (`main` o `develop`). Confirma el proyecto, la rama base y la punta remota.
 
-## 4. Espera el CI exigido por la política efectiva
+## 4. Espera el CI del PR/MR y el del push
 
 Determina la suite exigida por la política efectiva del repositorio para cada evento (PR/MR, push de rama y push a la rama destino). No aceptes el verde de un workflow auxiliar como sustituto. Un job exigido fallido, pendiente, cancelado, omitido o no verificable no satisface la puerta.
 
@@ -59,7 +59,7 @@ Comprueba en la instancia correcta la configuración efectiva del proyecto, las 
 
 Antes de fusionar sin CI, registra pruebas verdes de la punta del PR/MR: compilación, análisis y pruebas documentados por el proyecto, más una prueba del cambio. Si el proyecto no los documenta o falta un entorno necesario, acuerda los controles con la persona antes de fusionar. Antes de etiquetar, repite los controles aplicables sobre el SHA exacto del merge remoto y registra comandos y resultados. Presenta esa evidencia y la de ausencia de CI. Pide autorización explícita de **CI Skip para esta publicación**; no la reutilices para otra versión ni como autorización del tag.
 
-## 5. Fusiona, promueve (si aplica) y espera el CI de la rama destino
+## 5. Fusiona y espera el CI de integración
 
 Prefiere un **merge commit** (sin squash ni rebase) salvo que la política efectiva del repositorio exija otro método (squash o fast-forward). Condiciona siempre el merge al SHA de origen comprobado: en GitHub usa `gh pr merge --merge --match-head-commit <SHA>` (o el flag exigido por el repo); en GitLab usa la precondición `sha` de la API de merge del MR. Si el resultado depende de la base, exige una protección nativa que impida fusionar con evidencia obsoleta. Una última consulta por sí sola no cierra esa carrera. Si la instancia no puede garantizar la condición, detente.
 
