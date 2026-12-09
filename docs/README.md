@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.70.1, la identificación de copias locales de `mem` lee `debug/buildinfo` para reconocer binarios de release sin lanzar un subproceso en Windows, y el CI de `test.yml` corre solo en PRs y pushes a `main` sin duplicar ejecuciones en ramas de trabajo. La skill [`gitlab-release`](../skills/gitlab-release/SKILL.md) y el [procedimiento de publicación](release_gomemory_notes.md) documentan también la entrega local sin Git ([changelog](../CHANGELOG.md)).
+
 Desde v2.70.0, `get_symbol` y `search_code` consultan codegraph: dan llamadores de métodos e interfaces, buscan en todos sus lenguajes y aceptan `include_body`. Sin codegraph responden desde el índice propio y lo indican ([changelog](../CHANGELOG.md), [evidencia en Codex](evidence/hcd096/resultados.md)).
 
 Desde v2.69.0, `mem skill gitlab-release` imprime la guía embebida sin abrir un almacén. La guía prepara la versión y actualiza la documentación vigente en el mismo PR o MR que el cambio.

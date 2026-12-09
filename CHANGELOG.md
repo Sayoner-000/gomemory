@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.70.1] - 2026-12-08
+
+### Changed
+
+- El workflow `.github/workflows/test.yml` corre ahora solo en `pull_request` y en `push` sobre `main`. Los pushes a ramas de trabajo dejan de duplicar la suite y se mantienen intactos los tres checks obligatorios (Linux, Windows y plugin/instalador). La skill `gitlab-release` (ambas copias) y `docs/release_gomemory_notes.md` reflejan esta espera canónica y documentan la entrega local sin Git (HCD-097).
+
+### Fixed
+
+- La identificación de copias locales de `mem` lee primero `debug/buildinfo` (`mem/infrastructure` en el módulo `mem`). En binarios de release con `-X mem/version.Version`, obtiene la versión sin lanzar un subproceso `<bin> version`, evitando que el escaneo inicial de Windows agote el plazo de 2 s y deje `mem.exe` fuera del inventario de `mem uninstall` o sin retirar en `SessionStart`. En compilaciones locales sin `-ldflags` ya verificadas como `gomemory`, reintenta `<bin> version` una sola vez si el primer arranque vence el plazo. Los ejecutables ajenos conservan el límite de 2 s sin reintentos (HCD-098).
+
 ## [v2.70.0] - 2026-12-08
 
 ### Added
