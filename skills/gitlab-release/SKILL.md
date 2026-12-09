@@ -5,7 +5,15 @@ description: "Integra cambios por PR o MR y publica versiones verificadas en Git
 
 # Integrar y publicar una versión
 
-Antes de empezar, identifica el remoto autorizado, la plataforma, el host, el repositorio y el modelo de ramas:
+## Entrega local sin Git
+
+Si la entrega es local, no necesitas Git ni un remoto. Trabaja desde la carpeta del proyecto, identifica los archivos modificados y registra los comandos, resultados y límites de las pruebas. Si el proyecto usa HCD, completa la unidad y pide el cierre de la revisión vigente. Como HCD no puede detectar por huella cambios de código sin Git, repite las comprobaciones sobre los archivos que vas a entregar. No instales Git ni ejecutes `git init` por tu cuenta.
+
+Si el cambio debe integrarse o publicarse y la persona no tiene Git instalado o no trabaja en una copia del repositorio, entrega los archivos revisados y los resultados a un mantenedor autorizado. El mantenedor aplica el cambio en el repositorio correcto y verifica los checks de la revisión que vaya a integrar o publicar. La entrega local no es CI Skip ni acredita un merge o una release.
+
+## Si vas a integrar o publicar
+
+Identifica el remoto autorizado, la plataforma, el host, el repositorio y el modelo de ramas:
 
 - **Rama de integración:** donde entran los cambios diarios (`main` en GitHub Flow / Trunk-Based; `develop` en Git Flow).
 - **Rama de publicación:** desde donde se etiqueta y publica (`main` por defecto). Si coincide con la de integración, el flujo ocurre en un solo PR/MR. Si son distintas (`develop` → `main`), los cambios se integran primero en `develop` y se promueven por PR/MR a `main` antes de etiquetar.
@@ -42,16 +50,16 @@ No commitees ni empujes cambios directamente a `main`, `develop` ni a ninguna ra
 
 Usa Conventional Commits: `tipo(ámbito): descripción`, con cuerpo opcional para explicar por qué. Omite trailers y menciones de atribución a herramientas o de generación del texto. Envía la rama de trabajo y abre un PR con `gh pr create` o un MR con `glab mr create` hacia la rama destino (`main` o `develop`). Confirma el proyecto, la rama base y la punta remota.
 
-## 4. Espera el CI del PR/MR y el del push
+## 4. Verifica los checks del PR/MR
 
-Determina la suite exigida por la política efectiva del repositorio para cada evento (PR/MR, push de rama y push a la rama destino). No aceptes el verde de un workflow auxiliar como sustituto. Un job exigido fallido, pendiente, cancelado, omitido o no verificable no satisface la puerta.
+Confirma qué controles exige la política efectiva del repositorio y vincula la evidencia al host, proyecto, evento y SHA. Para el PR/MR, comprueba su identificador y la punta que probó la plataforma, o el merge sintético de las puntas vigentes de origen y base. Descarta la evidencia si cambia una punta de la que depende. Un check obligatorio ausente, fallido, pendiente, cancelado, omitido o no verificable bloquea el merge; un workflow auxiliar en verde no lo sustituye.
 
-Vincula cada ejecución al host, proyecto, evento y SHA. Para un push, usa el SHA de la punta remota. Para el PR/MR, verifica su identificador y la punta que probó, o el merge sintético asociado por la plataforma a las puntas vigentes de origen y base. Si cambia una punta de la que depende la evidencia, descártala.
+Exige un pipeline adicional del push a la rama de trabajo solo si la política efectiva lo exige. Si está configurado para no ejecutarse, no esperes a que aparezca. Si sí es obligatorio, comprueba por separado el pipeline del SHA de la punta remota y espera ambos controles en paralelo sin perder sus códigos de salida.
 
-- **GitHub:** usa `gh run watch <id> --exit-status` sin tubería. Como alternativa, usa `gh event listen --resource <URL-del-PR> --event com.github.pull_request.check_suite.status.changed.v1 --timeout 30m` y luego `gh pr checks <PR>`. Un aviso de evento no demuestra éxito. Comprueba por separado el run del push si el repo dispara ambos.
-- **GitLab:** consulta los pipelines del MR y del push con `glab` o `glab api` contra el host correcto. Identifica cada pipeline por su proyecto, ID, origen, SHA y relación con el MR. Si el proyecto usa `workflow:rules` para evitar pipelines duplicados (ejecutando solo el pipeline de MR), valida ese pipeline sin bloquear la entrega esperando un pipeline de branch push inexistente.
+- **GitHub:** si GitHub lista los checks requeridos, usa `gh pr checks <PR> --required --watch --fail-fast`. Al terminar, confirma el éxito de cada check esperado en la revisión vigente. Para una ejecución obligatoria identificada por ID, usa `gh run watch <id> --exit-status` sin tubería. Aplica cualquier control adicional documentado por el repositorio; no des por válido un conjunto vacío de checks.
+- **GitLab:** usa `glab` o `glab api` en el host correcto para identificar el pipeline exigido por su proyecto, ID, origen, SHA y relación con el MR. Si `workflow:rules` deja solo el pipeline del MR, espera solo ese.
 
-Cuando el repositorio dispare ambos pipelines (PR/MR y push), espéralos en paralelo, conserva el código de salida de cada uno y sigue solo cuando pasen. Ante un fallo, incluido Windows, detente e investiga la causa; corrígelo en local y vuelve a pasar las puertas en un único push. No subas límites ni excluyas pruebas para obtener un verde.
+Si falla un control obligatorio, investiga antes de reintentar. Corrige en local, agrupa los cambios en un solo push y verifica la revisión nueva. No subas límites ni excluyas pruebas para obtener un verde.
 
 ### CI Skip: solo si el repositorio no tiene CI configurado
 

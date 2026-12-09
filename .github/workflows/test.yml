@@ -1,12 +1,11 @@
 name: test
 
-# Validación de cambios (spec 037, FR-025/FR-027). release.yml solo corre con
-# tags y no ejecutaba la suite: este workflow la ejecuta en cada push y pull
-# request, sin omitir pruebas ni rebajar umbrales para aprobar.
+# Validación de cambios (spec 037, FR-025/FR-027): el PR valida la integración
+# sin duplicar el CI del push de trabajo (HCD-097); main valida el SHA publicado.
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 permissions:
