@@ -3,6 +3,8 @@
 Los releases se publican automáticamente con GoReleaser. El workflow
 `.github/workflows/release.yml` se ejecuta al enviar un tag `v*`; no es
 necesario compilar, comprimir ni subir archivos a GitHub de forma manual.
+Si solo vas a entregar cambios desde una carpeta, sigue el procedimiento de
+[entrega local sin Git](../skills/gitlab-release/SKILL.md#entrega-local-sin-git).
 
 ## Requisitos
 
@@ -23,9 +25,26 @@ Actualiza en el mismo PR las guías HTML o MD de `docs/` que describen el cambio
 
 ## 2. Verifica e integra el PR
 
-Si hay una unidad HCD activa, ciérrala con autorización antes del primer commit. Envía la rama de trabajo y abre el PR a `main` si aún no existe. Identifica el CI del PR y del push de rama para la revisión vigente. Puedes esperar ambos en paralelo con `gh run watch <id> --exit-status`, sin tubería, y comprobar que los dos salieron con código cero. Los jobs exigidos de `test.yml` son núcleo de Go en Linux, Windows y plugin/instalador.
+Si hay una unidad HCD activa, ciérrala con autorización antes del primer commit. Valida en local, envía la rama de trabajo y abre el PR a `main` si aún no existe. `test.yml` no ejecuta CI al empujar una rama de trabajo: antes del merge se esperan solo los tres checks obligatorios del PR (núcleo de Go en Linux, Windows y plugin/instalador).
 
-Fusiona con merge commit, condicionado a la revisión comprobada y a la protección estricta de la base. Espera el CI del push a `main` para el SHA exacto del merge. En gomemory hay CI configurado: un run ausente, fallido o no verificable bloquea la publicación.
+Con `$pr` igual al número del PR, identifica el SHA de origen, espera los checks y comprueba su resultado:
+
+```bash
+gh pr view "$pr" --json baseRefName,headRefOid
+gh pr checks "$pr" --required --watch --fail-fast
+gh pr checks "$pr" --required --json event,name,state,workflow,link
+```
+
+Confirma los tres checks en `SUCCESS` para el evento `pull_request` del workflow `test` y la revisión vigente; si el SHA de origen cambió, verifica el nuevo. Usa `gh pr merge "$pr" --merge --match-head-commit "$head_sha"` con el SHA de origen comprobado y la protección estricta de `main` activa.
+
+Antes de etiquetar, espera el CI del push a `main` para el SHA exacto del merge. Con `$sha` igual a ese SHA, identifica el run de `test.yml` y espera su ID:
+
+```bash
+gh run list --workflow test.yml --event push --branch main --commit "$sha" --json databaseId,headSha,status,conclusion
+gh run watch "$run_id" --exit-status
+```
+
+No uses un run de otro SHA. Un run obligatorio ausente, fallido o no verificable bloquea la publicación.
 
 ## 3. Crear y enviar el tag
 

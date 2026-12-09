@@ -96,7 +96,7 @@ func TestGitlabReleaseRunbook(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(data)
-	for _, forbidden := range []string{"git push origin main", "--workflow release.yml --limit 1", "gomemory/main/scripts/install.sh"} {
+	for _, forbidden := range []string{"git push origin main", "--workflow release.yml --limit 1", "gomemory/main/scripts/install.sh", "Identifica el CI del PR y del push de rama"} {
 		if strings.Contains(body, forbidden) {
 			t.Errorf("instrucción incompatible: %s", forbidden)
 		}
@@ -125,23 +125,49 @@ func TestGitlabReleaseSkillDesdeBinario(t *testing.T) {
 	}
 }
 
+func TestReleaseCITriggers(t *testing.T) {
+	data, err := os.ReadFile("../../.github/workflows/test.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.ReplaceAll(string(data), "\r\n", "\n")
+	_, after, ok := strings.Cut(body, "\non:\n")
+	if !ok {
+		t.Fatal("test.yml has no event block")
+	}
+	events, _, ok := strings.Cut(after, "\npermissions:")
+	const want = "  push:\n    branches: [main]\n  pull_request:"
+	if got := strings.TrimRight(events, "\n"); !ok || got != want {
+		t.Errorf("test.yml events = %q; want PRs and pushes to main only: %q", got, want)
+	}
+	for _, name := range []string{"núcleo Go, cobertura y runner (Linux)", "Windows (Go y binario del release)", "plugin OpenCode e instalador TypeScript"} {
+		if !strings.Contains(body, "\n    name: "+name+"\n") {
+			t.Errorf("test.yml lost required check %q", name)
+		}
+	}
+}
+
 func TestGitlabReleaseUnSoloPR(t *testing.T) {
 	for _, tc := range []struct {
+		name    string
 		path    string
 		ordered []string
 	}{
-		{"../../skills/gitlab-release/SKILL.md", []string{
+		{"skill", "../../skills/gitlab-release/SKILL.md", []string{
+			"## Entrega local sin Git", "repite las comprobaciones", "mantenedor autorizado", "no es CI Skip",
 			"## 2. Prepara la versión en el mismo PR o MR", "`CHANGELOG`", "guías HTML y MD versionadas", "no renombres ni borres los históricos",
-			"## 3. Envía el cambio por su rama", "## 4. Espera el CI del PR/MR y el del push",
-			"## 5. Fusiona y espera el CI de integración", "## 6. Etiqueta y verifica el artefacto publicado",
+			"## 3. Envía el cambio por su rama", "## 4. Verifica los checks del PR/MR", "solo si la política efectiva lo exige",
+			"gh pr checks <PR> --required --watch --fail-fast", "## 5. Fusiona y espera el CI de integración",
+			"CI del **push a la rama destino para ese SHA**", "## 6. Etiqueta y verifica el artefacto publicado",
 		}},
-		{"../../docs/release_gomemory_notes.md", []string{
+		{"runbook", "../../docs/release_gomemory_notes.md", []string{
 			"## 1. Prepara la versión en el mismo PR", "`version/version.go`", "`CHANGELOG.md`",
-			"## 2. Verifica e integra el PR", "CI del PR y del push", "CI del push a `main`",
+			"## 2. Verifica e integra el PR", "no ejecuta CI al empujar una rama de trabajo",
+			"gh pr checks \"$pr\" --required --watch --fail-fast", "CI del push a `main` para el SHA exacto del merge",
 			"## 3. Crear y enviar el tag",
 		}},
 	} {
-		t.Run(filepath.Base(tc.path), func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			data, err := os.ReadFile(tc.path)
 			if err != nil {
 				t.Fatal(err)

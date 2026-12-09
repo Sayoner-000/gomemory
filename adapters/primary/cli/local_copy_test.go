@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -152,5 +153,104 @@ func TestInstallBinary_PasoDelResumenRefleLaRetirada(t *testing.T) {
 	captureStdout(t, func() { _, res = installBinary(bloqueado, global) })
 	if res.Status != console.StepWarn || !strings.Contains(res.Manual, atascada) {
 		t.Fatalf("un fallo al retirar debe ser ⚠ con la acción manual: %+v", res)
+	}
+}
+
+func buildRepoMemBinaryForTest(t *testing.T, ldflags string) string {
+	t.Helper()
+	bin := filepath.Join(t.TempDir(), memBinaryName())
+	args := []string{"build"}
+	if ldflags != "" {
+		args = append(args, "-ldflags", ldflags)
+	}
+	args = append(args, "-o", bin, "./infrastructure")
+	cmd := exec.Command("go", args...)
+	cmd.Dir = filepath.Join("..", "..", "..")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("compilar mem de prueba: %v\n%s", err, out)
+	}
+	return bin
+}
+
+// HCD-098: un binario de release con -X mem/version.Version se identifica por
+// debug/buildinfo sin lanzar un subproceso `<bin> version` (evita el bloqueo
+// de arranque en frío en Windows).
+func TestIdentifyVersion_HCD098_BuildInfoReleaseSinSubproceso(t *testing.T) {
+	bin := buildRepoMemBinaryForTest(t, "-s -w -X mem/version.Version=2.70.1")
+	execCalled := false
+	v, ok := identifyVersionWith(bin, func(string) (string, bool, bool) {
+		execCalled = true
+		return "", false, false
+	})
+	if !ok || v != "2.70.1" {
+		t.Fatalf("identificación por buildinfo = (%q, %v); quiero (\"2.70.1\", true)", v, ok)
+	}
+	if execCalled {
+		t.Fatal("no debió lanzar subproceso cuando buildinfo ya trae la versión de release")
+	}
+}
+
+// HCD-098: un binario Go legítimo de gomemory compilado sin -ldflags ya queda
+// verificado como mem/infrastructure por buildinfo; si su primer arranque en
+// frío vence el plazo (como en Windows bajo carga), reintenta una vez.
+func TestIdentifyVersion_HCD098_BinarioLocalSinLDFlagsReintentaTrasTimeout(t *testing.T) {
+	bin := buildRepoMemBinaryForTest(t, "")
+	calls := 0
+	v, ok := identifyVersionWith(bin, func(string) (string, bool, bool) {
+		calls++
+		if calls == 1 {
+			return "", false, true
+		}
+		return "2.70.1", true, false
+	})
+	if !ok || v != "2.70.1" || calls != 2 {
+		t.Fatalf("esperaba éxito en el segundo intento: v=%q ok=%v calls=%d", v, ok, calls)
+	}
+
+	// Un fallo que no es timeout no se reintenta.
+	nonTimeoutCalls := 0
+	if _, ok := identifyVersionWith(bin, func(string) (string, bool, bool) {
+		nonTimeoutCalls++
+		return "", false, false
+	}); ok || nonTimeoutCalls != 1 {
+		t.Fatalf("fallo sin timeout no debe reintentar: ok=%v calls=%d", ok, nonTimeoutCalls)
+	}
+}
+
+// HCD-098: un ejecutable ajeno (sin buildinfo de gomemory) nunca se reintenta
+// tras un timeout ni se reconoce como copia local.
+func TestIdentifyVersion_HCD098_AjenoNuncaReintentaNiSeReconoce(t *testing.T) {
+	ajeno := filepath.Join(t.TempDir(), memBinaryName())
+	if err := os.WriteFile(ajeno, []byte("no es un binario de gomemory\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	if v, ok := identifyVersionWith(ajeno, func(string) (string, bool, bool) {
+		calls++
+		return "", false, true
+	}); ok || v != "" || calls != 1 {
+		t.Fatalf("ejecutable ajeno: v=%q ok=%v calls=%d; quiero (\"\", false, 1)", v, ok, calls)
+	}
+}
+
+func TestIdentifyVersion_HCD098_ParseVersionFromLDFlags(t *testing.T) {
+	cases := []struct {
+		flags string
+		want  string
+		ok    bool
+	}{
+		{"-s -w -X mem/version.Version=2.70.1", "2.70.1", true},
+		{"-X=mem/version.Version=v2.70.1", "2.70.1", true},
+		{"-s -X 'mem/version.Version=2.70.1-rc.1'", "2.70.1-rc.1", true},
+		{`-X "mem/version.Version=2.70.1"`, "2.70.1", true},
+		{"-X mem/version.Version=dev", "", false},
+		{"-X otra/version.Version=2.70.1", "", false},
+		{"-s -w", "", false},
+	}
+	for _, tc := range cases {
+		got, ok := parseVersionFromLDFlags(tc.flags)
+		if ok != tc.ok || got != tc.want {
+			t.Errorf("parseVersionFromLDFlags(%q) = (%q, %v); quiero (%q, %v)", tc.flags, got, ok, tc.want, tc.ok)
+		}
 	}
 }
