@@ -171,7 +171,7 @@ run before a fix and binds approvals to the exact revision you saw.
 There is a fast track for ordinary work and a full ceremony for changes with
 open, interdependent decisions or high risk. Start with `/hcd` in Claude Code
 or OpenCode, or `$hcd` in Codex. The
-[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.69.html) (Spanish) walks through
+[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.70.html) (Spanish) walks through
 it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
 evidence is recorded. `mem hcd history` lists what earlier units and audits
 decided, by text or by file, and brings itself up to date when you query it.
