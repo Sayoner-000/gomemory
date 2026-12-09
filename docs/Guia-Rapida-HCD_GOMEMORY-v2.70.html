@@ -701,7 +701,7 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 </section>
 
 </main>
-<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg>Guía rápida HCD · basada en la Guía SDD_HCD (edición 10) y en recorridos reales con gomemory 2.42.0, en vía rápida y en ceremonia completa.</div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg>Guía rápida HCD · edición para gomemory 2.70.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.70.html">Guía SDD_HCD</a> (edición 27). Los recorridos de ejemplo se capturaron con gomemory 2.42.0, en vía rápida y en ceremonia completa.</div></footer>
 </div>
 
 <script>
@@ -923,6 +923,7 @@ document.querySelectorAll('.copy').forEach(function(btn){
   document.querySelectorAll('section[id^="cap-"]').forEach(function(s){io.observe(s);});
 })();
 </script>
+<aside style="margin:2rem"><p>v2.67.0: si la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>), HCD propone una rama de trabajo; sin git propone <code>git init</code>, y al cerrar sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git.</p></aside>
 <aside style="margin:2rem"><p>v2.56.0: los comandos HCD que modifican una unidad calculan la huella del código una sola vez; <code>verify</code> la vuelve a calcular después de ejecutar la comprobación. <code>--client pi</code> ya es un cliente válido. <a href="HCD-VERIFICATION.md">Detalles y límites</a>. No requiere migrar datos.</p></aside>
 </body>
 </html>
