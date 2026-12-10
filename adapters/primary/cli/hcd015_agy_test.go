@@ -31,7 +31,7 @@ func agyFixture(t *testing.T, name string) []byte {
 func TestHCD015AgyInput(t *testing.T) {
 	for event, want := range map[string][]string{
 		"SessionStart":  {"session-start --emit=agy", "expand session-start --emit=agy"},
-		"PreInvocation": {"user-prompt-submit --emit=agy", "expand prompt --emit=agy"},
+		"PreInvocation": {"user-prompt-submit --agent agy --emit=agy", "expand prompt --emit=agy"},
 		"PreToolUse":    {"expand pre-tool --emit=agy"},
 		"PostToolUse":   {"expand post-tool --emit=agy"},
 		"Stop":          {"turn-end --emit=agy", "expand stop --emit=agy"},
@@ -67,9 +67,11 @@ func TestHCD015AgyInput(t *testing.T) {
 	if prompt["prompt"] != "fixture" {
 		t.Errorf("prompt mal traducido: %v", prompt)
 	}
-	// agy repite PreInvocation por cada llamada al modelo; el prompt es uno solo.
+	// agy repite PreInvocation por cada llamada al modelo; el prompt es uno
+	// solo. Desde HCD-099 esas llamadas solo evalúan el recordatorio de guardado.
 	later := strings.Replace(string(agyFixture(t, "PreInvocation")), `"invocationNum": 0`, `"invocationNum": 1`, 1)
-	if calls := planAgyHook("PreInvocation", []byte(later)).calls; len(calls) != 0 {
+	calls := planAgyHook("PreInvocation", []byte(later)).calls
+	if len(calls) != 1 || strings.Join(calls[0].args, " ") != "nudge --only=save --emit=agy" {
 		t.Errorf("una invocación posterior repite el prompt: %v", calls)
 	}
 }

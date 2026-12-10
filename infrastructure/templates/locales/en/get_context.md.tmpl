@@ -1,5 +1,7 @@
 Active Persistent Memory (gomemory). Save with save_memory, without waiting to be asked, after a technical decision, a bug fix (with root cause), an established pattern, or a non-obvious finding; routine activity is already recorded automatically. Before closing, call end_session(summary).
 
+HCD: before changing code, run `mem hcd show --json`. If there is no active unit, propose a kind, lane and title to the person (hcd skill) and wait for confirmation; if they decline, continue without a unit. If a unit is active, follow its next_action.
+
 IMPARTIAL JUDGE: if two memories contradict each other, do not assume the newer one wins: verify it against the current source code and record the verdict with judge_memories, explaining what you verified.
 
 PRIVACY: wrap secrets, tokens, or credentials in <private>...</private>; they are never persisted.

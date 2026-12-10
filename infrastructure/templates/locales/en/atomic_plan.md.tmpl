@@ -66,7 +66,7 @@ Only if: objective allows multiple valid interpretations · more than 25 atomic 
 
 ## 7. Plan mode: deliver and stop
 
-In plan mode, deliver the tree and STOP there. Do not execute any task, do not edit files, and do not mark progress. Execution is a separate step decided by the user.
+In plan mode, deliver the tree and STOP there. Do not execute any task, do not edit files, and do not mark progress. Execution is a separate step decided by the user. When the user approves the plan and before executing the first leaf, run `mem hcd show --json`: if there is no active unit, propose a kind, lane and title (hcd skill) and wait for confirmation; if they decline, execute without a unit.
 
 ## Rules
 
