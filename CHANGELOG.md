@@ -7,6 +7,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.71.0] - 2026-12-10
+
 ### Added
 
 - El protocolo de gomemory (primer prompt, `get_context`, `get_plan_context` e instrucciones MCP) y el método de plan piden comprobar la unidad HCD antes de cambiar código y al aprobarse un plan: `mem hcd show --json`; sin unidad activa, el agente propone tipo, carril y título y espera confirmación. La persona puede descartarlo (HCD-100).
@@ -17,6 +19,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 - agy: el primer prompt recibe un arranque sin `ToolSearch` ni `select:`, que agy no puede ejecutar (HCD-099).
 - `mem doctor` acepta la serie 1.5 de agy: la sonda real de agy 1.5.28 confirmó el contrato de hooks, incluidos `PreToolUse` y `PostToolUse` ([evidencia](docs/evidence/hcd100/agy-1.5.28.md), HCD-100).
+- Las guías vigentes pasan a la edición v2.71: [Guía técnica](docs/Guia-Tecnica_GOMEMORY-v2.71.html) (edición 25), [Guía SDD_HCD](docs/Guia-SDD_HCD_GOMEMORY-v2.71.html) (edición 28) y [Guía rápida HCD](docs/Guia-Rapida-HCD_GOMEMORY-v2.71.html). Los pies de página y las marcas de versión de las guías para developers estaban en 2.55 y ahora dicen 2.71.
 
 ### Fixed
 
