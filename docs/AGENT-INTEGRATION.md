@@ -175,12 +175,13 @@ garantía completa sin una sola línea modificada en gomemory.
 | Evento de agy | gomemory |
 |---|---|
 | `SessionStart` | contexto de arranque |
-| `PreInvocation` (primera del turno) | contexto del prompt |
-| `PreToolUse` | reglas de `expand`; responde `allow` o `deny` |
+| `PreInvocation` (primera del turno) | contexto del prompt; con `/plan`, documento de plan; con `[Approved] …`, compuerta HCD |
+| `PreInvocation` (siguientes del turno) | recordatorio de guardado, si toca |
+| `PreToolUse` | reglas de `expand`; responde `allow` o `deny`; con `ask_question`, aviso de guardar las decisiones |
 | `PostToolUse` | actividad; no recibe la salida de la herramienta |
 | `Stop` | checkpoint del turno |
 
-En agy 1.4.12 no hay compresión automática de salidas ni aviso tras compactar. `allow` no aprueba nada: la decisión sigue siendo de los permisos de agy. `mem doctor` solo acepta las series cuyo contrato de hooks se observó en una sesión real, cada una con su evidencia: hoy la 1.4.x. Cualquier otra, como la 1.5.25, sale desactualizada «sin comprobar» y sin corrección automática, porque reinstalar no la arregla. La sonda de la 1.5.25 quedó incompleta: la cuenta de Antigravity se desactivó antes de observar `PreToolUse` y `PostToolUse` (`docs/evidence/hcd088/agy-1.5.25.md`, HCD-088). Las skills se instalan en `~/.gemini/config/skills`, la carpeta global de agy. La instalación también convierte a rutas absolutas las entradas de `skills.json` que empiezan por `~`, porque agy las descarta. Evidencia: `docs/evidence/hcd015/`.
+agy no envía el modo de la sesión en los hooks, ni con `--mode plan`: la entrada a plan se reconoce por `/plan` (o `/grill-me`) en el prompt, y la aprobación nativa de un artefacto por el prompt `[Approved] …` (HCD-099). En agy no hay compresión automática de salidas ni aviso tras compactar. `allow` no aprueba nada: la decisión sigue siendo de los permisos de agy. Un `{}` sin `decision` en `PreToolUse` deniega la herramienta en agy 1.5.28, así que un hook que no decide no debe escribir nada. `mem doctor` solo acepta las series cuyo contrato de hooks se observó en una sesión real, cada una con su evidencia: la 1.4.x (`docs/evidence/hcd015/`) y la 1.5.x (`docs/evidence/hcd100/agy-1.5.28.md`, HCD-100). Cualquier otra sale desactualizada «sin comprobar» y sin corrección automática, porque reinstalar no la arregla. Las skills se instalan en `~/.gemini/config/skills`, la carpeta global de agy. La instalación también convierte a rutas absolutas las entradas de `skills.json` que empiezan por `~`, porque agy las descarta. Evidencia: `docs/evidence/hcd015/`.
 
 ## Subagente splash: revisor sin contexto
 

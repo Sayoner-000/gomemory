@@ -49,7 +49,7 @@ func TestExpandWiringAgy(t *testing.T) {
 		}},
 		{name: "split matchers", want: true, edit: func(g map[string]any) {
 			g["PreToolUse"] = append(agyToolHook(AgentRef{HookCommand: "mem"}, "PreToolUse", "run_command"),
-				agyToolHook(AgentRef{HookCommand: "mem"}, "PreToolUse", "write_file|edit_file|invoke_subagent")...)
+				agyToolHook(AgentRef{HookCommand: "mem"}, "PreToolUse", "write_file|edit_file|invoke_subagent|ask_question")...)
 		}},
 		{name: "nested hook missing", edit: func(g map[string]any) {
 			delete(g["PostToolUse"].([]any)[0].(map[string]any), "hooks")

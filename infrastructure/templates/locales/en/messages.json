@@ -8,6 +8,8 @@
   "lang_usage": "Usage: mem lang [code] (e.g., mem lang en, mem lang es)",
   "install_prompt_lang": "¿Qué idioma prefieres para gomemory? / Which language do you prefer?",
   "save_nudge": "MEMORY REMINDER: more than 15 minutes have passed since your last real save. If during that time you made a decision, fixed a bug, discovered something non-obvious, or established a convention, call save_memory now. If there is nothing relevant to save, ignore this reminder.",
+  "decision_save_nudge": "DECISIONS: when the person answers these questions, save with save_memory (type decision) every answer that sets scope, design or behavior, quoting the question and the chosen option. If it is a clarification of an HCD unit, also record it with mem hcd clarify.",
+  "agy_plan_approved_gate": "HCD GATE — the person approved the plan artifact. Before modifying files, run `mem hcd show --json --client agy`. If there is no active unit, propose a kind (fix|feature|evolution|technical), lane (fast|full) and title to the person following the hcd skill, and wait for confirmation before implementing; if they decline, implement without a unit. If a unit is active, follow its next_action. Save the decisions of the approved plan with save_memory.",
   "plan_mode_reminder": "If you enter plan mode (or the task asks for a plan/approach before touching code), call get_plan_context() BEFORE drafting: it provides the atomic decomposition method and project history. Use the code graph to explore and the atomic task tree to present results.",
   "settings_updated": "✓ Settings updated",
   "settings_title": "CONFIGURATION",

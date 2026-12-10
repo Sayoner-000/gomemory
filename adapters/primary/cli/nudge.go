@@ -8,6 +8,41 @@ import (
 	"time"
 )
 
+// nudgeOnlyFlag lee --only=<tipo> de `mem hook nudge` (HCD-099).
+func nudgeOnlyFlag(args []string) string {
+	for i, a := range args {
+		if v, ok := strings.CutPrefix(a, "--only="); ok {
+			return v
+		}
+		if a == "--only" && i+1 < len(args) {
+			return args[i+1]
+		}
+	}
+	return ""
+}
+
+// nudgeKinds decide qué avisos emite `mem hook nudge`. Sin --only, los de
+// siempre (guardado, plan y compactación). agy pide --only=save en cada
+// llamada al modelo de un turno autónomo y --only=decision al preguntar con
+// ask_question (HCD-099). Un tipo desconocido no emite nada.
+func nudgeKinds(only string) (save, plan, compact, decision bool) {
+	switch only {
+	case "":
+		return true, true, true, false
+	case "save":
+		return true, false, false, false
+	case "decision":
+		return false, false, false, true
+	}
+	return false, false, false, false
+}
+
+// decisionSaveNudge pide guardar las decisiones que la persona acaba de
+// responder en un ask_question de agy (HCD-099).
+func decisionSaveNudge(lang string) string {
+	return ResolveHint(lang, "decision_save_nudge")
+}
+
 // Umbrales del recordatorio de guardado (nudge). Alineados con el
 // comportamiento de referencia: no molestar al arranque, recordar tras un rato
 // largo sin guardar, y no repetir el recordatorio con demasiada frecuencia.

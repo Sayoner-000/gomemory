@@ -77,7 +77,10 @@ Solo si: el objetivo admite varias lecturas válidas · hay más de 25 hojas at�
 
 En modo plan **entrega el árbol y detente ahí. No ejecutes** ninguna tarea, no
 edites archivos y no marques avance. La ejecución es un paso posterior y separado,
-que la persona decide cuándo iniciar.
+que la persona decide cuándo iniciar. Cuando la persona apruebe el plan y antes de
+ejecutar la primera hoja, ejecuta `mem hcd show --json`: si no hay unidad activa,
+propón tipo, carril y título (skill hcd) y espera su confirmación; si la descarta,
+ejecuta sin unidad.
 
 ## Reglas
 

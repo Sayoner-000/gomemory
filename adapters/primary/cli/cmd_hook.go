@@ -72,7 +72,7 @@ func CmdHook(deps *Deps, args []string) {
 	case "user-prompt-submit":
 		hookUserPromptSubmit(deps, args[1:])
 	case "nudge":
-		hookNudge(deps)
+		hookNudge(deps, args[1:])
 	case "octopus-delegation-policy":
 		hookOctopusDelegationPolicy(deps, args[1:])
 	case "channel-fired":
@@ -637,7 +637,7 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 	}
 	// Codex se identifica por --agent codex, no por el dialecto (HCD-077).
 	codex := hookAgentFlag(args) == "codex"
-	planDoc, planEntered := planEntryFromPrompt(deps, root, planEntryPayloadFor(root, codex, payload))
+	planDoc, planEntered := planEntryFromPromptFor(deps, root, planEntryPayloadFor(root, codex, payload), promptHookAgent(args, dialect))
 
 	marker := sessionMarkerPath(deps, root)
 	if _, err := os.Stat(marker); err == nil {
@@ -663,6 +663,12 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 		if planEntered {
 			sections = append(sections, domain.HookSection{Name: "plan", Priority: domain.HookPriorityPlan, Text: planDoc, Trimmable: true})
 		}
+		// Aprobación nativa de un artefacto en agy (HCD-099): la compuerta HCD
+		// sustituye al recordatorio de plan, que en ese turno ya no aplica.
+		gate, gated := agyApprovalGateSection(dialect, payload, deps.SettingsRepo.Read(root).Language)
+		if gated {
+			sections = append(sections, gate)
+		}
 		if msg, ok := computeSaveNudge(deps, root, project); ok {
 			sections = append(sections, domain.HookSection{Name: "nudge", Priority: domain.HookPriorityMemory, Text: msg})
 		}
@@ -673,7 +679,7 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 		// palabras clave mientras no tenga señal verificada (HCD-077). Los
 		// demás dialectos sin señal lo siguen recibiendo en cada turno. Sobra
 		// en el turno que ya entregó el documento completo.
-		if msg, ok := computePlanModeReminderWithLang(deps.SettingsRepo.Read(root).Language, deps.SettingsRepo.Read(root).AtomicPlanDisabled); ok && !planEntered {
+		if msg, ok := computePlanModeReminderWithLang(deps.SettingsRepo.Read(root).Language, deps.SettingsRepo.Read(root).AtomicPlanDisabled); ok && !planEntered && !gated {
 			if subsequentPlanReminder(root, dialect, codex, payload, prompt) {
 				sections = append(sections, domain.HookSection{Name: "plan_reminder", Priority: domain.HookPriorityPlan, Text: msg})
 			}
@@ -728,11 +734,9 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 		sections = append(sections, domain.HookSection{Name: "notice", Priority: domain.HookPriorityOctopus + 5, Text: msg})
 	}
 	if planEntered {
-		sections = append(sections, domain.HookSection{Name: "plan", Priority: domain.HookPriorityPlan, Text: planDoc, Trimmable: true})
 		_ = writeHookMarker(planReminderMarkerPath(root))
-	} else if msg, ok := computePlanModeReminderWithLang(settings.Language, settings.AtomicPlanDisabled); ok {
-		sections = append(sections, domain.HookSection{Name: "plan", Priority: domain.HookPriorityPlan, Text: msg, Trimmable: true})
 	}
+	sections = append(sections, firstPromptPlanSections(dialect, payload, planEntered, planDoc, settings)...)
 	sections = appendSocraticaSection(sections, socratica)
 	// Ajustado al tope del canal (FR-004): medido en vivo, este primer prompt
 	// llegaba a 12 944 caracteres en modo plan y el modelo solo veía 2 KB.
@@ -765,7 +769,7 @@ func hookUserPromptSubmit(deps *Deps, args []string) {
 // contenido en la respuesta que el modelo ya dio. Por eso los tres se
 // consolidan aquí, en el único punto de OpenCode que sí llega al modelo: el
 // arranque del turno siguiente.
-func hookNudge(deps *Deps) {
+func hookNudge(deps *Deps, args []string) {
 	root, err := deps.ProjectRepo.FindRoot()
 	if err != nil {
 		os.Exit(0)
@@ -777,15 +781,26 @@ func hookNudge(deps *Deps) {
 	if deps.SettingsRepo != nil {
 		settings = deps.SettingsRepo.Read(root)
 	}
-	if msg, ok := computeSaveNudge(deps, root, project); ok {
-		parts = append(parts, msg)
+	save, plan, compact, decision := nudgeKinds(nudgeOnlyFlag(args))
+	if decision {
+		parts = append(parts, decisionSaveNudge(settings.Language))
 	}
-	if msg, ok := computePlanModeReminderWithLang(settings.Language, settings.AtomicPlanDisabled); ok {
-		parts = append(parts, msg)
+	// computeSaveNudge y computeCompactNudge anotan su debounce: solo se
+	// evalúan si se pidieron.
+	if save {
+		if msg, ok := computeSaveNudge(deps, root, project); ok {
+			parts = append(parts, msg)
+		}
 	}
-
-	if msg, ok := computeCompactNudge(root, settings.CompactThreshold); ok {
-		parts = append(parts, msg)
+	if plan {
+		if msg, ok := computePlanModeReminderWithLang(settings.Language, settings.AtomicPlanDisabled); ok {
+			parts = append(parts, msg)
+		}
+	}
+	if compact {
+		if msg, ok := computeCompactNudge(root, settings.CompactThreshold); ok {
+			parts = append(parts, msg)
+		}
 	}
 
 	fmt.Print(strings.Join(parts, "\n\n"))
@@ -1523,10 +1538,26 @@ const planEnteredShortReminder = "Modo plan: aplica el método de descomposició
 // Es fire-and-forget: un rastro que abortara la entrada al plan sería peor que
 // no tenerlo.
 func recordPlanEntryActivity(deps *Deps) {
+	recordPlanEntryActivityFor(deps, "claude")
+}
+
+// recordPlanEntryActivityFor anota la entrada a plan del agente que la hizo:
+// desde HCD-099 también entran agy (/plan) y Codex por el prompt, y contarlas
+// como de Claude ocultaba un canal de Claude roto (HCD-100).
+func recordPlanEntryActivityFor(deps *Deps, agent string) {
 	if deps == nil || deps.ChannelActivity == nil {
 		return
 	}
-	_ = deps.ChannelActivity.RecordFired("claude", "user", "plan_entry")
+	_ = deps.ChannelActivity.RecordFired(agent, "user", "plan_entry")
+}
+
+// promptHookAgent nombra el agente de user-prompt-submit: --agent si viene
+// (Codex, agy) y, si no, el del dialecto.
+func promptHookAgent(args []string, dialect hookDialect) string {
+	if agent := hookAgentFlag(args); agent != "" {
+		return agent
+	}
+	return agentOfDialect(dialect)
 }
 
 // planEntryFromPrompt cubre la entrada al modo plan que no pasa por la
@@ -1536,10 +1567,16 @@ func recordPlanEntryActivity(deps *Deps) {
 // en modo plan es la primera señal disponible. Entrega el mismo documento que
 // plan-entered, una vez por sesión, con el mismo gate y el mismo presupuesto.
 func planEntryFromPrompt(deps *Deps, root string, payload map[string]any) (string, bool) {
+	return planEntryFromPromptFor(deps, root, payload, "claude")
+}
+
+// planEntryFromPromptFor es planEntryFromPrompt registrando la entrada con el
+// agente que hizo el prompt (HCD-100).
+func planEntryFromPromptFor(deps *Deps, root string, payload map[string]any, agent string) (string, bool) {
 	if mode, _ := payload["permission_mode"].(string); mode != "plan" {
 		return "", false
 	}
-	recordPlanEntryActivity(deps)
+	recordPlanEntryActivityFor(deps, agent)
 	if deps.SettingsRepo.Read(root).AtomicPlanDisabled {
 		return "", false
 	}
@@ -1703,13 +1740,35 @@ func gomemoryBootstrapToolNames(octopusEnabled bool) []string {
 // Si el proveedor no está conectado, ToolSearch simplemente no encuentra esos
 // nombres — degradación silenciosa, sin necesidad de detectar su
 // disponibilidad de antemano (domain.CodeGraphMCPDiscoveryTools).
+// firstPromptPlanSections decide la parte de plan del primer prompt: el
+// documento de plan si se entró en plan; si no, la compuerta HCD de agy tras
+// aprobar un artefacto o, en su ausencia, el recordatorio genérico. La
+// compuerta sustituye al recordatorio, como en los prompts siguientes
+// (HCD-099, C-001 de acr_392f9220).
+func firstPromptPlanSections(dialect hookDialect, payload map[string]any, planEntered bool, planDoc string, settings ports.SettingsData) []domain.HookSection {
+	var sections []domain.HookSection
+	gate, gated := agyApprovalGateSection(dialect, payload, settings.Language)
+	if planEntered {
+		sections = append(sections, domain.HookSection{Name: "plan", Priority: domain.HookPriorityPlan, Text: planDoc, Trimmable: true})
+	} else if msg, ok := computePlanModeReminderWithLang(settings.Language, settings.AtomicPlanDisabled); ok && !gated {
+		sections = append(sections, domain.HookSection{Name: "plan", Priority: domain.HookPriorityPlan, Text: msg, Trimmable: true})
+	}
+	if gated {
+		sections = append(sections, gate)
+	}
+	return sections
+}
+
 // firstPromptBootstrap elige el bootstrap del primer prompt. Solo el hook
 // instalado con --agent codex recibe la variante de Codex (HCD-077): la opción
 // es explícita porque no está garantizado que solo Codex envíe --emit=json.
 // Cualquier otro agente recibe el bootstrap de siempre.
 func firstPromptBootstrap(args []string, settings ports.SettingsData) string {
-	if hookAgentFlag(args) == "codex" {
+	switch hookAgentFlag(args) {
+	case "codex":
 		return buildCodexToolBootstrap(settings.OctopusEnabled)
+	case "agy":
+		return buildAgyToolBootstrap(settings.OctopusEnabled)
 	}
 	return buildMemoryToolBootstrap(!settings.CodeGraphDisabled, settings.OctopusEnabled)
 }
@@ -1725,6 +1784,16 @@ func buildCodexToolBootstrap(octopusEnabled bool) string {
 		`(tools de gomemory: mcp__gomemory). Si entras en modo plan o la tarea pide un plan, ` +
 		`llama además a get_plan_context() ANTES de redactarlo.` +
 		octopusDelegationPolicy(octopusEnabled, "")
+}
+
+// buildAgyToolBootstrap es el bootstrap del primer prompt para agy (HCD-099).
+// Como Codex, agy no tiene ToolSearch ni select:: llama a las tools MCP con
+// call_mcp_tool indicando el servidor (gomemory) y la tool.
+func buildAgyToolBootstrap(octopusEnabled bool) string {
+	return `Antes de responder, llama a get_context (servidor MCP gomemory) para cargar la memoria ` +
+		`previa del proyecto. Si entras en modo plan o la tarea pide un plan, llama además a ` +
+		`get_plan_context ANTES de redactarlo.` +
+		octopusDelegationPolicy(octopusEnabled, "agy")
 }
 
 func buildMemoryToolBootstrap(includeCodeGraphProvider, octopusEnabled bool) string {
@@ -1799,6 +1868,8 @@ func octopusRouteToolFor(runtime string) string {
 		return "gomemory_octopus_route_task"
 	case runtimeOpenCodeV2:
 		return "`tools.gomemory.octopus_route_task({...})` (dentro de la tool `execute`)"
+	case "agy":
+		return "octopus_route_task (servidor MCP gomemory)"
 	default:
 		return "mcp__gomemory__octopus_route_task"
 	}
@@ -1876,6 +1947,10 @@ select:` + strings.Join(names, ",") + "\n" + cierre
 var memoryProtocolReminder = `Memoria persistente activa (gomemory). Guarda con save_memory, sin esperar a que te lo ` +
 	`pidan, tras una decisión técnica, un bug corregido (con causa raíz), un patrón o un hallazgo no obvio; ` +
 	`la actividad rutinaria ya se registra sola. Antes de cerrar, llama a end_session(summary).
+
+HCD: antes de cambiar código, ejecuta ` + "`mem hcd show --json`" + `. Si no hay unidad activa, propón a la ` +
+	`persona tipo, carril y título (skill hcd) y espera su confirmación; si la descarta, sigue sin unidad. ` +
+	`Si hay unidad activa, sigue su next_action.
 
 JUEZ IMPARCIAL: si dos memorias se contradicen, no asumas que gana la más reciente: verifícalo en el ` +
 	`código actual y registra el veredicto con judge_memories, explicando qué verificaste.

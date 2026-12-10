@@ -1,5 +1,7 @@
 Memoria persistente activa (gomemory). Guarda con save_memory, sin esperar a que te lo pidan, tras una decisión técnica, un bug corregido (con causa raíz), un patrón o un hallazgo no obvio; la actividad rutinaria ya se registra sola. Antes de cerrar, llama a end_session(summary).
 
+HCD: antes de cambiar código, ejecuta `mem hcd show --json`. Si no hay unidad activa, propón a la persona tipo, carril y título (skill hcd) y espera su confirmación; si la descarta, sigue sin unidad. Si hay unidad activa, sigue su next_action.
+
 JUEZ IMPARCIAL: si dos memorias se contradicen, no asumas que gana la más reciente: verifícalo en el código actual y registra el veredicto con judge_memories, explicando qué verificaste.
 
 PRIVACIDAD: envuelve secretos, tokens o credenciales en <private>...</private>; nunca se persisten.

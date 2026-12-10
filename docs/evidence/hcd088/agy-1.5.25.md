@@ -30,4 +30,6 @@ Nota de uso: `--print-timeout` tiene que ir antes de `-p`; si va después, `-p` 
 - `PreToolUse` y `PostToolUse`: los campos `toolCall.name`, `toolCall.args.CommandLine` y `toolCall.args.Path`, y la respuesta a `decision`. De ellos dependen las reglas de expand y la observación de comandos.
 - Que lo que se inyecta con `injectSteps` llegue de verdad a la conversación (en 1.4.12 se comprobó en `transcript_full.jsonl`).
 
+Completado en HCD-100 con agy 1.5.28: [agy-1.5.28.md](../hcd100/agy-1.5.28.md). Lo que sigue describe el estado al cerrar HCD-088.
+
 Hasta completarlos, `mem doctor` mantiene agy 1.5.x como «sin comprobar», sin corrección automática (HCD-088, Q1). Para añadir la serie hay que repetir esta sonda con una cuenta activa y sumar `1.5` a `agyVerifiedSeries` en `adapters/primary/setup/agy_setup.go`, con la ruta de esta evidencia.

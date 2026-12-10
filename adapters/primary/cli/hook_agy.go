@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -244,9 +245,34 @@ func planAgyHookFor(event string, raw []byte, subagent bool) agyPlan {
 		// agy lo repite en cada llamada al modelo; el prompt solo llega una vez.
 		if ev.InvocationNum == 0 {
 			session["prompt"] = ev.LastUserInput
-			plan.calls = []agyCall{agyHookCall(session, "user-prompt-submit"), agyHookCall(session, "expand", "prompt")}
+			// agy no envía permission_mode: /plan es su única señal de entrada a
+			// plan (HCD-099), y user-prompt-submit la trata como la de Claude.
+			if agyPlanCommand.MatchString(ev.LastUserInput) {
+				session["permission_mode"] = "plan"
+			}
+			// La aprobación nativa de un artefacto (/artifact) llega como
+			// «[Approved] implementation_plan.md» y agy la toma como orden de
+			// implementar: user-prompt-submit añade la compuerta HCD (HCD-099).
+			if strings.HasPrefix(strings.TrimSpace(ev.LastUserInput), "[Approved]") {
+				session[agyArtifactApprovedKey] = true
+			}
+			// --agent agy elige el bootstrap sin ToolSearch (HCD-099).
+			plan.calls = []agyCall{agyHookCall(session, "user-prompt-submit", "--agent", "agy"), agyHookCall(session, "expand", "prompt")}
+		} else {
+			// Un turno autónomo de agy encadena muchas llamadas al modelo tras un
+			// solo prompt: el recordatorio de guardado se evalúa también aquí,
+			// con su umbral y su debounce (HCD-099).
+			plan.calls = []agyCall{agyHookCall(session, "nudge", "--only=save")}
 		}
 	case "PreToolUse", "PostToolUse":
+		if ev.ToolCall.Name == "ask_question" {
+			// El aviso queda en la cola y llega en el PreInvocation que sigue a
+			// la respuesta de la persona (HCD-099).
+			if event == "PreToolUse" {
+				plan.calls = []agyCall{agyHookCall(session, "nudge", "--only=decision")}
+			}
+			break
+		}
 		plan.calls = []agyCall{agyHookCall(agyToolPayload(event, ev), "expand", agyExpandToolEvent(event))}
 	case "Stop":
 		if ev.FullyIdle {
@@ -258,6 +284,24 @@ func planAgyHookFor(event string, raw []byte, subagent bool) agyPlan {
 	}
 	return plan
 }
+
+// agyArtifactApprovedKey marca en el payload de user-prompt-submit que el
+// prompt es la aprobación nativa de un artefacto de agy (HCD-099).
+const agyArtifactApprovedKey = "agy_artifact_approved"
+
+// agyApprovalGateSection es la compuerta HCD que recibe agy al aprobar un
+// artefacto: antes de implementar, unidad activa o propuesta confirmada.
+// Solo existe en el dialecto agy (HCD-099).
+func agyApprovalGateSection(dialect hookDialect, payload map[string]any, lang string) (domain.HookSection, bool) {
+	if dialect != dialectAgy || payload[agyArtifactApprovedKey] != true {
+		return domain.HookSection{}, false
+	}
+	return domain.HookSection{Name: "hcd_gate", Priority: domain.HookPriorityPlan, Text: ResolveHint(lang, "agy_plan_approved_gate")}, true
+}
+
+// agyPlanCommand reconoce /plan (o /grill-me) como palabra del prompt, con el
+// mismo patrón que usa agy-gomemory para su aviso de plan.
+var agyPlanCommand = regexp.MustCompile(`(?i)(?:^|\s)/(?:plan|grill-me)(?:$|\s|[,.:;?!])`)
 
 func cleanAgyArg(s string) string {
 	return strings.Trim(strings.TrimSpace(s), "\"")

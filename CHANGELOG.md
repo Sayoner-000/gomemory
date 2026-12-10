@@ -7,6 +7,22 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- El protocolo de gomemory (primer prompt, `get_context`, `get_plan_context` e instrucciones MCP) y el método de plan piden comprobar la unidad HCD antes de cambiar código y al aprobarse un plan: `mem hcd show --json`; sin unidad activa, el agente propone tipo, carril y título y espera confirmación. La persona puede descartarlo (HCD-100).
+- agy: `/plan` (o `/grill-me`) en el prompt entrega el documento de plan una vez por sesión, porque agy no envía `permission_mode`. La aprobación nativa de un artefacto (`[Approved] …`) inyecta una compuerta HCD antes de implementar, en lugar del recordatorio genérico de plan (HCD-099).
+- agy: el recordatorio de guardado se evalúa también en las llamadas al modelo de un turno autónomo (`mem hook nudge --only=save`), y tras un `ask_question` llega un aviso para guardar las decisiones respondidas. El matcher `PreToolUse` de agy incluye `ask_question`: se aplica con `mem setup-mcp --agents agy --scope global` (HCD-099).
+
+### Changed
+
+- agy: el primer prompt recibe un arranque sin `ToolSearch` ni `select:`, que agy no puede ejecutar (HCD-099).
+- `mem doctor` acepta la serie 1.5 de agy: la sonda real de agy 1.5.28 confirmó el contrato de hooks, incluidos `PreToolUse` y `PostToolUse` ([evidencia](docs/evidence/hcd100/agy-1.5.28.md), HCD-100).
+
+### Fixed
+
+- `mem hcd` acepta `--client agy`; antes respondía «cliente inválido: agy» (HCD-099).
+- La entrada a plan por prompt se registra con el agente que la hizo (agy, Codex o Claude); antes todo contaba como Claude y podía ocultar en `mem doctor` un canal de Claude sin ejercerse (HCD-100).
+
 ## [v2.70.1] - 2026-12-08
 
 ### Changed

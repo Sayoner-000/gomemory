@@ -27,9 +27,10 @@ func agyInstalado(t *testing.T) string {
 // Tarea 1: --fix no propone setup-mcp para una versión sin comprobar; un
 // grupo manual conserva su remedio.
 func TestBuildFixPlan_AgyVersionSinComprobarNoPropone(t *testing.T) {
-	version := setup.InspectAgyEntry(agyInstalado(t), "1.5.25")
+	// 1.5 quedó comprobada en HCD-100: la serie sin comprobar de ejemplo es 1.6.
+	version := setup.InspectAgyEntry(agyInstalado(t), "1.6.0")
 	if version.State != domain.StateOutdated {
-		t.Fatalf("precondición: agy 1.5.25 debe salir outdated: %+v", version)
+		t.Fatalf("precondición: agy 1.6.0 debe salir outdated: %+v", version)
 	}
 	st := doctorState{report: domain.CoverageReport{Channels: []domain.ActivationChannel{version}}}
 	if got := fixCommands(buildFixPlan(st)); len(got) != 0 {
@@ -53,13 +54,13 @@ func TestBuildFixPlan_AgyVersionSinComprobarNoPropone(t *testing.T) {
 
 // Tarea 3: el informe y --json no ofrecen setup-mcp y dicen qué falta.
 func TestDoctorRemedies_AgyVersionSinComprobar(t *testing.T) {
-	ch := setup.InspectAgyEntry(agyInstalado(t), "1.5.25")
+	ch := setup.InspectAgyEntry(agyInstalado(t), "1.6.0")
 	report := domain.CoverageReport{Channels: []domain.ActivationChannel{ch}}
 	out := captureStdout(t, func() { printDoctorRemedies(report) })
 	if strings.Contains(out, "setup-mcp") || strings.Contains(out, "mem install") {
 		t.Errorf("el informe no debe proponer un comando que no lo resuelve:\n%s", out)
 	}
-	if !strings.Contains(out, "Sin corrección automática") || !strings.Contains(out, "1.5.25") {
+	if !strings.Contains(out, "Sin corrección automática") || !strings.Contains(out, "1.6.0") {
 		t.Errorf("el informe debe decir qué falta:\n%s", out)
 	}
 

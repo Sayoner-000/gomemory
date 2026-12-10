@@ -19,8 +19,9 @@ import (
 // reemplaza en su sitio y evita ejecutar los hooks dos veces.
 const agyHookGroup = "gomemory-lifecycle"
 
-// agyToolMatcher limita los hooks de herramienta a las que expand clasifica.
-const agyToolMatcher = "run_command|write_file|edit_file|invoke_subagent"
+// agyToolMatcher limita los hooks de herramienta a las que expand clasifica,
+// más ask_question para el aviso de guardar decisiones (HCD-099).
+const agyToolMatcher = "run_command|write_file|edit_file|invoke_subagent|ask_question"
 
 func agyConfigDir(home string) string {
 	return filepath.Join(home, ".gemini", "config")
@@ -188,6 +189,7 @@ func editAgyConfig(path string, now time.Time, edit func(map[string]any)) (bool,
 // observe y se añada aquí con su evidencia.
 var agyVerifiedSeries = []struct{ series, evidence string }{
 	{"1.4", "docs/evidence/hcd015/agy-native.md"},
+	{"1.5", "docs/evidence/hcd100/agy-1.5.28.md"},
 }
 
 // isAgyVersionCompatible dice si version pertenece a una serie comprobada.
