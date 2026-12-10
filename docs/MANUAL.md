@@ -1371,7 +1371,7 @@ Ejecuta las correcciones que el informe ya propone, solo para lo que gestiona go
 
 Algunos problemas no tienen corrección automática y el informe los lista aparte, bajo «Sin
 corrección automática». Por ejemplo, un agy en una versión cuyo contrato de hooks nadie ha
-comprobado: reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
+comprobado (las series comprobadas son la 1.4 y, desde la v2.71.0, la 1.5): reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
 `remedio` para ese canal (HCD-088). El canal sigue contando como problema.
 
 Si falla la comprobación del índice de búsqueda, `--fix` informa del fallo sin
@@ -1917,7 +1917,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.70.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.71.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -1926,6 +1926,8 @@ No escribes comandos. En el agente:
 ```text
 /hcd inicia una corrección: <qué falla>      # Codex: $hcd
 ```
+
+Desde la v2.71.0 (HCD-100) no hace falta pedirlo: el protocolo de gomemory y el método de plan piden al agente ejecutar `mem hcd show --json` antes de cambiar código y cuando apruebas un plan. Si no hay unidad activa, te propone tipo, carril y título y espera tu respuesta; si la rechazas, trabaja sin unidad. En Antigravity CLI la señal llega por el prompt, porque agy no envía el modo de la sesión: `/plan` (o `/grill-me`) entrega el método de plan y aprobar el artefacto del plan (`[Approved] …`) trae esta comprobación en lugar del recordatorio genérico (HCD-099).
 
 El agente elige el carril y lo dice en una línea. La ceremonia completa se elige si hay decisiones abiertas que se afectan entre sí, riesgo alto o si la pides; el tamaño no cuenta. Si prefieres el otro carril, díselo.
 
@@ -2007,7 +2009,7 @@ Con HEAD separado no hay aviso de rama. El hook lee `.git/HEAD` directamente, ta
 
 ### Desde la terminal
 
-La terminal es la vía de respaldo. `mem hcd` sin argumentos muestra el uso. `--json` y `--client` van antes de `--`.
+La terminal es la vía de respaldo. `mem hcd` sin argumentos muestra el uso. `--json` y `--client` van antes de `--`. `--client` acepta `claude`, `codex`, `opencode`, `antigravity`, `gemini`, `agy`, `pi`, `terminal` y `tui`.
 
 ```bash
 mem hcd start --kind fix --lane fast --title "Guardado pierde datos" --why "fix claro"

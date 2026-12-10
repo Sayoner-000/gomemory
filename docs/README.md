@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.71.0, el protocolo y el método de plan piden comprobar la unidad HCD (`mem hcd show --json`) antes de cambiar código y al aprobarse un plan; sin unidad activa, el agente propone una y espera confirmación. En Antigravity CLI, `/plan` entrega el método de plan, aprobar el artefacto del plan trae esa comprobación, el recordatorio de guardado llega también en los turnos autónomos y tras `ask_question`, y `mem doctor` acepta la serie 1.5 ([integración de agy](AGENT-INTEGRATION.md#antigravity-cli-agy), [evidencia](evidence/hcd100/agy-1.5.28.md), [changelog](../CHANGELOG.md)).
+
 En v2.70.1, la identificación de copias locales de `mem` lee `debug/buildinfo` para reconocer binarios de release sin lanzar un subproceso en Windows, y el CI de `test.yml` corre solo en PRs y pushes a `main` sin duplicar ejecuciones en ramas de trabajo. La skill [`gitlab-release`](../skills/gitlab-release/SKILL.md) y el [procedimiento de publicación](release_gomemory_notes.md) documentan también la entrega local sin Git ([changelog](../CHANGELOG.md)).
 
 Desde v2.70.0, `get_symbol` y `search_code` consultan codegraph: dan llamadores de métodos e interfaces, buscan en todos sus lenguajes y aceptan `include_body`. Sin codegraph responden desde el índice propio y lo indican ([changelog](../CHANGELOG.md), [evidencia en Codex](evidence/hcd096/resultados.md)).
@@ -39,9 +41,9 @@ gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, O
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.70.html)](Guia-Rapida-HCD_GOMEMORY-v2.70.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
-- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.70.html)](Guia-SDD_HCD_GOMEMORY-v2.70.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.70.html)](Guia-Tecnica_GOMEMORY-v2.70.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
+- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.71.html)](Guia-Rapida-HCD_GOMEMORY-v2.71.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
+- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.71.html)](Guia-SDD_HCD_GOMEMORY-v2.71.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.71.html)](Guia-Tecnica_GOMEMORY-v2.71.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
 - [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): guía visual e introductoria para equipos de ingeniería sobre el funcionamiento, arquitectura y adopción de gomemory.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 

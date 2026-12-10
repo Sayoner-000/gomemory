@@ -8,7 +8,7 @@ En v2.56.0, los comandos HCD que modifican una unidad calculan la huella del có
 
 La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md). Se conserva esa ruta porque ya la enlazan otras guías del repositorio.
 
-La [guía técnica](Guia-Tecnica_GOMEMORY-v2.70.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.70.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía.
+La [guía técnica](Guia-Tecnica_GOMEMORY-v2.71.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.71.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía.
 
 
 ## Expand (040)
@@ -209,6 +209,14 @@ que había dejado HCD-029.
 
 **Presupuesto y concesiones en `tool-output` (HCD-053 y HCD-054).** El hook `tool-output` comprime respuestas JSON ordenando los campos alfabéticamente para que la nota de recuperación aparezca de forma determinista en el primer campo. `runToolOutputBudget` anota la pista como mostrada solo si la salida se entrega dentro de los 150 ms del presupuesto. Si el proceso supera el plazo, `toolOutputCompress` descarta la salida y omite la llamada a `GrantAutomaticOriginals`, de modo que no se conceden referencias de almacenamiento que el agente nunca llegó a recibir.
 
+## Comprobación HCD en el protocolo y señales de plan en agy (v2.71.0)
+
+**Protocolo y método de plan (HCD-100).** El párrafo HCD vive en `infrastructure/templates/locales/{es,en}/get_context.md.tmpl`, en el respaldo `memoryProtocolReminder` (`adapters/primary/cli/cmd_hook.go`) y en la sección «Unidades HCD» de `buildIntegrationBlock` (`cmd_install.go`). La sección 7 del método de plan (`infrastructure/templates/atomic-plan-method.md` y sus copias por idioma) pide la misma comprobación al aprobarse el plan. Es una instrucción: ningún hook bloquea la edición sin unidad.
+
+**Señales de agy (HCD-099).** agy no envía `permission_mode`. `planAgyHookFor` (`adapters/primary/cli/hook_agy.go`) lo fija a `plan` cuando el primer `PreInvocation` del turno trae `/plan` o `/grill-me` como palabra (`agyPlanCommand`), y marca `agy_artifact_approved` cuando el prompt empieza por `[Approved]`. Con esa marca, `agyApprovalGateSection` añade la sección `hcd_gate`, que en el primer prompt (`firstPromptPlanSections`) y en los siguientes sustituye al recordatorio genérico de plan. `user-prompt-submit` se invoca con `--agent agy` y `firstPromptBootstrap` usa `buildAgyToolBootstrap`, sin `ToolSearch`. Los `PreInvocation` posteriores del turno llaman a `mem hook nudge --only=save`; un `PreToolUse` de `ask_question` llama a `--only=decision` y deja el aviso en la cola por conversación (`agyPendingStore`), que se entrega en el siguiente `PreInvocation`. `nudgeKinds` decide qué avisos evalúa `hookNudge`, para no consumir el debounce de los que no se pidieron.
+
+**Telemetría de plan (HCD-100).** `planEntryFromPromptFor` registra `plan_entry` con el agente de `promptHookAgent` (`--agent` o el del dialecto); `hook plan-entered` sigue registrándose como `claude`.
+
 ## Rectificación de rojos y arranque de Codex (v2.63.0)
 
 El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apuntando al ID del intento original y sin tareas marcadas. `HCDState.RedAttemptCorrection` lo reconoce solo si el intento era `--expect-fail`, pasó, el evento es posterior, trae motivo, cita y cliente y no marca tareas. `HCD.RectifyRed` lo añade sin tocar la evidencia original y `toResponse` publica `unobserved_red_attempts` con `rectified` en `mem hcd show --json`. El evento no cuenta como verde ni como rojo observado, así que no sustituye la reproducción fallida que exige el primer intento de un `fix`.
@@ -241,7 +249,7 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **`NoRemedy` (HCD-088).** `domain.ActivationChannel` tiene `NoRemedy`: el canal cuenta como problema, pero ningún comando de gomemory lo corrige. `buildFixPlan` lo salta para que el plan de `--fix` converja, `CmdDoctor` no le asigna `remedio` en `--json` y `printDoctorRemedies` lo lista bajo «Sin corrección automática».
 
-**Series de agy.** `agyVerifiedSeries` (`adapters/primary/setup/agy_setup.go`) enumera las series mayor.menor cuyo contrato de hooks se observó en una sesión real, cada una con la ruta de su evidencia; hoy solo la 1.4. `isAgyVersionCompatible` acepta los parches de esas series. `InspectAgyEntry` marca `outdated` y `NoRemedy` cualquier otra versión, con un detalle que nombra las series comprobadas. Un grupo de hooks manual sigue `outdated` sin `NoRemedy`, porque `mem install --agents agy` lo corrige.
+**Series de agy.** `agyVerifiedSeries` (`adapters/primary/setup/agy_setup.go`) enumera las series mayor.menor cuyo contrato de hooks se observó en una sesión real, cada una con la ruta de su evidencia: la 1.4 (HCD-015) y la 1.5 (HCD-100, `docs/evidence/hcd100/agy-1.5.28.md`). `isAgyVersionCompatible` acepta los parches de esas series. `InspectAgyEntry` marca `outdated` y `NoRemedy` cualquier otra versión, con un detalle que nombra las series comprobadas. Un grupo de hooks manual sigue `outdated` sin `NoRemedy`, porque `mem install --agents agy` lo corrige.
 
 ## Índice de búsqueda de memorias reconciliable (v2.66.4)
 
