@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.71.3, las pruebas Go de Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux solo aprueba si pasan los tres trabajos. La [skill `gitlab-release`](../skills/gitlab-release/SKILL.md) extiende la regla a otros repositorios; el [procedimiento de publicación](release_gomemory_notes.md) explica cómo se aplica en gomemory.
+
 En v2.71.2, la skill [`gitlab-release`](../skills/gitlab-release/SKILL.md) consulta los requisitos de CI antes del primer push e integra sin publicar por defecto. Si se solicita una publicación, verifica los archivos servidos sin recompilar el lote del SHA final ([changelog](../CHANGELOG.md)).
 
 En v2.71.1, Antigravity CLI reconoce `/plan` y `/grill-me` solo al inicio del prompt, y el aviso para guardar decisiones ya no se repite cuando un turno tiene varias `ask_question`. `mem doctor` marca como desactualizados los hooks de agy que no cubren el contrato del instalador, y las instrucciones MCP llegan en el idioma del proyecto. Son las correcciones de la [auditoría ACR+ADM de v2.71.0](audits/2026-12-11-acr-adm-project.md) ([changelog](../CHANGELOG.md)).

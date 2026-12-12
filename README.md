@@ -19,6 +19,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="docs/MANUAL.md">Manual</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="INSTALLATION.md">Installation</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/release_gomemory_notes.md">Release guide</a>
