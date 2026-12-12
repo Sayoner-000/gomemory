@@ -988,6 +988,7 @@ mem uninstall . --yes</pre></div>
   Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
 })();
 </script>
+<aside style="margin:2rem"><p>v2.71.1: en agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca desactualizados los hooks de agy incompletos y las instrucciones MCP siguen el idioma del proyecto.</p></aside>
 <aside style="margin:2rem"><p>v2.71.0: el protocolo (primer prompt, <code>get_context</code> e instrucciones MCP) y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. En agy, <code>/plan</code> entrega el método de plan, la aprobación del artefacto trae la comprobación HCD, el primer prompt ya no incluye <code>ToolSearch</code> y el recordatorio de guardado también llega en los turnos autónomos y tras <code>ask_question</code>. La entrada a plan se registra con el agente que la hizo. Ver el capítulo 7.</p></aside>
 <aside style="margin:2rem"><p>v2.70.1: la identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release. El CI corre solo en PR y en <code>main</code>.</p></aside>
 <aside style="margin:2rem"><p>v2.70.0: <code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y vuelven al grafo Go propio con aviso cuando no lo está. <code>get_symbol</code> acepta <code>include_body</code>. Ver el capítulo 11.</p></aside>

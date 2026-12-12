@@ -7,6 +7,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.71.1] - 2026-12-11
+
 ### Changed
 
 - agy: `/plan` y `/grill-me` solo se reconocen como comando al inicio del prompt, seguidos de fin o de un espacio. Antes contaban en cualquier posición, así que una ruta como `/plan.md` o una mención como «no uses /plan aquí» activaban el modo plan, gastaban la entrega única del método de la sesión y registraban una entrada `plan_entry` falsa. «revisa /plan, por favor» ya no entra en plan (HCD-101, H-01).
