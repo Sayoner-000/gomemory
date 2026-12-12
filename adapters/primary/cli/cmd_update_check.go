@@ -16,6 +16,8 @@ import (
 // releaseQueryTimeout acota cada consulta a la API de releases (§8).
 const releaseQueryTimeout = 5 * time.Second
 
+const passiveUpdateFlag = "--if-stale"
+
 // NewReleasePort construye el adaptador de releases con las bases
 // configurables por entorno (GOMEMORY_RELEASE_API_BASE/_DOWNLOAD_BASE). Lo usa
 // el composition root al cablear Deps.
@@ -50,12 +52,29 @@ func updateCheckDisabled(root string) bool {
 
 // CmdUpdateCheck renueva la caché de versiones. Lo lanza session-start en
 // segundo plano (FR-029): sin salida y siempre con código 0.
-func CmdUpdateCheck(deps *Deps, _ []string) {
+func CmdUpdateCheck(deps *Deps, args []string) {
 	root, _ := persistence.FindRoot()
 	if updateCheckDisabled(root) {
 		return
 	}
-	refreshUpdateCache(context.Background(), releasePortOf(deps), updateCheckRepoOf(deps), time.Now())
+	ctx, now := context.Background(), time.Now()
+	repo := updateCheckRepoOf(deps)
+	if len(args) == 1 && args[0] == passiveUpdateFlag {
+		home, err := persistence.DataHome()
+		if err != nil {
+			return
+		}
+		release := tryUpdateLock(filepath.Join(home, "update-check.lock"))
+		if release == nil {
+			return
+		}
+		defer release()
+		// Otro proceso pudo refrescar la caché desde que lanzamos este hijo.
+		if cache, ok := repo.Read(ctx); ok && !cache.Stale(now) {
+			return
+		}
+	}
+	refreshUpdateCache(ctx, releasePortOf(deps), repo, now)
 }
 
 // refreshUpdateCache consulta la última release con ETag y guarda el
@@ -79,11 +98,34 @@ func spawnUpdateCheck(root string) {
 	if err != nil {
 		return
 	}
-	cmd := exec.Command(self, "update-check")
+	cmd := exec.Command(self, "update-check", passiveUpdateFlag)
 	cmd.Dir = root
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil
 	detach(cmd)
-	_ = cmd.Start()
+	if cmd.Start() == nil {
+		// Un MCP vive más que el hijo; hay que recogerlo sin esperar aquí.
+		go func() { _ = cmd.Wait() }()
+	}
+}
+
+// tryUpdateLock reusa el lock de archivo no bloqueante de los hooks (Unix y
+// Windows). El descriptor, no la existencia del archivo, mantiene el lock.
+func tryUpdateLock(path string) func() {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil
+	}
+	if ok, err := tryLockHookFile(f); err != nil || !ok {
+		_ = f.Close()
+		return nil
+	}
+	return func() {
+		_ = unlockHookFile(f)
+		_ = f.Close()
+	}
 }
 
 func updateNoticePath(root string) string {

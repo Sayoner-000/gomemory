@@ -43,10 +43,18 @@ Con `auto`, o sin la variable, se consulta `COLORFGBG`: fondo 7 o 15 selecciona 
 
 El tema oscuro usa Abismo como fondo y Brillo/Cian para destacar acciones. El claro usa un fondo pálido y acentos Índigo/Violeta. Los colores auxiliares de texto y estado se ajustan al contraste de cada fondo.
 
-La consola conserva el fondo de la terminal; la TUI dibuja el fondo del tema. Los banners y las animaciones respetan `NO_COLOR`, `TERM=dumb`, CI y la salida redirigida. El logo se adapta al ancho disponible y está embebido desde `assets/gomemory-terminal.txt`.
+La consola conserva el fondo de la terminal; la TUI dibuja el fondo del tema. Los banners y las animaciones respetan `NO_COLOR`, `TERM=dumb`, CI y la salida redirigida. El logo es la mascota de gomemory en medios bloques (`▀ ▄ █`), embebida desde `assets/terminal/`:
 
-La paleta compartida vive en `assets/console-themes.json`. Define también el
-gradiente del símbolo braille y los colores de aviso/error. El instalador
+| Archivo | Cuándo se usa |
+| --- | --- |
+| `mascota-dark.ans`, `mascota-light.ans` | Terminales con color de 24 bits (`COLORTERM=truecolor`/`24bit`, Windows Terminal, iTerm2, WezTerm, VS Code, Ghostty) |
+| `mascota-dark-256.ans`, `mascota-light-256.ans` | El resto, y `scripts/install.sh` |
+| `mascota-dark-anim.ans`, `mascota-light-anim.ans` | Una vuelta de animación en `welcome` e `install`, solo con color de 24 bits y movimiento activo |
+
+Los píxeles vacíos no llevan color, así que la mascota respeta el fondo de la terminal. El tema Matrix usa la versión oscura. La mascota se muestra desde 78 columnas; por debajo, o con `NO_COLOR` o `TERM=dumb`, solo aparece el encabezado de texto.
+
+La paleta compartida vive en `assets/console-themes.json`. Define también los
+colores de aviso/error. El instalador
 TypeScript copia estos assets al compilar; la TUI utiliza los mismos roles.
 
 ## Símbolos de estado

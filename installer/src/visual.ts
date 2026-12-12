@@ -4,7 +4,26 @@ import { terminalMode } from './core.js';
 
 interface Palette {name:string; primary:string; secondary:string; text:string; muted:string; background:string; warning:string; error:string; logo:string[]}
 const palettes = JSON.parse(readFileSync(new URL('./assets/console-themes.json', import.meta.url), 'utf8')) as Record<string, Palette>;
-const logo = readFileSync(new URL('./assets/gomemory-terminal.txt', import.meta.url), 'utf8').trimEnd();
+const mascot = (file:string) => readFileSync(new URL(`./assets/terminal/${file}`, import.meta.url), 'utf8').trimEnd();
+// Mascota en medios bloques con color por píxel; la misma que muestra el binario.
+const mascots = {
+  dark: mascot('mascota-dark.ans'), light: mascot('mascota-light.ans'),
+  dark256: mascot('mascota-dark-256.ans'), light256: mascot('mascota-light-256.ans'),
+};
+
+// Igual que console.trueColor en Go: sin pista fiable se usan 256 colores.
+export function trueColor(env:NodeJS.ProcessEnv): boolean {
+  const colorterm=(env.COLORTERM ?? '').trim().toLowerCase();
+  if (colorterm==='truecolor' || colorterm==='24bit') return true;
+  if (env.WT_SESSION) return true;
+  return ['iTerm.app','WezTerm','vscode','ghostty'].includes(env.TERM_PROGRAM ?? '');
+}
+
+export function mascotFor(env:NodeJS.ProcessEnv): string {
+  const light=theme(env).name==='light';
+  if (trueColor(env)) return light ? mascots.light : mascots.dark;
+  return light ? mascots.light256 : mascots.dark256;
+}
 
 export function theme(env:NodeJS.ProcessEnv): Palette {
   const rawBackground=env.COLORFGBG?.split(';').at(-1) ?? '';
@@ -25,8 +44,8 @@ export function welcome(width:number, env:NodeJS.ProcessEnv, color:boolean): str
   const p = theme(env);
   const name = ink('go',p.secondary,color)+ink('Memory',p.text,color);
   if (width < 78 || !color) return `${name} · Instalar`;
-  const lines=logo.split('\n');
-  return lines.map((line,index) => ink(line,p.logo[Math.floor(index*p.logo.length/lines.length)] ?? p.primary,color)).join('\n')+`\n\n${name} · Memoria persistente para agentes de código`;
+  // Salto inicial: intro() de clack prefija solo la primera línea y descuadraría la mascota.
+  return `\n${mascotFor(env)}\n\n${name} · Memoria persistente para agentes de código`;
 }
 
 // La revelación es breve y cancelable; los informes y errores siempre son inmediatos.

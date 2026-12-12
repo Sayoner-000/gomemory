@@ -45,6 +45,18 @@ completa. El paquete tiene `private: true` y todavía no se publica en npm.
 
 ## Presentación y cancelación
 
+La mascota de gomemory en medios bloques (`▀ ▄ █`) reemplaza el logo braille.
+En terminales interactivas de al menos 78 columnas, el instalador TypeScript
+muestra la mascota estática en 24 bits si detecta truecolor y en 256 colores en
+los demás casos. `scripts/install.sh` usa siempre la variante estática de 256
+colores. Matrix usa la mascota oscura. En una terminal estrecha o sin color,
+se muestra solo la cabecera de texto.
+
+El binario Go reproduce una sola vuelta de la animación (nueve fotogramas) al
+mostrar la bienvenida o al ejecutar `mem install` en una terminal truecolor
+con movimiento habilitado. La ayuda y los instaladores Bash y TypeScript no
+animan la mascota.
+
 - `GOMEMORY_THEME=dark|light|matrix` selecciona la paleta compartida.
 - `--no-motion`, `GOMEMORY_NO_MOTION=1` o `GOMEMORY_REDUCED_MOTION=1` desactivan
   el movimiento sin quitar los colores.
@@ -60,6 +72,15 @@ consumidor Go.
 
 Los assets de `dist/assets` se copian al compilar desde `../assets`; no son una
 segunda fuente de identidad visual.
+
+## Avisos de actualización
+
+`mem` muestra en la terminal una pista para ejecutar `mem update` si la caché
+indica que hay una versión estable posterior. Los agentes también pueden
+recibir el aviso al iniciar sesión o al llamar a `get_context` por MCP. La
+comprobación se hace en segundo plano; si acaba de detectarse una versión, el
+aviso puede llegar en la siguiente invocación. No se instala nada automáticamente.
+Usa `GOMEMORY_NO_UPDATE_CHECK=1` para desactivar comprobaciones y avisos.
 
 ## Validar
 

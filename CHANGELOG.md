@@ -7,6 +7,18 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.72.0] - 2026-12-12
+
+### Added
+
+- Los comandos interactivos de `mem` y la herramienta MCP `get_context` anuncian nuevas versiones estables con la pista `mem update`. Reutilizan la caché del hook de arranque sin esperar a la red ni alterar JSON/NDJSON (HCD-105).
+- `scripts/verify-release-version.sh` descarga los archivos oficiales de un tag explícito, verifica SHA-256 y comprueba la versión que declara el binario en macOS arm64 y Linux amd64/arm64, sin instalarlo (HCD-102).
+
+### Changed
+
+- La mascota en medios bloques reemplaza el logo braille. Bash y TypeScript muestran arte estático; la bienvenida de Go y `mem install` animan una vuelta en terminales truecolor con movimiento habilitado (HCD-105).
+- Las guías vigentes y la documentación de instalación reflejan la edición v2.72.
+
 ## [v2.71.3] - 2026-12-12
 
 ### Changed
@@ -46,7 +58,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 - agy: el primer prompt recibe un arranque sin `ToolSearch` ni `select:`, que agy no puede ejecutar (HCD-099).
 - `mem doctor` acepta la serie 1.5 de agy: la sonda real de agy 1.5.28 confirmó el contrato de hooks, incluidos `PreToolUse` y `PostToolUse` ([evidencia](docs/evidence/hcd100/agy-1.5.28.md), HCD-100).
-- Las guías vigentes pasan a la edición v2.71: [Guía técnica](docs/Guia-Tecnica_GOMEMORY-v2.71.html) (edición 25), [Guía SDD_HCD](docs/Guia-SDD_HCD_GOMEMORY-v2.71.html) (edición 28) y [Guía rápida HCD](docs/Guia-Rapida-HCD_GOMEMORY-v2.71.html). Los pies de página y las marcas de versión de las guías para developers estaban en 2.55 y ahora dicen 2.71.
+- Las guías vigentes pasan a la edición v2.71: Guía técnica (edición 25), Guía SDD_HCD (edición 28) y Guía rápida HCD. Los pies de página y las marcas de versión de las guías para developers estaban en 2.55 y ahora dicen 2.71.
 
 ### Fixed
 

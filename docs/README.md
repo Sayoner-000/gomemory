@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.72.0, los instaladores muestran la mascota de gomemory y `mem` avisa de nuevas versiones en la terminal interactiva y en el contexto del agente por MCP. La comprobación no instala nada automáticamente. Consulta la [guía de instalación](../INSTALLATION.md#8-actualizar) y el [procedimiento para verificar el binario publicado](release_gomemory_notes.md#5-verificar-el-release).
+
 En v2.71.3, las pruebas Go de Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux solo aprueba si pasan los tres trabajos. La [skill `gitlab-release`](../skills/gitlab-release/SKILL.md) extiende la regla a otros repositorios; el [procedimiento de publicación](release_gomemory_notes.md) explica cómo se aplica en gomemory.
 
 En v2.71.2, la skill [`gitlab-release`](../skills/gitlab-release/SKILL.md) consulta los requisitos de CI antes del primer push e integra sin publicar por defecto. Si se solicita una publicación, verifica los archivos servidos sin recompilar el lote del SHA final ([changelog](../CHANGELOG.md)).
@@ -47,9 +49,9 @@ gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, O
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.71.html)](Guia-Rapida-HCD_GOMEMORY-v2.71.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
-- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.71.html)](Guia-SDD_HCD_GOMEMORY-v2.71.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.71.html)](Guia-Tecnica_GOMEMORY-v2.71.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
+- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.72.html)](Guia-Rapida-HCD_GOMEMORY-v2.72.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
+- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.72.html)](Guia-SDD_HCD_GOMEMORY-v2.72.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.72.html)](Guia-Tecnica_GOMEMORY-v2.72.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
 - [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): guía visual e introductoria para equipos de ingeniería sobre el funcionamiento, arquitectura y adopción de gomemory.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 
