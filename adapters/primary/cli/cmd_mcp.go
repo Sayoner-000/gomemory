@@ -188,6 +188,7 @@ func newMCPServer(deps *Deps, root, project string) *mcp.Server {
 }
 
 func registerTools(server *mcp.Server, deps *Deps, project string) {
+	updateNotice := newMCPUpdateNotice(deps, project)
 	review.RegisterTools(server, deps, project)
 	socratica.RegisterTools(server, deps, project)
 
@@ -478,9 +479,12 @@ func registerTools(server *mcp.Server, deps *Deps, project string) {
 		if deps.DeliveryLog != nil && !in.Full {
 			_ = deps.DeliveryLog.Record(ports.DeliveryContext, usecases.HashDeContenido(output))
 		}
-		reminder := getMemoryProtocolReminder(lang)
+		text := getMemoryProtocolReminder(lang) + "\n\n" + deliverContextDocFull(deps, output, in.Full)
+		if notice := updateNotice(); notice != "" {
+			text = "Informa a la persona: " + notice + "\n\n" + text
+		}
 		return &mcp.CallToolResult{
-			Content: []mcp.Content{&mcp.TextContent{Text: reminder + "\n\n" + deliverContextDocFull(deps, output, in.Full)}},
+			Content: []mcp.Content{&mcp.TextContent{Text: text}},
 		}, nil, nil
 	})
 

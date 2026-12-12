@@ -172,7 +172,7 @@ run before a fix and binds approvals to the exact revision you saw.
 There is a fast track for ordinary work and a full ceremony for changes with
 open, interdependent decisions or high risk. Start with `/hcd` in Claude Code
 or OpenCode, or `$hcd` in Codex. The
-[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.71.html) (Spanish) walks through
+[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.72.html) (Spanish) walks through
 it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
 evidence is recorded. `mem hcd history` lists what earlier units and audits
 decided, by text or by file, and brings itself up to date when you query it.
@@ -232,8 +232,9 @@ Data stays on your machine. The memory store sits outside the repository, and
 on Linux and macOS its files are readable only by your user. Per-project
 settings and hook state live in the gitignored `.memory/` folder. gomemory
 opens no network port. It goes online only to check for a
-new release (you can turn this off) and to download one when you run
-`mem update`.
+new release in the background (set `GOMEMORY_NO_UPDATE_CHECK=1` to turn this off)
+and to download one when you run `mem update`. Interactive commands and MCP
+context can announce an available update; they never install it automatically.
 
 Common credential patterns are redacted before storage, and anything wrapped in
 `<private>…</private>` is never saved. Don't sync `mem.db` directly: it runs in

@@ -14,8 +14,10 @@ func TestPortableInstallersUseCurrentTerminalMark(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(content), strings.TrimSuffix(assets.TerminalLogo, "\n")) {
-			t.Errorf("%s conserva una marca diferente", file)
+		for _, mark := range []string{assets.MascotDark256, assets.MascotLight256} {
+			if !strings.Contains(string(content), strings.TrimSuffix(mark, "\n")) {
+				t.Errorf("%s conserva una marca diferente", file)
+			}
 		}
 	}
 }

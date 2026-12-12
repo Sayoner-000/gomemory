@@ -48,6 +48,7 @@ func Run(cmd string, args []string, deps *Deps) {
 		}
 	}
 	rejectUnexpectedArgs(cmd, args)
+	PrintPassiveUpdateNotice(deps, cmd, args)
 	if commandHasBanner(cmd, args) {
 		banner := cmd
 		if (cmd == "help" || cmd == "-h" || cmd == "--help") && len(args) > 0 {
@@ -209,7 +210,7 @@ var noArgCommands = map[string]bool{"seed": true, "compact": true, "project": tr
 // rejectUnexpectedArgs termina con código 2 si un comando sin opciones recibe
 // argumentos: ignorarlos ejecutaba la acción y declaraba éxito (C-001).
 func rejectUnexpectedArgs(cmd string, args []string) {
-	if !noArgCommands[cmd] || len(args) == 0 {
+	if !noArgCommands[cmd] || len(args) == 0 || (cmd == "update-check" && len(args) == 1 && args[0] == passiveUpdateFlag) {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "Error: mem %s no acepta argumentos: %s\n", cmd, strings.Join(args, " "))

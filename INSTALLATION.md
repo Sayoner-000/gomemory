@@ -412,8 +412,13 @@ Hay tres vías de ahorro distintas — no las confundas (cifras medidas el
 
 ## 8. Actualizar
 
-Si instalaste con el binario (sección **0**), autoactualiza desde los releases
-de GitHub sin clonar ni compilar:
+Desde v2.72.0, `mem` puede avisar en una terminal interactiva cuando hay una
+versión estable más reciente. El aviso también puede llegar al agente al abrir
+la sesión o al pedir contexto por MCP. La comprobación es en segundo plano y
+no instala nada. Para desactivarla, usa `GOMEMORY_NO_UPDATE_CHECK=1`.
+
+Si instalaste el binario (sección **0**), actualízalo desde los releases de
+GitHub sin clonar ni compilar:
 
 ```bash
 mem update --check   # muestra versión actual vs. disponible, sin instalar

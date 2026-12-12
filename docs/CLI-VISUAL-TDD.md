@@ -2,8 +2,10 @@
 
 ## Contrato visual
 
-- `assets/gomemory-terminal.txt` conserva el símbolo braille de la gota y el aro,
-  separado del nombre y de los textos del encabezado.
+- `assets/terminal/mascota-*.ans` contiene la mascota en medios bloques (`▀ ▄ █`)
+  con color por píxel: versiones clara y oscura, en 24 bits y en 256 colores, y
+  una animación de 9 fotogramas separados por `---`. Va separada del nombre y de
+  los textos del encabezado.
 - `assets/console-themes.json` define las paletas dark, light y Matrix, el
   gradiente del símbolo y los colores de aviso/error. Go y TypeScript consumen
   el mismo archivo.

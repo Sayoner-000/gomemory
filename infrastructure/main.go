@@ -159,6 +159,7 @@ func main() {
 		}
 		defer closeContainer(container)
 
+		cli.PrintPassiveUpdateNotice(container.ToDeps(), "", nil)
 		if err := container.RunTUI(); err != nil {
 			fmt.Fprintf(os.Stderr, "Error en TUI: %v\n", err)
 			os.Exit(1)

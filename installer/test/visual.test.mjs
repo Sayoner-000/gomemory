@@ -4,12 +4,24 @@ import { readFile } from 'node:fs/promises';
 import { stripVTControlCharacters } from 'node:util';
 import { welcome, theme, ink, reveal } from '../dist/visual.js';
 
-test('logo fiel al asset compartido y gradiente dark azul/cian/violeta', async () => {
-  const mark = (await readFile(new URL('../../assets/gomemory-terminal.txt',import.meta.url),'utf8')).trimEnd();
-  const text = welcome(80,{GOMEMORY_THEME:'dark'},true);
-  assert.ok(stripVTControlCharacters(text).includes(mark));
-  for (const color of ['#2c8ff0','#06c1ee','#22e3f7','#6b56d4']) assert.ok(text.includes(ink('',color,true).split('\x1b[0m')[0]),`falta ${color}`);
+test('mascota fiel al asset compartido, por tema y profundidad de color', async () => {
+  const read = async file => (await readFile(new URL(`../../assets/terminal/${file}`,import.meta.url),'utf8')).trimEnd();
+  const cases = [
+    [{GOMEMORY_THEME:'dark',COLORTERM:'truecolor'}, 'mascota-dark.ans'],
+    [{GOMEMORY_THEME:'light',COLORTERM:'24bit'}, 'mascota-light.ans'],
+    [{GOMEMORY_THEME:'dark',WT_SESSION:'1'}, 'mascota-dark.ans'],
+    [{GOMEMORY_THEME:'dark'}, 'mascota-dark-256.ans'],
+    [{GOMEMORY_THEME:'light'}, 'mascota-light-256.ans'],
+    [{GOMEMORY_THEME:'matrix',COLORTERM:'truecolor'}, 'mascota-dark.ans'],
+  ];
+  for (const [env, file] of cases) {
+    const text = welcome(80, env, true);
+    assert.ok(text.includes(await read(file)), `${JSON.stringify(env)} debería usar ${file}`);
+    assert.ok(text.startsWith('\n'), 'la mascota empieza en su propia línea');
+  }
+  assert.ok(stripVTControlCharacters(welcome(80,{COLORTERM:'truecolor'},true)).includes('Memoria persistente para agentes de código'));
   assert.equal(stripVTControlCharacters(welcome(40,{},false)),'goMemory · Instalar');
+  assert.equal(stripVTControlCharacters(welcome(120,{},false)),'goMemory · Instalar');
 });
 
 test('la revelación sin movimiento preserva el texto completo de inmediato', async () => {

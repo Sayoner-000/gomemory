@@ -86,6 +86,14 @@ gh run watch "$run_id" --exit-status
 gh release view "$version"
 ```
 
-Descarga en un directorio vacío los cinco paquetes y `checksums.txt`. Comprueba los SHA-256 de los archivos descargados (`shasum -a 256 -c checksums.txt` en macOS, `sha256sum -c checksums.txt` en Linux o `Get-FileHash -Algorithm SHA256` en Windows). Extrae el paquete de tu plataforma, ejecuta `mem version` con ese binario y prueba el cambio real de la release. Si el cambio distribuye una skill, ejecuta la instalación con un HOME aislado y verifica el `SKILL.md` y su marca de procedencia.
+En macOS arm64 y Linux amd64 o arm64, verifica a demanda que el binario publicado declara la versión del tag explícito (`$version` de la sección 3). Necesitas `gh`, Bash, `tar` y el verificador SHA-256 de la plataforma (`shasum` en macOS, `sha256sum` en Linux):
+
+```bash
+bash scripts/verify-release-version.sh "$version"
+```
+
+El comando selecciona el paquete nativo (`mem_darwin_arm64.tar.gz`, `mem_linux_amd64.tar.gz` o `mem_linux_arm64.tar.gz`) y lo descarga junto al manifiesto en un directorio temporal. Valida el SHA-256 antes de extraer `mem` y compara la versión del binario extraído con el tag. Si difieren, muestra la versión esperada y la observada. No instala ni reemplaza `mem`.
+
+Descarga en un directorio vacío los cinco paquetes y `checksums.txt`. Comprueba los SHA-256 de los archivos descargados (`shasum -a 256 -c checksums.txt` en macOS, `sha256sum -c checksums.txt` en Linux o `Get-FileHash -Algorithm SHA256` en Windows). Si no verificaste la versión del binario de tu plataforma con el comando anterior, extrae ese paquete y ejecuta `mem version` con el binario extraído. Prueba el cambio real de la release: la comprobación de versión no lo sustituye. Si el cambio distribuye una skill, ejecuta la instalación con un HOME aislado y verifica el `SKILL.md` y su marca de procedencia.
 
 Si falla el workflow o la comprobación del artefacto, detente. No muevas el tag ni improvises una subida. Si hace falta otro tag, repite las puertas aplicables sobre su SHA y pide una nueva autorización. Tras verificar la publicación, elimina las ramas fusionadas que aún existan y sincroniza `main` con el remoto.

@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"mem/adapters/primary/cli/clikit"
@@ -21,7 +20,6 @@ import (
 	"mem/application/ports"
 	"mem/application/usecases"
 	"mem/domain"
-	"mem/version"
 )
 
 // backupKeepEnvOverride permite ajustar cuántos snapshots automáticos de
@@ -183,6 +181,7 @@ func hookSessionStart(deps *Deps, args []string) {
 	}
 	mark := updateNoticeForSession(deps, root, sessionID)
 	if mark != nil {
+		defer mark.release()
 		avisos = append(avisos, mark.notice)
 	}
 	// Hooks de gomemory en el ámbito de usuario y en el de proyecto: cada evento
@@ -223,7 +222,8 @@ func duplicateHooksNotice(subs []string) string {
 
 type pendingUpdateNotice struct {
 	domain.UpdateNotice
-	notice string
+	notice  string
+	release func()
 }
 
 // updateNoticeForSession decide el aviso de versión nueva de esta sesión
@@ -231,26 +231,15 @@ type pendingUpdateNotice struct {
 // session-start nunca espera a la red (SC-006). Desactivado, ni consulta ni
 // avisa (SC-008).
 func updateNoticeForSession(deps *Deps, root, sessionID string) *pendingUpdateNotice {
-	if updateCheckDisabled(root) {
-		return nil
-	}
-	ctx := context.Background()
-	cache, ok := updateCheckRepoOf(deps).Read(ctx)
-	d := usecases.DecideUpdateNotice(usecases.UpdateNoticeInput{
-		Current:    version.Version,
-		Cache:      cache,
-		CacheOK:    ok,
-		Now:        time.Now(),
-		LastNotice: readUpdateNotice(root),
-		SessionID:  sessionID,
-	})
-	if d.RefreshNeeded {
-		spawnUpdateCheck(root)
-	}
+	d := cachedUpdateNotice(deps, root, sessionID, readUpdateNotice(root), spawnUpdateCheck)
 	if d.Notice == "" || d.Mark == nil {
 		return nil
 	}
-	return &pendingUpdateNotice{UpdateNotice: *d.Mark, notice: d.Notice}
+	release := claimUpdateNotice(root, *d.Mark)
+	if release == nil {
+		return nil
+	}
+	return &pendingUpdateNotice{UpdateNotice: *d.Mark, notice: d.Notice, release: release}
 }
 
 func readUpdateNotice(root string) domain.UpdateNotice {

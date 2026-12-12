@@ -98,11 +98,13 @@ reconocer la copia, gomemory la ejecuta con `version`. En Windows el ejecutable
 puede quedar bloqueado un instante después, así que desde la v2.49.2 el borrado
 lo reintenta durante 2 segundos antes de dar el aviso «no se pudo retirar».
 
-**Aviso de versión nueva.** Como mucho una vez cada 24 horas, al iniciar una
-sesión del agente gomemory consulta en segundo plano la última release (nunca
-retrasa el arranque) y guarda el resultado en `update-check.json` del almacén
-global. Si hay una versión más nueva ves, una vez por versión y sesión:
-`gomemory vX disponible (tienes vY) → mem update`. No se actualiza solo.
+**Aviso de versión nueva.** Gomemory consulta en segundo plano la última versión
+estable y guarda el resultado durante 24 horas en `update-check.json` del almacén
+global. Los comandos interactivos de `mem` muestran el aviso en la salida de
+error sin alterar JSON ni NDJSON. El hook de inicio y la herramienta MCP
+`get_context` comparten el aviso por versión y sesión. Si la consulta aún no ha
+terminado, el aviso puede aparecer en la próxima invocación:
+`gomemory vX disponible (tienes vY) → mem update`. No instala nada por sí solo.
 Desactívalo en todo tu usuario con `GOMEMORY_NO_UPDATE_CHECK=1` (útil en CI) o en
 un proyecto con `"update_check_disabled": true` en `.memory/settings.json`;
 desactivado no hace ninguna llamada de red. `mem doctor` muestra el binario
@@ -1917,7 +1919,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.71.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.72.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
