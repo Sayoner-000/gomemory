@@ -12,6 +12,25 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+func TestPassiveMCPUpdateNoticeRefreshUsesPorts(t *testing.T) {
+	t.Setenv("GOMEMORY_NO_UPDATE_CHECK", "")
+	t.Setenv("GOMEMORY_DATA_HOME", t.TempDir())
+	if mcpUpdateRefresh(&Deps{}) != nil {
+		t.Fatal("un servidor sin puertos no debe lanzar I/O de fondo")
+	}
+	repo := &lifecycleUpdateRepoStub{}
+	root := t.TempDir()
+	deps := &Deps{Root: root, ReleasePort: &lifecycleReleaseStub{tag: "v999.0.0"}, UpdateCheckRepo: repo}
+	refresh := mcpUpdateRefresh(deps)
+	if refresh == nil {
+		t.Fatal("faltó cablear el refresco MCP con los puertos inyectados")
+	}
+	refresh(root)
+	if repo.writes != 1 || repo.written.Latest != "v999.0.0" {
+		t.Fatalf("no se actualizó la caché por los puertos inyectados: %+v", repo.written)
+	}
+}
+
 type passiveNoticeTestContext struct{}
 
 func (passiveNoticeTestContext) Build() (string, error) { return "# Contexto de prueba", nil }

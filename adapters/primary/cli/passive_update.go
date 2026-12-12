@@ -64,6 +64,7 @@ func humanUpdateNoticeCommand(cmd string, args []string) bool {
 func newMCPUpdateNotice(deps *Deps, project string) func() string {
 	var mu sync.Mutex
 	var local domain.UpdateNotice
+	refresh := mcpUpdateRefresh(deps)
 	return func() string {
 		mu.Lock()
 		defer mu.Unlock()
@@ -93,7 +94,10 @@ func newMCPUpdateNotice(deps *Deps, project string) func() string {
 				last = local
 			}
 		}
-		d := cachedUpdateNotice(deps, deps.Root, sessionID, last, spawnUpdateCheck)
+		d := cachedUpdateNotice(deps, deps.Root, sessionID, last, nil)
+		if d.RefreshNeeded && refresh != nil {
+			go refresh(deps.Root)
+		}
 		if d.Mark == nil {
 			return ""
 		}
@@ -107,6 +111,20 @@ func newMCPUpdateNotice(deps *Deps, project string) func() string {
 		}
 		local = *d.Mark
 		return d.Notice
+	}
+}
+
+// mcpUpdateRefresh usa los puertos del servidor en el mismo proceso. Reiniciar el
+// ejecutable desde get_context lanzaba suites hijas en pruebas y retenía su cwd
+// en Windows. Un servidor sin puerto explícito no debe salir a la red.
+func mcpUpdateRefresh(deps *Deps) func(string) {
+	if deps.ReleasePort == nil || deps.UpdateCheckRepo == nil {
+		return nil
+	}
+	return func(root string) {
+		if !updateCheckDisabled(root) {
+			refreshPassiveUpdateCache(context.Background(), deps.ReleasePort, deps.UpdateCheckRepo, time.Now())
+		}
 	}
 }
 
@@ -137,7 +155,7 @@ func cachedUpdateNotice(deps *Deps, root, sessionID string, last domain.UpdateNo
 		LastNotice: last,
 		SessionID:  sessionID,
 	})
-	if d.RefreshNeeded {
+	if d.RefreshNeeded && refresh != nil {
 		refresh(root)
 	}
 	return d
