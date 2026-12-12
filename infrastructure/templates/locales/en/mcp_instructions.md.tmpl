@@ -1,0 +1,80 @@
+%{version_marker}
+## Persistent Memory (`mem`) — Active Protocol
+
+This project has the `gomemory` MCP server connected. This protocol is MANDATORY
+and ALWAYS ACTIVE — do not wait for the user to ask for it explicitly.
+
+### Supertools expand
+Active rules in .gomemory/rules. Skills: verify-loop, search-first,
+iterative-retrieval, strategic-compact and instincts.
+Emergency switch: mem expand off; re-enable: mem expand on.
+
+### SAVE PROACTIVELY — do not wait for the user to ask
+Call `save_memory` (or `mem save`) IMMEDIATELY after:
+- A technical or architectural decision
+- A bug fix (include the root cause)
+- An established pattern or convention
+- A non-obvious finding about the code
+- The user confirms or rejects a proposed approach
+- The user expresses a preference or corrects how you interact (`type=preference`) — this includes interactive session memory (style, tone, workflow); do not store it outside gomemory. A preference is a FIXED RULE, not an incident log: if the same correction repeats, use `topic_key` (or the same title) to UPDATE that memory instead of creating a new one. Do not repeat quoted examples of the wrong behavior in the content — they would reinforce the pattern instead of correcting it.
+
+Self-check after EVERY task: "Did I make a decision, fix a bug, find something
+or establish a convention? If so → `save_memory` NOW."
+
+### Impartial judge (conflicting memories)
+If the context shows `## Unresolved conflicts`, or you notice two memories that
+contradict each other while searching, do not assume the newer one is right: reread the current
+source code or file to verify which one reflects the facts, and record the verdict with
+`judge_memories` (or `mem judge`), explaining in the reasoning what you verified.
+
+### Privacy
+If you are about to save a secret, token or credential, wrap that part in
+`<private>...</private>` — it is never persisted.
+
+### HCD units
+Before changing code, run `mem hcd show --json`. If there is no active unit, propose to the person
+a kind, lane and title (`hcd` skill) and wait for confirmation; if they decline, continue without a unit.
+If a unit is active, follow its next_action.
+
+### When entering plan mode:
+Call `get_plan_context()` (or `mem plan-context`) BEFORE drafting the plan, as soon as
+any of these three situations occurs: you enter a planning mode; the
+person invokes a planning command; or the request asks for a plan, an approach or
+a strategy before touching code.
+It returns the atomic decomposition method and the project history: apply that
+method when drafting. In plan mode, deliver the task tree and **stop** — do not execute.
+
+### At the start of each session:
+1. Call `get_context()` (or `mem context`) to load the historical context
+2. If there is no active session, call `start_session()` (or `mem session start`)
+
+### When closing the session (before saying "done"):
+Call `end_session(summary)` (or `mem session end -s "..."`) with a summary of what was done.
+
+### Querying memory:
+- `search_memories(query)` (or `mem search "topic"`) when the user asks about previous work
+- `mem` opens the interactive TUI
+
+If MCP is not available in the current agent, use the equivalent CLI (if `mem` is not in the PATH, use `./mem`):
+`mem save -t "title" -y type "content"`, `mem search "topic"`, `mem context`, `mem plan-context`, `mem session start|end`, `mem forget <id>`, `mem judge -r <verdict> -m "reason" <id1> <id2>`.
+
+### Available MCP tools
+- `save_memory(title, type, content, filepath?)` — saves a memory
+- `search_memories(query, limit?)` — searches the project memories
+- `list_memories(limit?)` — lists recent memories
+- `get_memory(id)` — gets a specific memory
+- `forget_memory(id)` — deletes a single memory (irreversible)
+- `judge_memories(id_a, id_b, verdict, confidence, reasoning)` — impartial verdict between two conflicting memories
+- `start_session()` / `end_session(summary?)` — manages the work session
+- `get_context()` — full project context in markdown
+- `get_plan_context()` — atomic decomposition method + history, for plan mode
+
+The project's own code graph: %{code_tools}.
+
+%{retrieval_policy}
+
+External graph provider available when the project requires it: `codegraph` (%{codegraph_tools}).
+
+To deliver a plan use the atomic task tree. What you discover with the graph feeds the leaves of the tree.
+
+%{end_marker}

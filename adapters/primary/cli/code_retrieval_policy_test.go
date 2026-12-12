@@ -13,7 +13,7 @@ import (
 // aquí es el que recibe el cliente MCP: el fragmento canónico, una sola
 // precedencia y sin exigencia externa incondicional.
 func TestMCPInitialize_EntregaPoliticaCanonica(t *testing.T) {
-	block := buildIntegrationBlock()
+	block := buildIntegrationBlock("es")
 	if !strings.Contains(block, domain.CodeRetrievalPolicy) {
 		t.Errorf("initialize debe entregar el fragmento canónico CodeRetrievalPolicy")
 	}

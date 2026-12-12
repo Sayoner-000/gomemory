@@ -15,6 +15,7 @@ import (
 	"mem/adapters/primary/setup"
 	"mem/adapters/secondary/persistence"
 	"mem/domain"
+	domi18n "mem/domain/i18n"
 )
 
 func CmdInstall(deps *Deps, args []string) {
@@ -637,95 +638,30 @@ func protocolEnd(content string, start int) int {
 	return len(content)
 }
 
-func buildIntegrationBlock() string {
-	bt := "`"
-	// Las reglas van antes que la lista de herramientas: Claude trunca las
-	// instrucciones MCP y los esquemas de las tools ya describen esa lista.
-	lines := []string{
-		"",
-		integrationVersionMarker,
-		integrationMarker + " (" + bt + "mem" + bt + ") — Protocolo Activo",
-		"",
-		"Este proyecto tiene el servidor MCP " + bt + "gomemory" + bt + " conectado. Este protocolo es OBLIGATORIO",
-		"y SIEMPRE ACTIVO — no esperes a que el usuario lo pida explícitamente.",
-		"",
-		"### Supertools expand",
-		"Rules activas en .gomemory/rules. Skills: verify-loop, search-first,",
-		"iterative-retrieval, strategic-compact e instincts.",
-		"Interruptor de emergencia: mem expand off; reactivar: mem expand on.",
-		"",
-		"### GUARDAR PROACTIVAMENTE — no esperes a que el usuario lo pida",
-		"Llama a " + bt + "save_memory" + bt + " (o " + bt + "mem save" + bt + ") INMEDIATAMENTE después de:",
-		"- Una decisión técnica o de arquitectura",
-		"- Un bug corregido (incluye causa raíz)",
-		"- Un patrón o convención establecida",
-		"- Un descubrimiento no obvio sobre el código",
-		"- El usuario confirma o rechaza un enfoque propuesto",
-		"- El usuario expresa una preferencia o corrige tu forma de interactuar (" + bt + "type=preference" + bt + ") — esto incluye memoria interactiva de sesión (estilo, tono, flujo de trabajo); no la guardes fuera de gomemory. Una preferencia es una REGLA FIJA, no un historial de incidentes: si la misma corrección se repite, usa " + bt + "topic_key" + bt + " (o el mismo título) para ACTUALIZAR esa memoria en vez de crear una nueva. No repitas ejemplos citados de la conducta incorrecta en el contenido — reforzarían el patrón en vez de corregirlo.",
-		"",
-		"Autochequeo después de CADA tarea: \"¿Tomé una decisión, corregí un bug, descubrí algo",
-		"o establecí una convención? Si sí → " + bt + "save_memory" + bt + " AHORA.\"",
-		"",
-		"### Juez imparcial (memorias en conflicto)",
-		"Si el contexto muestra " + bt + "## Conflictos sin resolver" + bt + ", o notas dos memorias que se",
-		"contradicen al buscar, no asumas que la más reciente tiene razón: relee el código/archivo",
-		"fuente actual para verificar cuál refleja los hechos reales, y registra el veredicto con",
-		bt + "judge_memories" + bt + " (o " + bt + "mem judge" + bt + "), explicando en el razonamiento qué verificaste.",
-		"",
-		"### Privacidad",
-		"Si vas a guardar un secreto, token o credencial, envuelve esa parte en",
-		bt + "<private>...</private>" + bt + " — nunca se persiste.",
-		"",
-		"### Unidades HCD",
-		"Antes de cambiar código, ejecuta " + bt + "mem hcd show --json" + bt + ". Si no hay unidad activa, propón a la persona",
-		"tipo, carril y título (skill " + bt + "hcd" + bt + ") y espera su confirmación; si la descarta, sigue sin unidad.",
-		"Si hay unidad activa, sigue su next_action.",
-		"",
-		"### Al entrar en modo plan:",
-		"Llama " + bt + "get_plan_context()" + bt + " (o " + bt + "mem plan-context" + bt + ") ANTES de redactar el plan, en cuanto",
-		"se dé cualquiera de estas tres situaciones: entras en un modo de planificación; la",
-		"persona invoca un comando de planificación; o la solicitud pide un plan, un enfoque o",
-		"una estrategia antes de tocar código.",
-		"Devuelve el método de descomposición atómica y el historial del proyecto: aplica ese",
-		"método al redactar. En modo plan, entrega el árbol de tareas y **detente** — no ejecutes.",
-		"",
-		"### Al inicio de cada sesión:",
-		"1. Llama " + bt + "get_context()" + bt + " (o " + bt + "mem context" + bt + ") para cargar el contexto histórico",
-		"2. Si no hay sesión activa, llama " + bt + "start_session()" + bt + " (o " + bt + "mem session start" + bt + ")",
-		"",
-		"### Al cerrar la sesión (antes de decir \"listo\"):",
-		"Llama " + bt + "end_session(summary)" + bt + " (o " + bt + `mem session end -s "..."` + bt + ") con un resumen de lo realizado.",
-		"",
-		"### Consultar memoria:",
-		"- " + bt + "search_memories(query)" + bt + " (o " + bt + `mem search "tema"` + bt + ") cuando el usuario pregunte por trabajo previo",
-		"- " + bt + "mem" + bt + " abre la TUI interactiva",
-		"",
-		"Si el MCP no está disponible en el agente actual, usa el CLI equivalente (si " + bt + "mem" + bt + " no está en el PATH, usa " + bt + "./mem" + bt + "):",
-		bt + `mem save -t "título" -y tipo "contenido"` + bt + ", " + bt + `mem search "tema"` + bt + ", " + bt + "mem context" + bt + ", " + bt + "mem plan-context" + bt + ", " + bt + "mem session start|end" + bt + ", " + bt + "mem forget <id>" + bt + ", " + bt + "mem judge -r <veredicto> -m \"razón\" <id1> <id2>" + bt + ".",
-		"",
-		"### Herramientas MCP disponibles",
-		"- " + bt + "save_memory(title, type, content, filepath?)" + bt + " — guarda una memoria",
-		"- " + bt + "search_memories(query, limit?)" + bt + " — busca en memorias del proyecto",
-		"- " + bt + "list_memories(limit?)" + bt + " — lista memorias recientes",
-		"- " + bt + "get_memory(id)" + bt + " — obtiene una memoria específica",
-		"- " + bt + "forget_memory(id)" + bt + " — borra una memoria puntual (irreversible)",
-		"- " + bt + "judge_memories(id_a, id_b, verdict, confidence, reasoning)" + bt + " — veredicto imparcial entre dos memorias en conflicto",
-		"- " + bt + "start_session()" + bt + " / " + bt + "end_session(summary?)" + bt + " — gestiona la sesión de trabajo",
-		"- " + bt + "get_context()" + bt + " — contexto completo del proyecto en markdown",
-		"- " + bt + "get_plan_context()" + bt + " — método de descomposición atómica + historial, para modo plan",
-		"",
-		"Grafo de código propio del proyecto: " + bt + strings.Join(domain.MCPCodeTools, bt+", "+bt) + bt + ".",
-		"",
-		domain.CodeRetrievalPolicy,
-		"",
-		"Proveedor externo de grafo disponible cuando el proyecto lo requiera: " + bt + "codegraph" + bt +
-			" (" + bt + strings.Join(domain.CodeGraphMCPDiscoveryTools, bt+", "+bt) + bt + ").",
-		"",
-		"Para entregar un plan usa el árbol de tareas atómicas. Lo que descubras con el grafo alimenta las hojas del árbol.",
-		"",
-		integrationEndMarker,
+// buildIntegrationBlock compone las instrucciones MCP en el idioma dado desde
+// la plantilla mcp_instructions de cada locale (HCD-101, H-03): antes era un
+// literal en español que llegaba igual a los clientes con language=en. Las
+// reglas van antes que la lista de herramientas: Claude trunca las
+// instrucciones MCP y los esquemas de las tools ya describen esa lista.
+func buildIntegrationBlock(lang string) string {
+	if lang == "" {
+		lang = "es"
 	}
-	return strings.Join(lines, "\n")
+	tmpl, err := getCatalog().GetTemplate(lang, "mcp_instructions")
+	if err != nil || strings.TrimSpace(tmpl) == "" {
+		// Sin catálogo (solo en pruebas sin plantillas): los marcadores
+		// conservan la forma del bloque.
+		return "\n" + integrationVersionMarker + "\n" + integrationEndMarker
+	}
+	bt := "`"
+	params := map[string]string{
+		"version_marker":   integrationVersionMarker,
+		"end_marker":       integrationEndMarker,
+		"code_tools":       bt + strings.Join(domain.MCPCodeTools, bt+", "+bt) + bt,
+		"codegraph_tools":  bt + strings.Join(domain.CodeGraphMCPDiscoveryTools, bt+", "+bt) + bt,
+		"retrieval_policy": ResolveHint(lang, "code_retrieval_policy"),
+	}
+	return "\n" + strings.TrimSpace(domi18n.Interpolate(tmpl, params))
 }
 
 // settingsFileExists dice si el proyecto ya tiene settings.json.

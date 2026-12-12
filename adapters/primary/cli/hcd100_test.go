@@ -24,7 +24,7 @@ func TestHCD100ProtocolMentionsHCD(t *testing.T) {
 		"en":    hcd100Template(t, "locales/en/get_context.md.tmpl"),
 		"go":    memoryProtocolReminder,
 		"es-rt": getMemoryProtocolReminder("es"),
-		"mcp":   buildIntegrationBlock(),
+		"mcp":   buildIntegrationBlock("es"),
 	}
 	for name, text := range texts {
 		for _, want := range []string{"HCD", "mem hcd show", "hcd"} {

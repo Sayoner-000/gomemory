@@ -21,10 +21,11 @@ import (
 // TestMCPInstructions_GrafoYArbolSecuenciados, justo debajo. Se añadió allí la
 // tercera aserción, que solo vivía aquí.
 //
-// El texto es el mismo objeto en ambos casos: buildIntegrationBlock() alimenta
-// tanto ServerOptions.Instructions como el ámbito de USUARIO que sigue
-// escribiendo `setup-mcp --scope global`. La forma del bloque tiene además sus
-// tests unitarios propios en cmd_install_protocol_test.go, intactos.
+// buildIntegrationBlock(lang) alimenta ServerOptions.Instructions desde la
+// plantilla mcp_instructions de cada idioma (HCD-101); `setup-mcp --scope
+// global` ya no escribe el bloque, solo retira el que dejaron versiones
+// anteriores. La forma del bloque tiene sus tests unitarios propios en
+// cmd_install_protocol_test.go y hcd101_test.go.
 
 // TestMCPInstructions_GrafoYArbolSecuenciados cubre la misma redacción
 // compuesta en el segundo canal de texto: las instrucciones que expone el

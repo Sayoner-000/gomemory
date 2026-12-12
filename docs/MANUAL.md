@@ -2268,3 +2268,4 @@ gomemory carga los idiomas disponibles desde `infrastructure/templates/locales/<
 - `mem install .` pregunta el idioma en terminales interactivas y acepta `--lang es|en` en modo no interactivo (`mem install . --yes --lang en`).
 - `mem lang en` o `mem lang es` cambian el idioma al instante; sin argumentos, `mem lang` abre un selector numerado en la terminal. También funciona `mem settings --lang en`.
 - El cambio se aplica en la siguiente llamada a `get_context`, `get_plan_context`, `mem://context`, `mem context` y en los avisos de los hooks (`nudge` y modo plan), sin reiniciar el servidor MCP ni la sesión del agente.
+- Las instrucciones MCP (el protocolo que el agente recibe al conectarse, `initialize.instructions`) también siguen el idioma del proyecto desde HCD-101. Como se envían al conectar, tras `mem lang` hay que reconectar el servidor MCP o abrir una sesión nueva para recibirlas en el idioma nuevo.

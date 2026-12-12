@@ -156,7 +156,7 @@ func TestRemoveProtocolBlockFile(t *testing.T) {
 	// Instrucciones globales heredadas: baseline universal y protocolo; se
 	// retiran ambos bloques.
 	global := filepath.Join(t.TempDir(), "CLAUDE.md")
-	compuesto := "# Personal\n\nMis notas.\n\n" + embeddedTemplate("universal-agent-instructions.md") + "\n" + buildIntegrationBlock() + "\n"
+	compuesto := "# Personal\n\nMis notas.\n\n" + embeddedTemplate("universal-agent-instructions.md") + "\n" + buildIntegrationBlock("es") + "\n"
 	writeFile(t, global, compuesto)
 	if _, err := removeProtocolBlockFile(global); err != nil {
 		t.Fatal(err)
