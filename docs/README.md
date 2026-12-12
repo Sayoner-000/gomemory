@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.71.2, la skill [`gitlab-release`](../skills/gitlab-release/SKILL.md) consulta los requisitos de CI antes del primer push e integra sin publicar por defecto. Si se solicita una publicación, verifica los archivos servidos sin recompilar el lote del SHA final ([changelog](../CHANGELOG.md)).
+
 En v2.71.1, Antigravity CLI reconoce `/plan` y `/grill-me` solo al inicio del prompt, y el aviso para guardar decisiones ya no se repite cuando un turno tiene varias `ask_question`. `mem doctor` marca como desactualizados los hooks de agy que no cubren el contrato del instalador, y las instrucciones MCP llegan en el idioma del proyecto. Son las correcciones de la [auditoría ACR+ADM de v2.71.0](audits/2026-12-11-acr-adm-project.md) ([changelog](../CHANGELOG.md)).
 
 En v2.71.0, el protocolo y el método de plan piden comprobar la unidad HCD (`mem hcd show --json`) antes de cambiar código y al aprobarse un plan; sin unidad activa, el agente propone una y espera confirmación. En Antigravity CLI, `/plan` entrega el método de plan, aprobar el artefacto del plan trae esa comprobación, el recordatorio de guardado llega también en los turnos autónomos y tras `ask_question`, y `mem doctor` acepta la serie 1.5 ([integración de agy](AGENT-INTEGRATION.md#antigravity-cli-agy), [evidencia](evidence/hcd100/agy-1.5.28.md), [changelog](../CHANGELOG.md)).
