@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.71.2] - 2026-12-12
+
+### Changed
+
+- La skill `gitlab-release` consulta la política de CI antes del primer push e integra sin publicar por defecto. Cuando se solicita una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin volver a compilarlos (HCD-103).
+
 ## [v2.71.1] - 2026-12-11
 
 ### Changed
