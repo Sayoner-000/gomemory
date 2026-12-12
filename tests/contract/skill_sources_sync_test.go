@@ -155,7 +155,7 @@ func TestGitlabReleaseUnSoloPR(t *testing.T) {
 	}{
 		{"skill", "../../skills/gitlab-release/SKILL.md", []string{
 			"## Entrega local sin Git", "repite las comprobaciones", "mantenedor autorizado", "no es CI Skip",
-			"## 2. Prepara la versión en el mismo PR o MR", "`CHANGELOG`", "guías HTML y MD versionadas", "no renombres ni borres los históricos",
+			"## 2. Prepara la versión antes del primer push", "`CHANGELOG`", "Código y preparación se revisan en el mismo PR o MR", "guías HTML y MD versionadas", "no renombres ni borres los históricos",
 			"## 3. Envía el cambio por su rama", "## 4. Verifica los checks del PR/MR", "solo si la política efectiva lo exige",
 			"gh pr checks <PR> --required --watch --fail-fast", "## 5. Fusiona y espera el CI de integración",
 			"CI del **push a la rama destino para ese SHA**", "## 6. Etiqueta y verifica el artefacto publicado",

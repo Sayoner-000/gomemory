@@ -13,12 +13,23 @@ Si el cambio debe integrarse o publicarse y la persona no tiene Git instalado o 
 
 ## Si vas a integrar o publicar
 
+**Por defecto, solo integra**: un PR/MR aprobado no autoriza preparar una versión, crear un tag, empaquetar ni publicar. Cambia al flujo de publicación solo si la persona lo pide expresamente; esa intención no sustituye la autorización posterior del tag y su SHA.
+
 Identifica el remoto autorizado, la plataforma, el host, el repositorio y el modelo de ramas:
 
 - **Rama de integración:** donde entran los cambios diarios (`main` en GitHub Flow / Trunk-Based; `develop` en Git Flow).
 - **Rama de publicación:** desde donde se etiqueta y publica (`main` por defecto). Si coincide con la de integración, el flujo ocurre en un solo PR/MR. Si son distintas (`develop` → `main`), los cambios se integran primero en `develop` y se promueven por PR/MR a `main` antes de etiquetar.
 
 Usa `gh` para GitHub (también Enterprise Server) y `glab` para GitLab (también Self-Managed). Selecciona el host y el proyecto explícitamente cuando haya varios; verifica que el cliente y la API consulten el mismo remoto. Si no puedes determinar el destino o la política de publicación, pregunta.
+
+### Consulta temprana de CI
+
+En cuanto identifiques remoto y ramas, y antes del primer push, ejecuta automáticamente estas consultas **de solo lectura** con el cliente autenticado. Lánzalas en paralelo cuando no dependan entre sí. No le pidas a la persona que averigüe lo que puede responder la API.
+
+- **GitHub:** con `gh api --hostname "$host"`, consulta `repos/$repo/actions/workflows` (todas las páginas), `repos/$repo/actions/permissions`, `repos/$repo/rules/branches/$base` y la protección clásica de la rama (incluidos sus checks requeridos). Contrasta los disparadores de los workflows en las revisiones pertinentes. Consulta `repos/$repo/commits/$sha/check-runs` y `repos/$repo/commits/$sha/status` para el SHA remoto de la base y, si ya existe, el SHA del PR que corresponda. Incluye checks externos o requeridos por reglas heredadas; los eventos se toman de su configuración, no de los nombres de los checks.
+- **GitLab:** con `glab api --hostname "$host"`, consulta `projects/$project_id` (en particular `ci_config_path` y la política de merge), las reglas de ramas protegidas, los pipelines efectivos de la revisión y `projects/$project_id/external_status_checks` cuando aplique. Resuelve el archivo de CI configurado, sus includes y las políticas de grupo o externas antes de interpretar `workflow:rules`. Usa IDs numéricos o rutas codificadas para la API; no consultes otro host por omisión.
+
+Anota en el resumen host, proyecto, ramas, fuentes consultadas y qué controla cada evento: PR/MR, push a la rama de trabajo, push de integración y tag. Clasifica el resultado: **CI configurado**, **sin CI confirmado** o **indeterminado**. Un listado vacío, un error de permisos o visibilidad incompleta no prueban ausencia. Si es indeterminado, prepara el cambio sin dar por verde la integración; no fusiones ni publiques hasta resolverlo. Antes de esperar o fusionar, revalida la política y los SHA que hayan cambiado; conserva las consultas válidas y no repitas las que no afecten a la decisión.
 
 ## 0. Optimiza los recursos de CI en cada commit y push
 
@@ -34,9 +45,9 @@ Cada `push`, PR/MR y tag consume minutos de runners y tiempo de espera. Reduce e
 
 Si el repositorio usa HCD, consulta `mem hcd show` antes de commitear. Si hay una unidad activa, completa sus comprobaciones y pide a la persona el cierre de la revisión vigente. Registra el cierre con su autorización. Si no puedes cerrarla o no puedes comprobar el estado, detente y explica qué falta.
 
-## 2. Prepara la versión en el mismo PR o MR
+## 2. Prepara la versión antes del primer push
 
-Si el cambio se va a publicar, decide la versión antes de fusionar. Revisa los cambios que entran desde la última release: un cambio incompatible incrementa major, `feat` incrementa minor y `fix` o `perf` incrementan patch. Aplica el incremento mayor, usa `vX.Y.Z` y verifica los tags y releases existentes. Si hay duda, pregunta.
+Omite este paso si solo vas a integrar. Si se pidió una publicación, decide la versión antes del primer push. Revisa los cambios que entran desde la última release: un cambio incompatible incrementa major, `feat` incrementa minor y `fix` o `perf` incrementan patch. Aplica el incremento mayor, usa `vX.Y.Z` y verifica los tags y releases existentes. Si hay duda, pregunta.
 
 En la rama de trabajo (o en la rama `release/vX.Y.Z` si el repo usa `develop` → `main`), actualiza la fuente de versión que utilice el repositorio —cualquiera que sea su lenguaje o convención (`pyproject.toml`, `composer.json`, `pom.xml`, `package.json`, `Cargo.toml`, `VERSION`, `version.go`, scripts en `scripts/`, etc.)—, la entrada de `CHANGELOG` según Keep a Changelog con fecha `YYYY-MM-DD`, y las referencias de README y docs afectadas. Actualiza los badges fijos si cambió su valor; conserva los dinámicos que apuntan a la release o al workflow correctos. Usa `/humanizer` solo en la prosa nueva si está disponible; si no, revísala manualmente. Código y preparación se revisan en el mismo PR o MR; no abras otro solo para preparar la versión.
 
@@ -65,13 +76,15 @@ Si falla un control obligatorio, investiga antes de reintentar. Corrige en local
 
 Comprueba en la instancia correcta la configuración efectiva del proyecto, las políticas heredadas y los checks obligatorios o externos. En GitLab comprueba también la ruta efectiva del pipeline y si el grupo o un proyecto externo proporciona su definición. Un árbol sin archivos de pipeline o una lista vacía de ejecuciones no demuestra ausencia de CI. Si hay CI configurado, está pendiente, falló o no tienes visibilidad suficiente, detente. No uses marcadores (`[ci skip]`, `-o ci.skip`) ni opciones para saltarte pipelines configurados.
 
-Antes de fusionar sin CI, registra pruebas verdes de la punta del PR/MR: compilación, análisis y pruebas documentados por el proyecto, más una prueba del cambio. Si el proyecto no los documenta o falta un entorno necesario, acuerda los controles con la persona antes de fusionar. Antes de etiquetar, repite los controles aplicables sobre el SHA exacto del merge remoto y registra comandos y resultados. Presenta esa evidencia y la de ausencia de CI. Pide autorización explícita de **CI Skip para esta publicación**; no la reutilices para otra versión ni como autorización del tag.
+Antes de fusionar sin CI, registra pruebas verdes de la punta del PR/MR: compilación, análisis y pruebas documentados por el proyecto, más una prueba del cambio. Si el proyecto no los documenta o falta un entorno necesario, acuerda los controles con la persona antes de fusionar. Antes de etiquetar, repite los controles aplicables sobre el SHA exacto del merge remoto y registra comandos y resultados. Presenta esa evidencia y la de ausencia de CI. Pide autorización explícita de **CI Skip para esta publicación** (o para la integración y el SHA exactos, si solo se pidió integrar). Solicítala en cuanto la ausencia de CI y la evidencia local estén demostradas, antes de fusionar. No la reutilices para otra entrega ni como autorización del tag.
 
 ## 5. Fusiona y espera el CI de integración
 
 Prefiere un **merge commit** (sin squash ni rebase) salvo que la política efectiva del repositorio exija otro método (squash o fast-forward). Condiciona siempre el merge al SHA de origen comprobado: en GitHub usa `gh pr merge --merge --match-head-commit <SHA>` (o el flag exigido por el repo); en GitLab usa la precondición `sha` de la API de merge del MR. Si el resultado depende de la base, exige una protección nativa que impida fusionar con evidencia obsoleta. Una última consulta por sí sola no cierra esa carrera. Si la instancia no puede garantizar la condición, detente.
 
 Antes de fusionar, comprueba si el servidor elimina la rama de origen. No solicites ese borrado; si es obligatorio, deja constancia sin cambiar la configuración. Tras fusionar, identifica el SHA remoto resultante y espera el CI del **push a la rama destino para ese SHA**. En un repositorio sin CI aplica los controles sobre el merge que exige CI Skip.
+
+Si solo se pidió integrar, termina después de comprobar el merge y sus controles. No abras un PR de promoción, no empaquetes y no etiquetes.
 
 - **Si `integración == publicación` (p. ej. `main`):** si el merge incluye la preparación de la versión, ese SHA es el candidato a etiquetar.
 - **Si `integración != publicación` (p. ej. `develop` → `main`):** no etiquetes sobre `develop`. Abre un PR/MR de promoción (`develop` o `release/vX.Y.Z` → `main`), pasa el CI en `main` y usa el SHA resultante en `main` como candidato a etiquetar. Tras publicar, si `main` recibió commits que no están en `develop` (versión, changelog o hotfix), haz back-merge de `main` → `develop` por PR/MR para mantenerlas sincronizadas.
@@ -80,7 +93,11 @@ Antes de etiquetar, confirma que la versión declarada en la rama de publicació
 
 ## 6. Etiqueta y verifica el artefacto publicado
 
-Antes de crear y enviar el tag, confirma que el repositorio tiene un mecanismo de publicación aplicable. Si no hay workflow y se autorizó CI Skip, sigue solo un procedimiento de empaquetado y publicación ya documentado; si falta, pregunta antes de enviar el tag.
+### Un solo lote por SHA final
+
+Antes del tag, confirma el mecanismo documentado de publicación. Si publica el workflow del tag, deja que él genere los paquetes; no hagas un empaquetado local duplicado. Si publica manualmente y se autorizó CI Skip cuando corresponde, usa el procedimiento documentado: empaqueta una vez desde un árbol limpio del SHA final de publicación, sin incorporar cambios locales. Si falta un procedimiento, detente antes de etiquetar.
+
+Registra host, proyecto, tag previsto, SHA, nombres de paquetes y sus SHA-256 en un manifiesto o en la evidencia del workflow. En publicación manual, verifica el lote antes de solicitar la autorización del tag y sube **esos mismos archivos y su manifiesto**. No recompiles al subir ni mezcles paquetes de distintos intentos. Si cambian el SHA, el tag o los insumos de compilación, invalida el lote y vuelve a comprobar las puertas aplicables.
 
 Verifica el SHA remoto de la rama de publicación que incluye la versión, el verde aplicable o la autorización de CI Skip, y que el tag no exista en local ni en remoto. Presenta el tag y ese SHA a la persona y pide **autorización explícita para publicar**. No uses una aprobación anterior para otro SHA. Tras recibirla, crea un tag anotado sobre el SHA explícito y envía solo ese tag:
 
@@ -89,7 +106,9 @@ git tag -a "$tag" "$sha" -m "Release $tag"
 git push "$remote" "refs/tags/$tag"
 ```
 
-Si el tag activa un workflow, identifica la ejecución por host, proyecto, workflow, tag y SHA, y espera su resultado. No tomes el último run como evidencia por defecto. Descarga los paquetes de esa versión desde el origen autorizado y comprueba los checksums contra los bytes descargados. Ejecuta el artefacto para comprobar su versión y una prueba real del cambio.
+### Verifica los bytes publicados
+
+Si el tag activa un workflow, identifica la ejecución por host, proyecto, workflow, tag y SHA, y espera su resultado. No tomes el último run como evidencia por defecto. Descarga desde la release del tag explícito y verifica el listado y los SHA-256 de los paquetes servidos contra el manifiesto del lote validado (manual o del workflow). Si no puedes vincular el manifiesto al lote, no declares la verificación completa. Ejecuta el artefacto descargado para comprobar su versión y una prueba real del cambio, sin recompilar. Si se pidió actualizar una instalación, hazlo desde la release verificada y comprueba la versión instalada.
 
 Si falla la publicación, detente. No muevas el tag ni subas archivos por un procedimiento improvisado. Otro tag exige volver a comprobar las puertas aplicables para su SHA y obtener nueva autorización.
 
