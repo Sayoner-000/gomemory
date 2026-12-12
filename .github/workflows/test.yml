@@ -13,7 +13,25 @@ permissions:
 
 jobs:
   core:
+    # Conservar este nombre: la protección de main lo exige.
     name: núcleo Go, cobertura y runner (Linux)
+    needs: [go-tests, go-race, go-coverage]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir el éxito de los tres controles Linux
+        env:
+          GO_TESTS: ${{ needs.go-tests.result }}
+          GO_RACE: ${{ needs.go-race.result }}
+          GO_COVERAGE: ${{ needs.go-coverage.result }}
+        run: |
+          if [[ "$GO_TESTS" != success || "$GO_RACE" != success || "$GO_COVERAGE" != success ]]; then
+            echo "::error::Linux: pruebas=$GO_TESTS carreras=$GO_RACE cobertura=$GO_COVERAGE"
+            exit 1
+          fi
+
+  go-tests:
+    name: Pruebas Go e instalación (Linux)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -49,8 +67,28 @@ jobs:
           GOMEMORY_BIN_DIR="$bin" bash scripts/install.sh </dev/null
           "$bin/mem" version
 
+  go-race:
+    name: Detector de carreras (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
       - name: Detector de carreras en las rutas afectadas
         run: go test -race ./application/usecases ./adapters/secondary/persistence ./adapters/primary/cli -count=1
+
+  go-coverage:
+    name: Cobertura combinada (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
 
       - name: Cobertura combinada (umbral 80 %)
         run: |
