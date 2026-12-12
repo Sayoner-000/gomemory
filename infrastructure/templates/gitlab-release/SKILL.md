@@ -40,6 +40,7 @@ Cada `push`, PR/MR y tag consume minutos de runners y tiempo de espera. Reduce e
 3. **Agrupa correcciones tras feedback o fallo de CI:** si hay que corregir algo en un PR/MR abierto, reúne todos los arreglos en local, verifica y haz un solo push de actualización.
 4. **No dispares releases en cambios intermedios:** un cambio que no se va a publicar no sube versión ni crea tag. En repos con `develop`, acumula trabajo en `develop` y promueve a `main` solo cuando corresponda publicar.
 5. **Reutiliza evidencia válida:** si un SHA ya tiene los checks exigidos en verde y no cambió ninguna punta relevante, no relances pipelines ni fuerces commits vacíos.
+6. **Paraleliza los controles independientes:** al diseñar u optimizar el workflow, ejecuta en paralelo los controles de CI que no dependan entre sí. Conserva las dependencias reales, los controles obligatorios y sus umbrales. Cada proyecto define qué controles exige y los declara en su workflow y sus reglas de protección. Si un único check obligatorio agrupa varios controles, solo debe aprobar si todos sus controles terminan con éxito. Un fallo, una cancelación, una omisión o un resultado ausente bloquean el merge. Configura el agregador para que evalúe esos estados aunque una dependencia no termine con éxito; no dejes que quede omitido en esos casos.
 
 ## 1. Cierra la unidad de cambio
 
