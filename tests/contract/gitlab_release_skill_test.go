@@ -42,6 +42,9 @@ func TestGitlabReleaseSkillProtocol(t *testing.T) {
 		"actions/workflows", "rules/branches", "check-runs", "ci_config_path", "external_status_checks",
 		"visibilidad incompleta", "CI Skip para esta publicación", "autorización explícita para publicar",
 		"sin recompilar",
+		"Paraleliza los controles independientes",
+		"solo debe aprobar si todos sus controles terminan con éxito",
+		"Un fallo, una cancelación, una omisión o un resultado ausente bloquean el merge",
 	} {
 		if !strings.Contains(body, guard) {
 			t.Errorf("falta la consulta o salvaguarda %q", guard)
