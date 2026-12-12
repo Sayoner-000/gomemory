@@ -8,7 +8,7 @@ import (
 // FR-005: el protocolo se refiere al binario del PATH (`mem …`). `./mem` solo
 // aparece una vez, como alternativa para instalaciones sin binario global.
 func TestIntegrationBlock_UsaElBinarioDelPath(t *testing.T) {
-	b := buildIntegrationBlock()
+	b := buildIntegrationBlock("es")
 	if n := strings.Count(b, "./mem"); n != 1 {
 		t.Errorf("./mem aparece %d veces; solo debe quedar la nota de alternativa", n)
 	}

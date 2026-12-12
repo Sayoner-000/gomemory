@@ -215,9 +215,9 @@ func TestHCD016AgySkillsAreManagedForUninstall(t *testing.T) {
 }
 
 func TestInspectAgyEntry_FlexibleVersion(t *testing.T) {
+	// HCD-101 (H-04): el diagnóstico exige el grupo completo del instalador.
 	home := t.TempDir()
-	hooks := `{"gomemory-lifecycle":{"SessionStart":[{"command":"mem hook agy SessionStart"}],"PreInvocation":[{"command":"mem hook agy PreInvocation"}]}}`
-	writeAgyFile(t, home, "hooks.json", hooks)
+	writeAgyInstalledHooks(t, home, nil)
 
 	ch := InspectAgyEntry(home, "1.4.12")
 	if ch.State != domain.StateOK {
@@ -239,7 +239,7 @@ func TestInspectAgyEntry_FlexibleVersion(t *testing.T) {
 // compatibles; una versión sin comprobar no tiene corrección automática.
 func TestInspectAgyEntry_SeriesComprobadas(t *testing.T) {
 	home := t.TempDir()
-	writeAgyFile(t, home, "hooks.json", `{"gomemory-lifecycle":{"PreInvocation":[{"command":"mem hook agy PreInvocation"}]}}`)
+	writeAgyInstalledHooks(t, home, nil)
 	// 1.5 se comprobó en HCD-100 (docs/evidence/hcd100/agy-1.5.28.md).
 	for _, v := range []string{"1.4.12", "1.4.13", "1.5.25", "1.5.28"} {
 		if ch := InspectAgyEntry(home, v); ch.State != domain.StateOK || ch.NoRemedy {

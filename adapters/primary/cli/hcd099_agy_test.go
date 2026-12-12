@@ -36,13 +36,13 @@ func agyFirstInvocation(t *testing.T, input string) agyPlan {
 }
 
 func TestHCD099PlanSlashCommandEntersPlan(t *testing.T) {
-	for _, input := range []string{"/plan me gusta la asistencia", "  /PLAN", "/grill-me revisa esto", "revisa /plan, por favor"} {
+	for _, input := range []string{"/plan me gusta la asistencia", "  /PLAN", "/grill-me revisa esto"} {
 		_, payload := agyPromptCall(t, agyFirstInvocation(t, input))
 		if payload["permission_mode"] != "plan" {
 			t.Errorf("%q: permission_mode = %v, quiero plan", input, payload["permission_mode"])
 		}
 	}
-	for _, input := range []string{"explica /planning", "haz un plan", "", "/plans"} {
+	for _, input := range []string{"explica /planning", "haz un plan", "", "/plans", "revisa /plan, por favor"} {
 		_, payload := agyPromptCall(t, agyFirstInvocation(t, input))
 		if _, ok := payload["permission_mode"]; ok {
 			t.Errorf("%q: no es /plan y trae permission_mode=%v", input, payload["permission_mode"])

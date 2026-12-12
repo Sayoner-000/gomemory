@@ -299,9 +299,11 @@ func agyApprovalGateSection(dialect hookDialect, payload map[string]any, lang st
 	return domain.HookSection{Name: "hcd_gate", Priority: domain.HookPriorityPlan, Text: ResolveHint(lang, "agy_plan_approved_gate")}, true
 }
 
-// agyPlanCommand reconoce /plan (o /grill-me) como palabra del prompt, con el
-// mismo patrón que usa agy-gomemory para su aviso de plan.
-var agyPlanCommand = regexp.MustCompile(`(?i)(?:^|\s)/(?:plan|grill-me)(?:$|\s|[,.:;?!])`)
+// agyPlanCommand reconoce /plan (o /grill-me) solo como comando inicial del
+// prompt, como lo escribe agy (lastUserInput empieza por /plan). Una ruta
+// como /plan.md o una mención en medio del texto consumían la entrega única
+// del método de plan (HCD-101, Q1).
+var agyPlanCommand = regexp.MustCompile(`(?i)^\s*/(?:plan|grill-me)(?:$|\s)`)
 
 func cleanAgyArg(s string) string {
 	return strings.Trim(strings.TrimSpace(s), "\"")
@@ -457,10 +459,19 @@ func (agyPendingStore) path(dir, conv string) string {
 	return filepath.Join(dir, persistence.MemDir, ".agy-pending-"+expandSessionKey(conv))
 }
 
+// push añade text a la cola salvo que ya esté: varias ask_question en un
+// turno piden el mismo aviso y agy lo recibía repetido (HCD-101, H-02).
 func (s agyPendingStore) push(dir, conv, text string) {
 	p := s.path(dir, conv)
 	if p == "" {
 		return
+	}
+	if data, err := os.ReadFile(p); err == nil {
+		for _, queued := range strings.Split(string(data), agyPendingSep) {
+			if queued == text {
+				return
+			}
+		}
 	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {

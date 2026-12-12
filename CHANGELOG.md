@@ -7,6 +7,19 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.71.1] - 2026-12-11
+
+### Changed
+
+- agy: `/plan` y `/grill-me` solo se reconocen como comando al inicio del prompt, seguidos de fin o de un espacio. Antes contaban en cualquier posición, así que una ruta como `/plan.md` o una mención como «no uses /plan aquí» activaban el modo plan, gastaban la entrega única del método de la sesión y registraban una entrada `plan_entry` falsa. «revisa /plan, por favor» ya no entra en plan (HCD-101, H-01).
+- Las instrucciones MCP (`initialize.instructions`) siguen el idioma del proyecto (`language` en `.memory/settings.json`). Salen de la plantilla `infrastructure/templates/locales/<código>/mcp_instructions.md.tmpl`, y el texto en español no cambia. Como el bloque viaja al conectar, tras `mem lang` hace falta reconectar el servidor MCP para verlo en el idioma nuevo (HCD-101, H-03).
+
+### Fixed
+
+- agy: varias `ask_question` en un turno dejaban el aviso para guardar decisiones repetido una vez por pregunta en el siguiente `PreInvocation`. Ahora la cola por conversación no admite textos repetidos (HCD-101, H-02).
+- `mem doctor` marca como desactualizado el canal de agy cuando `~/.gemini/config/hooks.json` no cubre todos los eventos y filtros que pone el instalador, por ejemplo un filtro de `PreToolUse` anterior a v2.71.0 sin `ask_question`. Antes salía OK aunque el aviso de decisiones no llegara nunca. Se corrige con `mem setup-mcp --scope global --agents agy` o `mem doctor --fix` (HCD-101, H-04).
+- Se añade el informe de la auditoría ACR+ADM de v2.71.0 ([docs/audits/2026-12-11-acr-adm-project.md](docs/audits/2026-12-11-acr-adm-project.md)), cuyos cuatro hallazgos corrige HCD-101.
+
 ## [v2.71.0] - 2026-12-10
 
 ### Added

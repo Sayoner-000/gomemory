@@ -14,7 +14,7 @@ import (
 // los agentes: la orientación es neutral y nombra a Codex como ejemplo, no
 // como regla exclusiva.
 func TestIntegrationBlock_OrientaALaCompresionEnOrigen(t *testing.T) {
-	block := buildIntegrationBlock()
+	block := buildIntegrationBlock("es")
 	for _, want := range []string{"recuperación comprimida en origen", "`search_code`", "`get_symbol`", "Codex"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("el protocolo debe contener %q", want)
@@ -46,7 +46,7 @@ func TestIntegrationBlock_PrioridadCondicionalPorCapacidad(t *testing.T) {
 		t.Fatal("el fixture T003 no declara casos")
 	}
 
-	block := buildIntegrationBlock()
+	block := buildIntegrationBlock("es")
 
 	// C-004: cada caso del fixture se ejecuta contra el bloque. Las
 	// afirmaciones prohibidas son abstractas; esta tabla fija cada una a una

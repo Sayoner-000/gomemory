@@ -10,7 +10,7 @@ import (
 // los agentes leen. Es lo que hace universal la cobertura sin escribir una
 // integración por agente.
 func TestIntegrationBlock_DeclaraElDisparadorDeModoPlan(t *testing.T) {
-	b := buildIntegrationBlock()
+	b := buildIntegrationBlock("es")
 
 	if !strings.Contains(b, "get_plan_context") {
 		t.Error("el bloque debe nombrar la tool get_plan_context")
@@ -28,7 +28,7 @@ func TestIntegrationBlock_DeclaraElDisparadorDeModoPlan(t *testing.T) {
 // planificación. La feature 008 se hizo para reducir esa huella, y el método
 // completo llega por la llamada, no por aquí.
 func TestIntegrationBlock_SeccionDeModoPlanEsBreve(t *testing.T) {
-	b := buildIntegrationBlock()
+	b := buildIntegrationBlock("es")
 
 	idx := strings.Index(b, "### Al entrar en modo plan")
 	if idx < 0 {
@@ -68,7 +68,7 @@ func TestProtocolVersionMarker_SubioAV9(t *testing.T) {
 // quedar antes de ese punto para no depender del resto del bloque.
 func TestIntegrationBlock_ReglasSobrevivenAlTruncado(t *testing.T) {
 	const corteObservado = 3800
-	block := buildIntegrationBlock()
+	block := buildIntegrationBlock("es")
 	if len(block) <= corteObservado {
 		return
 	}

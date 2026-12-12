@@ -235,6 +235,12 @@ func InspectAgyEntry(home, version string) domain.ActivationChannel {
 	case !bytes.Contains(data, []byte("hook agy PreInvocation")):
 		ch.State = domain.StateOutdated
 		ch.Detail = "grupo manual en " + path + "; reemplázalo con mem install --agents agy"
+	case !agyExpandWired(home):
+		// Mismo contrato que el instalador: un matcher anterior (sin
+		// ask_question) dejaba sin aviso de decisiones y aun así salía OK
+		// (HCD-101, H-04).
+		ch.State = domain.StateOutdated
+		ch.Detail = "hooks de gomemory incompletos o de otra versión en " + path + "; reaplícalos con mem install --agents agy"
 	case !isAgyVersionCompatible(version):
 		// Reinstalar no cambia la versión de agy: no hay comando que lo corrija.
 		ch.State = domain.StateOutdated

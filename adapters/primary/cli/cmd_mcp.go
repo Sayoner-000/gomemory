@@ -105,6 +105,12 @@ func autoStartMCPSession(deps *Deps, project string) {
 // tests puedan levantar el servidor real sobre un transporte en memoria sin
 // pasar por stdio (feature 020, research.md §3).
 func newMCPServer(deps *Deps, root, project string) *mcp.Server {
+	// El idioma configurado del proyecto elige la plantilla de las
+	// instrucciones (HCD-101, H-03); vacío es el predeterminado.
+	lang := ""
+	if deps != nil && deps.SettingsRepo != nil {
+		lang = deps.SettingsRepo.Read(root).Language
+	}
 	// Instructions viaja en la respuesta initialize del MCP: el protocolo de
 	// memoria queda disponible para cualquier cliente MCP compatible, sin
 	// depender de archivos de instrucciones. Algunos clientes truncan este
@@ -113,7 +119,7 @@ func newMCPServer(deps *Deps, root, project string) *mcp.Server {
 		Name:    "gomemory",
 		Version: version.Version,
 	}, &mcp.ServerOptions{
-		Instructions: buildIntegrationBlock(),
+		Instructions: buildIntegrationBlock(lang),
 		// HCD-073 (Q1): un ServerCapabilities no nulo sustituye el valor por
 		// defecto del SDK (que anuncia logging). gomemory no emite logs MCP y
 		// Logging es obsoleto en 2026-07-28; tools y resources siguen
