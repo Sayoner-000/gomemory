@@ -14,6 +14,41 @@ import (
 
 const gitlabReleaseMark = ".gomemory-skill.json"
 
+func TestGitlabReleaseSkillProtocol(t *testing.T) {
+	s := newLifecycleSandbox(t)
+	p := s.Project("release-protocol")
+	r := s.Run("", p, "skill", "gitlab-release")
+	if r.ExitCode != 0 || r.Stdout != readAll(t, "../../skills/gitlab-release/SKILL.md") {
+		t.Fatalf("mem skill no coincide con la copia descargable (exit=%d): %s", r.ExitCode, r.Stderr)
+	}
+	body := r.Stdout
+	steps := []string{
+		"Por defecto, solo integra",
+		"### Consulta temprana de CI",
+		"## 2. Prepara la versión antes del primer push",
+		"## 3. Envía el cambio por su rama",
+		"### Un solo lote por SHA final",
+		"### Verifica los bytes publicados",
+	}
+	pos := 0
+	for _, step := range steps {
+		i := strings.Index(body[pos:], step)
+		if i < 0 {
+			t.Fatalf("falta el paso del protocolo o está fuera de orden: %q", step)
+		}
+		pos += i + len(step)
+	}
+	for _, guard := range []string{
+		"actions/workflows", "rules/branches", "check-runs", "ci_config_path", "external_status_checks",
+		"visibilidad incompleta", "CI Skip para esta publicación", "autorización explícita para publicar",
+		"sin recompilar",
+	} {
+		if !strings.Contains(body, guard) {
+			t.Errorf("falta la consulta o salvaguarda %q", guard)
+		}
+	}
+}
+
 func TestGitlabReleaseSkillDesinstalacion(t *testing.T) {
 	s := newLifecycleSandbox(t)
 	p := s.Project("gitlab-release")
