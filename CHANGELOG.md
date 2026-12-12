@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.71.3] - 2026-12-12
+
+### Changed
+
+- El CI ejecuta en paralelo las pruebas Go de Linux, el detector de carreras y la cobertura. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos. Se mantienen los checks de Windows y OpenCode/TypeScript y el umbral de cobertura del 80 % (HCD-104).
+- La skill `gitlab-release` pide ejecutar en paralelo los controles independientes. Si un check obligatorio agrupa varios controles, exige el éxito de todos y bloquea el merge ante fallos, cancelaciones, omisiones o resultados ausentes.
+- Las guías vigentes y el procedimiento de publicación reflejan la versión y los controles actuales.
+
 ## [v2.71.2] - 2026-12-12
 
 ### Changed
