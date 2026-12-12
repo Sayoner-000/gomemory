@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -143,6 +144,79 @@ func TestReleaseCITriggers(t *testing.T) {
 	for _, name := range []string{"núcleo Go, cobertura y runner (Linux)", "Windows (Go y binario del release)", "plugin OpenCode e instalador TypeScript"} {
 		if !strings.Contains(body, "\n    name: "+name+"\n") {
 			t.Errorf("test.yml lost required check %q", name)
+		}
+	}
+}
+
+func TestReleaseCILinuxGate(t *testing.T) {
+	body := strings.ReplaceAll(readAll(t, "../../.github/workflows/test.yml"), "\r\n", "\n")
+	_, jobBlock, ok := strings.Cut(body, "\njobs:\n")
+	if !ok {
+		t.Fatal("falta el bloque jobs")
+	}
+	jobs := make(map[string]string)
+	var id string
+	for _, line := range strings.Split(jobBlock, "\n") {
+		if name := strings.TrimPrefix(line, "  "); name != line && !strings.HasPrefix(name, " ") && strings.HasSuffix(name, ":") {
+			id = strings.TrimSuffix(name, ":")
+			continue
+		}
+		jobs[id] += line + "\n"
+	}
+	gate := jobs["core"]
+	for _, marker := range []string{
+		"    name: núcleo Go, cobertura y runner (Linux)\n",
+		"    needs: [go-tests, go-race, go-coverage]\n",
+		"    if: ${{ always() }}\n",
+	} {
+		if !strings.Contains(gate, marker) {
+			t.Errorf("falta en el check obligatorio: %q", marker)
+		}
+	}
+	workers := []struct{ id, env, command string }{
+		{"go-tests", "GO_TESTS", "go test ./... -count=1"},
+		{"go-race", "GO_RACE", "go test -race ./application/usecases ./adapters/secondary/persistence ./adapters/primary/cli -count=1"},
+		{"go-coverage", "GO_COVERAGE", `GOMEMORY_COVERAGE_OUTPUT="$RUNNER_TEMP/coverage" bash scripts/coverage.sh`},
+	}
+	for _, worker := range workers {
+		if job := jobs[worker.id]; !strings.Contains(job, worker.command) || strings.Contains(job, "\n    needs:") {
+			t.Errorf("%s no ejecuta su comprobación de forma independiente", worker.id)
+		}
+		if !strings.Contains(gate, worker.env+": ${{ needs."+worker.id+".result }}\n") {
+			t.Errorf("el agregador no recibe el resultado de %s", worker.id)
+		}
+	}
+	if !strings.Contains(jobs["go-tests"], "bash scripts/install.sh") {
+		t.Error("falta la prueba de instalación Linux")
+	}
+	_, script, ok := strings.Cut(gate, "        run: |\n")
+	if !ok {
+		t.Fatal("falta el paso de decisión del check obligatorio")
+	}
+	if runtime.GOOS == "windows" {
+		return // el paso de decisión se ejecuta en Bash en Linux, no en WSL
+	}
+	run := func(changedJob, result string, wantOK bool) {
+		t.Run(changedJob+"/"+result, func(t *testing.T) {
+			cmd := exec.Command("bash", "-c", script)
+			cmd.Env = os.Environ()
+			for _, worker := range workers {
+				value := "success"
+				if worker.id == changedJob {
+					value = result
+				}
+				cmd.Env = append(cmd.Env, worker.env+"="+value)
+			}
+			out, err := cmd.CombinedOutput()
+			if (err == nil) != wantOK || (!wantOK && !strings.Contains(string(out), "::error::")) {
+				t.Fatalf("resultado del agregador: %v, salida: %s", err, out)
+			}
+		})
+	}
+	run("todos", "success", true)
+	for _, worker := range workers {
+		for _, result := range []string{"failure", "cancelled", "skipped", ""} {
+			run(worker.id, result, false)
 		}
 	}
 }
