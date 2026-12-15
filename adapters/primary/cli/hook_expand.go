@@ -581,9 +581,13 @@ func hcdEditWithoutUnit(ctx context.Context, d hookExpandDeps, sig domain.Expand
 }
 
 // hcdEditOnProtectedBranch devuelve la rama protegida si se edita código con
-// una unidad HCD activa en ella (HCD-089); "" en otro caso. Lee .git/HEAD sin
-// lanzar git para caber en el plazo del hook; ante cualquier error no avisa.
+// una unidad HCD activa en ella y hcd_git_flow=per-unit (HCD-089, HCD-107);
+// "" en otro caso. Lee .git/HEAD sin lanzar git para caber en el plazo del
+// hook; ante cualquier error no avisa.
 func hcdEditOnProtectedBranch(ctx context.Context, d hookExpandDeps, sig domain.ExpandSignals) string {
+	if domain.ParseHCDGitFlow(d.settings.HCDGitFlow) != domain.HCDGitFlowPerUnit {
+		return ""
+	}
 	if d.hcdActive == nil || sig.Event != domain.ExpandPreTool || sig.Tool != domain.ToolFile || !domain.IsHCDCodePath(sig.FilePath) {
 		return ""
 	}

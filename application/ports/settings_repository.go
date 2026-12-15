@@ -159,6 +159,9 @@ type SettingsData struct {
 	// ProtectedBranches: ramas protegidas de la ceremonia HCD (HCD-089).
 	// Vacía = domain.DefaultProtectedBranches.
 	ProtectedBranches []string `json:"protected_branches,omitempty"`
+	// HCDGitFlow: política de consejos Git de la ceremonia HCD (HCD-107):
+	// "off" (por defecto), "batch" o "per-unit".
+	HCDGitFlow string `json:"hcd_git_flow,omitempty"`
 }
 
 type SettingsRepository interface {

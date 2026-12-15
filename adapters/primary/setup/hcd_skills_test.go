@@ -47,7 +47,7 @@ func TestHCDSkillsShareRulesAndCoverMVPCommands(t *testing.T) {
 		}
 	}
 	var bodies []string
-	common := []string{"**Motor primero.**", "**Sin motor no hay avance.**", "**Las mutaciones van por el motor.**", "**Preguntar antes que suponer.**", "**Aprobación citada.**", "**La casilla no es la prueba.**", "**Siguiente paso.**", "**Privacidad.**", "**La Constitución y el Playbook mandan.**"}
+	common := []string{"**Motor primero.**", "**Sin motor no hay avance.**", "**Las mutaciones van por el motor.**", "**Preguntar antes que suponer.**", "**Aprobación citada.**", "**La casilla no es la prueba.**", "**Siguiente paso único.**", "**Privacidad.**", "**Normas sin relecturas.**"}
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue

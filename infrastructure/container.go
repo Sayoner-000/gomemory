@@ -170,6 +170,7 @@ func NewContainer(root, channel string) (*Container, error) {
 	hcdUC := usecases.NewHCD(persistence.NewHCDStore(db, project), hcdfiles.Workspace{Root: root}, clock.SystemClock{}, func() string { return uuid.Must(uuid.NewV7()).String() }, string(unitTemplate))
 	hcdUC.ConfigureDefinitionReviews(persistence.NewHCDStore(db, project))
 	hcdUC.ConfigureBranches(settings.ProtectedBranches)
+	hcdUC.ConfigureGitFlow(domain.ParseHCDGitFlow(settings.HCDGitFlow))
 	historyRepo := persistence.NewDecisionHistoryRepository(db)
 	hcdUC.ConfigureDecisions(historyRepo, project)
 	// Historial de decisiones (HCD-046): backfill y consulta de las fichas.
@@ -224,6 +225,10 @@ func NewContainer(root, channel string) (*Container, error) {
 		codeProviders = buildCodeProviders(root, settings)
 	}
 	contextBuilder.CodeProviders = codeProviders
+	hcdUC.ConfigureImpactAnalyzer(usecases.NewCompositeImpactAnalyzer(
+		firstCodeImpact(codeProviders),
+		usecases.NewGoGraphImpactAnalyzer(codeGraphRepo, project),
+	))
 
 	// Registro de uso (feature 020): el repositorio y el grabador son
 	// opcionales en toda dependencia que los reciba. sessRepo.Active se
@@ -570,6 +575,15 @@ func firstCodeRelations(providers []ports.CodeGraphProvider) ports.CodeRelations
 	for _, p := range providers {
 		if r, ok := p.(ports.CodeRelations); ok {
 			return r
+		}
+	}
+	return nil
+}
+
+func firstCodeImpact(providers []ports.CodeGraphProvider) ports.CodeImpactAnalyzer {
+	for _, p := range providers {
+		if a, ok := p.(ports.CodeImpactAnalyzer); ok {
+			return a
 		}
 	}
 	return nil

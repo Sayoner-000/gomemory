@@ -11,6 +11,7 @@ import (
 	"mem/adapters/secondary/hcdfiles"
 	"mem/adapters/secondary/persistence"
 	"mem/application/usecases"
+	"mem/domain"
 )
 
 func hasWarning(ws []string, sub string) bool {
@@ -24,6 +25,7 @@ func hasWarning(ws []string, sub string) bool {
 
 func TestHCD089ShowSuggestsBranch(t *testing.T) {
 	env, ctx := newHCDEnv(t), context.Background()
+	env.uc.ConfigureGitFlow(domain.HCDGitFlowPerUnit)
 	gitIn(t, env.root, "checkout", "-qB", "main")
 	view, err := env.uc.Start(ctx, usecases.HCDStartInput{Kind: "fix", Lane: "fast", Title: "Guardado pierde datos", Why: "w", Intent: "i"})
 	if err != nil {
@@ -31,29 +33,34 @@ func TestHCD089ShowSuggestsBranch(t *testing.T) {
 	}
 	want := "git switch -c 'bugfix/HCD-001-guardado-pierde-datos'"
 	if !hasWarning(view.Warnings, want) || !hasWarning(view.Warnings, "«main»") {
-		t.Fatalf("start en main debe sugerir %q: %v", want, view.Warnings)
+		t.Fatalf("start en main con per-unit debe sugerir %q: %v", want, view.Warnings)
 	}
 	if hasWarning(view.Warnings, "sin guardar") {
 		t.Fatalf("solo el documento hcd/ no es un cambio sin guardar: %v", view.Warnings)
 	}
 
+	// HCD-107: Show no repite el aviso de rama; expone el dato en view.Git.
 	writeIn(t, env.root, "save.go", "package save // wip\n")
 	view, _ = env.uc.Show(ctx, "")
-	if !hasWarning(view.Warnings, "sin guardar") {
-		t.Fatalf("con cambios de código debe avisar: %v", view.Warnings)
+	if hasWarning(view.Warnings, "git switch") {
+		t.Fatalf("Show no debe repetir el aviso de rama: %v", view.Warnings)
+	}
+	if view.Git == nil || !view.Git.Dirty || !view.Git.Protected {
+		t.Fatalf("view.Git debe reflejar dirty y protected: %+v", view.Git)
 	}
 
+	// En rama de trabajo, ni siquiera Start avisaría.
 	gitIn(t, env.root, "switch", "-qc", "bugfix/HCD-001-guardado-pierde-datos")
 	view, _ = env.uc.Show(ctx, "")
-	if hasWarning(view.Warnings, "git switch") {
-		t.Fatalf("en la rama de trabajo no se avisa: %v", view.Warnings)
+	if view.Git == nil || view.Git.Protected {
+		t.Fatalf("en la rama de trabajo protected debe ser false: %+v", view.Git)
 	}
 
 	gitIn(t, env.root, "switch", "-q", "main")
 	env.uc.ConfigureBranches([]string{"trunk"})
 	view, _ = env.uc.Show(ctx, "")
-	if hasWarning(view.Warnings, "git switch") {
-		t.Fatalf("con ramas protegidas del proyecto, main no avisa: %v", view.Warnings)
+	if view.Git == nil || view.Git.Protected {
+		t.Fatalf("con ramas protegidas del proyecto, main no es protegida: %+v", view.Git)
 	}
 }
 
@@ -70,12 +77,13 @@ func TestHCD089NoGitSuggestsInit(t *testing.T) {
 	}
 	n := 0
 	uc := usecases.NewHCD(persistence.NewHCDStore(db, "p"), hcdfiles.Workspace{Root: root}, &hcdTickClock{t: time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)}, func() string { n++; return fmt.Sprintf("id-%d", n) }, string(tpl))
+	uc.ConfigureGitFlow(domain.HCDGitFlowPerUnit)
 	view, err := uc.Start(context.Background(), usecases.HCDStartInput{Kind: "feature", Lane: "fast", Title: "Sin repositorio", Why: "w", Intent: "i"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !hasWarning(view.Warnings, "git init") || !hasWarning(view.Warnings, "commit") {
-		t.Fatalf("sin git debe proponer git init y commit inicial: %v", view.Warnings)
+		t.Fatalf("sin git en per-unit debe proponer git init y commit inicial: %v", view.Warnings)
 	}
 	if hasWarning(view.Warnings, "git switch") {
 		t.Fatalf("sin git no se propone rama: %v", view.Warnings)
@@ -84,6 +92,7 @@ func TestHCD089NoGitSuggestsInit(t *testing.T) {
 
 func TestHCD089CloseSuggestsCommit(t *testing.T) {
 	env, ctx := newHCDEnv(t), context.Background()
+	env.uc.ConfigureGitFlow(domain.HCDGitFlowPerUnit)
 	gitIn(t, env.root, "checkout", "-qB", "main")
 	view, err := env.uc.Start(ctx, usecases.HCDStartInput{Kind: "technical", Lane: "fast", Title: "Ramas de trabajo", Why: "w", Intent: "i"})
 	if err != nil {

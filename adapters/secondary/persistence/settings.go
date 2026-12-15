@@ -178,6 +178,9 @@ type Settings struct {
 	// ProtectedBranches son las ramas en las que la ceremonia HCD sugiere no
 	// trabajar una unidad (HCD-089). Ausente/vacía = domain.DefaultProtectedBranches.
 	ProtectedBranches []string `json:"protected_branches,omitempty"`
+	// HCDGitFlow controla la política Git de la ceremonia HCD (HCD-107):
+	// "off" (por defecto), "batch" o "per-unit".
+	HCDGitFlow string `json:"hcd_git_flow,omitempty"`
 }
 
 // Defaults de la huella de contexto (feature 008). En CARACTERES emitidos salvo

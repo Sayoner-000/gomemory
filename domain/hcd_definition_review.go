@@ -34,6 +34,7 @@ type HCDDefinitionReviewPayload struct {
 	Reason    string              `json:"reason,omitempty"`
 	Findings  []HCDReviewFinding  `json:"findings,omitempty"`
 	FindingID string              `json:"finding_id,omitempty"`
+	Recheck   bool                `json:"recheck,omitempty"`
 }
 
 type HCDDefinitionReviewEvent struct {
@@ -130,6 +131,41 @@ func (e HCDDefinitionReviewEvent) Validate() error {
 	return nil
 }
 
+// splashRoundHistory resume las rondas splash completadas en la unidad y los
+// hallazgos que quedaron abiertos tras la última ronda completada (HCD-107).
+func splashRoundHistory(history []HCDDefinitionReviewEvent, excludeOp HCDReviewOperationID) (rounds int, openIDs []string, openSet map[string]bool) {
+	lastCompleteIdx := -1
+	for i, h := range history {
+		if h.Kind != "splash" || (excludeOp != "" && h.OperationID == excludeOp) {
+			continue
+		}
+		if h.Action == "complete" {
+			rounds++
+			lastCompleteIdx = i
+		}
+	}
+	openSet = map[string]bool{}
+	if lastCompleteIdx < 0 {
+		return rounds, nil, openSet
+	}
+	last := history[lastCompleteIdx]
+	dismissed := map[string]bool{}
+	for _, h := range history[lastCompleteIdx+1:] {
+		if h.Kind == "splash" && h.Revision == last.Revision && h.Action == "dismiss" && h.Payload.FindingID != "" {
+			if excludeOp == "" || h.OperationID != excludeOp {
+				dismissed[h.Payload.FindingID] = true
+			}
+		}
+	}
+	for _, f := range last.Payload.Findings {
+		if !dismissed[f.ID] && !openSet[f.ID] {
+			openSet[f.ID] = true
+			openIDs = append(openIDs, f.ID)
+		}
+	}
+	return rounds, openIDs, openSet
+}
+
 // ValidateTransition checks that state machine ordering is respected for review events.
 func (e HCDDefinitionReviewEvent) ValidateTransition(history []HCDDefinitionReviewEvent) error {
 	invalid := func(reason string) error {
@@ -141,6 +177,7 @@ func (e HCDDefinitionReviewEvent) ValidateTransition(history []HCDDefinitionRevi
 	if e.Kind != "splash" {
 		return nil
 	}
+	priorRounds, _, priorOpen := splashRoundHistory(history, e.OperationID)
 	var splashEvents []HCDDefinitionReviewEvent
 	for _, h := range history {
 		if h.Revision == e.Revision && h.Kind == "splash" {
@@ -162,6 +199,12 @@ func (e HCDDefinitionReviewEvent) ValidateTransition(history []HCDDefinitionRevi
 		if lastDecision != "accept" {
 			return invalid("start requires active accept")
 		}
+		if priorRounds > 0 && !e.Payload.Recheck {
+			return invalid("full splash round already completed for this unit; use --recheck to re-verify only open findings")
+		}
+		if priorRounds == 0 && e.Payload.Recheck {
+			return invalid("recheck requires a prior completed splash round")
+		}
 		return nil
 	case "complete", "fail", "unavailable":
 		if lastDecision == "skip" {
@@ -171,10 +214,15 @@ func (e HCDDefinitionReviewEvent) ValidateTransition(history []HCDDefinitionRevi
 			return invalid(e.Action + " requires prior start")
 		}
 		postAccept := splashEvents[lastDecisionIdx+1:]
-		var hasStart, completedOrFailed bool
+		var (
+			hasStart          bool
+			startRecheck      bool
+			completedOrFailed bool
+		)
 		for _, h := range postAccept {
 			if h.Action == "start" && h.Payload.AttemptID == e.Payload.AttemptID {
 				hasStart = true
+				startRecheck = h.Payload.Recheck
 			}
 			if (h.Action == "complete" || h.Action == "fail" || h.Action == "unavailable") && h.Payload.AttemptID == e.Payload.AttemptID {
 				if h.OperationID != e.OperationID {
@@ -187,6 +235,16 @@ func (e HCDDefinitionReviewEvent) ValidateTransition(history []HCDDefinitionRevi
 		}
 		if completedOrFailed {
 			return invalid("attempt " + e.Payload.AttemptID + " is already finished")
+		}
+		if e.Action == "complete" && (startRecheck || e.Payload.Recheck) {
+			if !startRecheck {
+				return invalid("recheck complete requires a matching --recheck start")
+			}
+			for _, f := range e.Payload.Findings {
+				if !priorOpen[f.ID] {
+					return invalid("recheck cannot introduce new finding " + f.ID + " outside previously open findings")
+				}
+			}
 		}
 		return nil
 	case "dismiss":

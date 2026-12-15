@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -295,6 +296,190 @@ func RenderUnitTemplate(template string, unit Unit, intent string) string {
 		"{WHY}", ProtectHCDField(unit.Why),
 		"{INTENT}", strings.TrimSpace(ProtectText(intent)),
 	).Replace(strings.Join(out, "\n"))
+}
+
+// AtomicPlanTask es una hoja atómica ejecutable extraída de un plan aprobado
+// para importarla sin re-descomponer en el checklist HCD (HCD-107).
+type AtomicPlanTask struct {
+	Text  string `json:"text"`
+	Check string `json:"check"`
+}
+
+// AtomicPlan es el resultado de parsear un plan de descomposición atómica
+// (árbol Markdown o JSON) para traspasarlo a una unidad HCD (HCD-107).
+type AtomicPlan struct {
+	Objective string           `json:"objective,omitempty"`
+	Intent    string           `json:"intent,omitempty"`
+	Included  string           `json:"included,omitempty"`
+	Excluded  string           `json:"excluded,omitempty"`
+	Tasks     []AtomicPlanTask `json:"tasks"`
+	OpenItems []string         `json:"open_items,omitempty"`
+}
+
+var (
+	planTreePrefix   = regexp.MustCompile(`^[\s│├└─\-*]+`)
+	planIDPrefix     = regexp.MustCompile(`^\[[^\]]+\]\s*`)
+	planTrailingMeta = regexp.MustCompile(`\s*\((?:dep:[^)]*|∥[^)]*)\)\s*$`)
+)
+
+// ParseAtomicPlan interpreta un plan aprobado en formato de árbol atómico
+// (salida de get_plan_context) o en JSON estructurado. Exige al menos una
+// hoja ejecutable (✓) con tarea y comprobación.
+func ParseAtomicPlan(raw string) (AtomicPlan, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return AtomicPlan{}, fmt.Errorf("%w: el plan está vacío", ErrValidation)
+	}
+	if strings.HasPrefix(trimmed, "{") {
+		var p AtomicPlan
+		if err := json.Unmarshal([]byte(trimmed), &p); err != nil {
+			return AtomicPlan{}, fmt.Errorf("%w: plan JSON inválido: %v", ErrValidation, err)
+		}
+		if strings.TrimSpace(p.Objective) == "" && strings.TrimSpace(p.Intent) != "" {
+			p.Objective = strings.TrimSpace(p.Intent)
+		}
+		p.Objective = ProtectHCDField(p.Objective)
+		p.Included = ProtectHCDField(p.Included)
+		p.Excluded = ProtectHCDField(p.Excluded)
+		var clean []AtomicPlanTask
+		for _, t := range p.Tasks {
+			text := sanitizePlanTaskText(t.Text)
+			check := ProtectHCDField(t.Check)
+			if text == "" || check == "" {
+				continue
+			}
+			clean = append(clean, AtomicPlanTask{Text: text, Check: check})
+		}
+		if len(clean) == 0 {
+			return AtomicPlan{}, fmt.Errorf("%w: el plan JSON no contiene tareas válidas con comprobación", ErrValidation)
+		}
+		p.Tasks = clean
+		return p, nil
+	}
+
+	var plan AtomicPlan
+	var topBranches []string
+	for _, rawLine := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || strings.HasPrefix(line, "```") {
+			continue
+		}
+		if v, ok := strings.CutPrefix(line, "🎯"); ok {
+			if plan.Objective == "" {
+				plan.Objective = ProtectHCDField(strings.TrimSpace(v))
+			}
+			continue
+		}
+		if k, v, ok := strings.Cut(line, ":"); ok {
+			switch strings.ToLower(strings.TrimSpace(k)) {
+			case "objetivo", "goal", "intención", "intent":
+				if plan.Objective == "" {
+					plan.Objective = ProtectHCDField(strings.TrimSpace(v))
+				}
+				continue
+			case "incluido", "included":
+				if plan.Included == "" {
+					plan.Included = ProtectHCDField(strings.TrimSpace(v))
+				}
+				continue
+			case "excluido", "excluded":
+				if plan.Excluded == "" {
+					plan.Excluded = ProtectHCDField(strings.TrimSpace(v))
+				}
+				continue
+			}
+		}
+
+		body := planTreePrefix.ReplaceAllString(line, "")
+		body = planIDPrefix.ReplaceAllString(body, "")
+		body = stripPlanTrailingMeta(body)
+
+		if rest, ok := strings.CutPrefix(body, "✓"); ok {
+			text, check, ok := splitPlanTaskAndCheck(strings.TrimSpace(rest))
+			if ok {
+				plan.Tasks = append(plan.Tasks, AtomicPlanTask{Text: text, Check: check})
+			}
+			continue
+		}
+		if rest, ok := strings.CutPrefix(body, "⚠"); ok {
+			if item := ProtectHCDField(strings.TrimSpace(rest)); item != "" {
+				plan.OpenItems = append(plan.OpenItems, item)
+			}
+			continue
+		}
+		// Rama de nivel 1 (`├─ [1] título`) como resumen de respaldo para Incluido.
+		if (strings.HasPrefix(line, "├") || strings.HasPrefix(line, "└")) && body != "" {
+			topBranches = append(topBranches, ProtectHCDField(body))
+		}
+	}
+	if plan.Included == "" && len(topBranches) > 0 {
+		plan.Included = strings.Join(topBranches, "; ")
+	}
+	if len(plan.Tasks) == 0 {
+		return AtomicPlan{}, fmt.Errorf("%w: el plan no contiene hojas atómicas ejecutables (✓ tarea → comprobación)", ErrValidation)
+	}
+	return plan, nil
+}
+
+func stripPlanTrailingMeta(s string) string {
+	for {
+		next := planTrailingMeta.ReplaceAllString(s, "")
+		if next == s {
+			return strings.TrimSpace(s)
+		}
+		s = next
+	}
+}
+
+func splitPlanTaskAndCheck(s string) (text, check string, ok bool) {
+	if i := strings.LastIndex(s, "→"); i >= 0 {
+		text = sanitizePlanTaskText(s[:i])
+		check = ProtectHCDField(s[i+len("→"):])
+		return text, check, text != "" && check != ""
+	}
+	if i := strings.LastIndex(s, "->"); i >= 0 {
+		text = sanitizePlanTaskText(s[:i])
+		check = ProtectHCDField(s[i+2:])
+		return text, check, text != "" && check != ""
+	}
+	return "", "", false
+}
+
+func sanitizePlanTaskText(s string) string {
+	s = strings.ReplaceAll(s, "→", "->")
+	return ProtectHCDField(s)
+}
+
+// RenderUnitFromPlan rellena la plantilla de unidad importando intención,
+// alcance y checklist directamente desde un plan atómico aprobado (HCD-107).
+func RenderUnitFromPlan(template string, unit Unit, intent string, plan AtomicPlan) string {
+	if strings.TrimSpace(intent) == "" {
+		intent = plan.Objective
+	}
+	data := []byte(RenderUnitTemplate(template, unit, intent))
+	if plan.Included != "" || plan.Excluded != "" {
+		inc := plan.Included
+		if inc == "" {
+			inc = "pendiente"
+		}
+		exc := plan.Excluded
+		if exc == "" {
+			exc = "pendiente"
+		}
+		data = ReplaceSection(data, SectionScope, "Incluido: "+inc+"\nExcluido: "+exc, SectionInaction)
+	}
+	var lines []string
+	nextID := 1
+	if unit.Kind == KindFix && (len(plan.Tasks) == 0 || !strings.HasPrefix(strings.ToLower(plan.Tasks[0].Text), "la reproducción")) {
+		lines = append(lines, "- [ ] 1. La reproducción ya no falla → re-ejecutar la reproducción")
+		nextID = 2
+	}
+	for _, t := range plan.Tasks {
+		lines = append(lines, fmt.Sprintf("- [ ] %d. %s → %s", nextID, sanitizePlanTaskText(t.Text), ProtectHCDField(t.Check)))
+		nextID++
+	}
+	data = ReplaceSection(data, SectionChecklist, strings.Join(lines, "\n"), SectionEvidence)
+	return string(data)
 }
 
 // FullSectionsTemplate es lo que promote añade a un documento fast.

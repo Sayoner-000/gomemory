@@ -25,12 +25,15 @@ var (
 	// consulta (HCD-096, C-09). Nunca incluye init, index, install, uninstall,
 	// uninit ni upgrade.
 	allowedQuerySubcommands = map[string]bool{
-		"status":  true,
-		"sync":    true,
-		"query":   true,
-		"callers": true,
-		"callees": true,
-		"node":    true,
+		"status":   true,
+		"sync":     true,
+		"query":    true,
+		"callers":  true,
+		"callees":  true,
+		"node":     true,
+		"affected": true,
+		"impact":   true,
+		"cycles":   true,
 	}
 )
 

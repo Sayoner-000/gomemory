@@ -25,6 +25,7 @@ func TestHCD089HookWarnsProtectedBranch(t *testing.T) {
 	var rec []recorded
 	d := expandTestDeps(t, &rec)
 	d.hcdActive = activeUnit
+	d.settings.HCDGitFlow = "per-unit"
 	writeGitHead(t, d.root, "ref: refs/heads/main\n")
 
 	first := runHookExpand(context.Background(), d, "pre-tool", "", writePayload("s1"))
@@ -55,6 +56,7 @@ func TestHCD089HookNoWarnOutsideProtected(t *testing.T) {
 		d := expandTestDeps(t, &rec)
 		active := c.active
 		d.hcdActive = func(context.Context) (bool, error) { return active, nil }
+		d.settings.HCDGitFlow = "per-unit"
 		d.settings.ProtectedBranches = c.protected
 		writeGitHead(t, d.root, c.head)
 		if out := runHookExpand(context.Background(), d, "pre-tool", "", writePayload("s-"+c.name)); strings.Contains(out.stdout, "rama protegida") {
@@ -67,6 +69,7 @@ func TestHCD089HookWorktreeGitdir(t *testing.T) {
 	var rec []recorded
 	d := expandTestDeps(t, &rec)
 	d.hcdActive = activeUnit
+	d.settings.HCDGitFlow = "per-unit"
 	gitdir := filepath.Join(t.TempDir(), "wt")
 	if err := os.MkdirAll(gitdir, 0o755); err != nil {
 		t.Fatal(err)

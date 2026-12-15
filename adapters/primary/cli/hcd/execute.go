@@ -11,19 +11,20 @@ import (
 	"mem/application/usecases"
 	"mem/domain"
 	"os"
+	"strconv"
 	"strings"
 )
 
 var (
-	commands = map[string]bool{"start": true, "show": true, "next": true, "clarify": true, "review": true, "approve": true, "verify": true, "analyze": true, "close": true, "cancel": true, "promote": true, "rename": true, "index": true, "history": true, "rectify-red": true}
+	commands = map[string]bool{"start": true, "show": true, "next": true, "clarify": true, "review": true, "approve": true, "verify": true, "analyze": true, "impact": true, "close": true, "cancel": true, "promote": true, "rename": true, "index": true, "history": true, "rectify-red": true}
 	clients  = map[string]bool{"terminal": true, "claude": true, "codex": true, "opencode": true, "tui": true, "antigravity": true, "gemini": true, "agy": true, "pi": true}
 	// Flags que admite cada comando, además de --json y --client.
 	allowedFlags = map[string]map[string]bool{
-		"start":       {"kind": true, "lane": true, "title": true, "why": true, "intent": true},
+		"start":       {"kind": true, "lane": true, "title": true, "why": true, "intent": true, "from-plan": true},
 		"show":        {},
 		"next":        {},
 		"clarify":     {"ask": true, "id": true, "answer": true},
-		"review":      {"kind": true, "action": true, "revision": true, "operation-id": true, "input": true, "quote": true, "attempt": true, "attempt-id": true, "reason": true, "finding": true, "finding-id": true, "id": true},
+		"review":      {"kind": true, "action": true, "revision": true, "operation-id": true, "input": true, "quote": true, "attempt": true, "attempt-id": true, "reason": true, "finding": true, "finding-id": true, "id": true, "recheck": true},
 		"approve":     {"quote": true},
 		"verify":      {"task": true, "stale": true, "expect-fail": true, "manual": true},
 		"rectify-red": {"evidence": true, "reason": true, "quote": true},
@@ -34,8 +35,9 @@ var (
 		"rename":      {"title": true},
 		"index":       {"apply": true},
 		"history":     {"file": true},
+		"impact":      {"files": true, "symbol": true, "file": true, "depth": true, "cycles": true},
 	}
-	boolFlags = map[string]bool{"json": true, "expect-fail": true, "apply": true, "stale": true}
+	boolFlags = map[string]bool{"json": true, "expect-fail": true, "apply": true, "stale": true, "recheck": true, "cycles": true}
 )
 
 type parsed struct {
@@ -143,7 +145,29 @@ func executeWithStdin(deps *clikit.Deps, args []string, stdin io.Reader, out, er
 	data := map[string]any{}
 	switch p.command {
 	case "start":
-		view, err = uc.Start(ctx, usecases.HCDStartInput{Kind: p.flags["kind"], Lane: p.flags["lane"], Title: p.flags["title"], Why: p.flags["why"], Intent: p.flags["intent"], Client: p.client})
+		planRaw := ""
+		if planRef := p.flags["from-plan"]; planRef != "" {
+			var r io.Reader
+			if planRef == "-" {
+				r = stdin
+			} else {
+				f, openErr := os.Open(planRef)
+				if openErr != nil {
+					return emitError(out, errOut, p.json, "validation", fmt.Sprintf("no se pudo leer el plan: %v", openErr))
+				}
+				defer f.Close()
+				r = f
+			}
+			raw, readErr := io.ReadAll(io.LimitReader(r, maxReviewInputBytes+1))
+			if readErr != nil {
+				return emitError(out, errOut, p.json, "validation", fmt.Sprintf("no se pudo leer el plan: %v", readErr))
+			}
+			if len(raw) > maxReviewInputBytes {
+				return emitError(out, errOut, p.json, "validation", fmt.Sprintf("el plan supera el límite de %d bytes", maxReviewInputBytes))
+			}
+			planRaw = string(raw)
+		}
+		view, err = uc.Start(ctx, usecases.HCDStartInput{Kind: p.flags["kind"], Lane: p.flags["lane"], Title: p.flags["title"], Why: p.flags["why"], Intent: p.flags["intent"], PlanRaw: planRaw, Client: p.client})
 	case "show", "next":
 		view, err = uc.Show(ctx, p.id)
 	case "clarify":
@@ -196,6 +220,9 @@ func executeWithStdin(deps *clikit.Deps, args []string, stdin io.Reader, out, er
 		} else if f := p.flags["id"]; f != "" {
 			payload.FindingID = f
 		}
+		if p.flags["recheck"] == "true" {
+			payload.Recheck = true
+		}
 
 		var event domain.HCDDefinitionReviewEvent
 		view, event, err = uc.RecordDefinitionReview(ctx, usecases.HCDDefinitionReviewInput{
@@ -208,18 +235,43 @@ func executeWithStdin(deps *clikit.Deps, args []string, stdin io.Reader, out, er
 			Payload:     payload,
 		})
 		if err == nil {
-			data["event"] = map[string]any{
+			evData := map[string]any{
 				"operation_id": string(event.OperationID),
 				"revision":     string(event.Revision),
 				"kind":         event.Kind,
 				"action":       event.Action,
 				"client":       event.Client,
 			}
+			if event.Payload.Recheck {
+				evData["recheck"] = true
+			}
+			data["event"] = evData
 		}
 	case "approve":
 		view, err = uc.Approve(ctx, usecases.HCDApproveInput{ID: p.id, Quote: p.flags["quote"], Client: p.client})
 	case "analyze":
 		view, findings, err = uc.Analyze(ctx, p.id)
+	case "impact":
+		depth := 0
+		if rawDepth := strings.TrimSpace(p.flags["depth"]); rawDepth != "" {
+			parsedDepth, convErr := strconv.Atoi(rawDepth)
+			if convErr != nil || parsedDepth < 1 {
+				return emitError(out, errOut, p.json, "validation", fmt.Sprintf("--depth inválido: %q", rawDepth))
+			}
+			depth = parsedDepth
+		}
+		var rep domain.HCDImpactReport
+		view, rep, err = uc.Impact(ctx, usecases.HCDImpactInput{
+			ID:            p.id,
+			Files:         splitList(p.flags["files"]),
+			Symbol:        p.flags["symbol"],
+			File:          p.flags["file"],
+			Depth:         depth,
+			IncludeCycles: p.flags["cycles"] == "true",
+		})
+		if err == nil {
+			data["impact"] = &rep
+		}
 	case "verify":
 		var ev domain.Evidence
 		view, ev, err = uc.Verify(ctx, usecases.HCDVerifyInput{ID: p.id, Tasks: splitList(p.flags["task"]), Stale: p.flags["stale"] == "true", Command: p.run, Manual: p.flags["manual"], ExpectFail: p.flags["expect-fail"] == "true"})
@@ -280,6 +332,14 @@ func toResponse(v usecases.HCDView, findings []domain.HCDFinding, data map[strin
 	if _, ok := data["definition_review"]; !ok {
 		data["definition_review"] = v.State.DefinitionReviewSummary()
 	}
+	if v.Git != nil {
+		data["git"] = v.Git
+	}
+	if v.Impact != nil {
+		if _, ok := data["impact"]; !ok {
+			data["impact"] = v.Impact
+		}
+	}
 	var attempts []map[string]any
 	for _, e := range v.State.Evidence {
 		if e.Kind == domain.EvidenceCommand && e.ExpectFail && e.ExitCode == 0 {
@@ -317,6 +377,21 @@ func printText(w io.Writer, r Response) {
 	}
 	for _, warning := range r.Warnings {
 		fmt.Fprintf(w, "  aviso: %s\n", warning)
+	}
+	if rep, ok := r.Data["impact"].(*domain.HCDImpactReport); ok && rep != nil {
+		fmt.Fprintf(w, "Impacto (%s · cobertura %s): %d archivo(s), %d prueba(s) afectada(s)\n", rep.Source, rep.Coverage, len(rep.ChangedFiles), len(rep.AffectedTests))
+		for _, cmd := range rep.SuggestedCommands {
+			fmt.Fprintf(w, "  sugerido: %s\n", cmd)
+		}
+		if rep.SymbolImpact != nil {
+			fmt.Fprintf(w, "  símbolo %s (d=%d): %d afectado(s)\n", rep.SymbolImpact.Symbol, rep.SymbolImpact.Depth, rep.SymbolImpact.TotalAffected)
+		}
+		if rep.Cycles != nil {
+			fmt.Fprintf(w, "  ciclos: %d\n", rep.Cycles.Count)
+		}
+		if rep.Warning != "" {
+			fmt.Fprintf(w, "  aviso: %s\n", rep.Warning)
+		}
 	}
 	fmt.Fprintf(w, "Siguiente: /%s — %s\n", r.NextAction.Skill, r.NextAction.Why)
 }

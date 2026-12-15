@@ -7,6 +7,22 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.73.0] - 2026-12-14
+
+### Added
+
+- `mem hcd start --from-plan <archivo|->` importa un plan atómico aprobado (árbol Markdown o JSON) directamente a la unidad HCD sin volver a descomponer las tareas. Las plantillas de plan (`es`/`en`), `agy_plan_approved_gate`, el protocolo MCP y `get_context` guían este traspaso en todos los agentes (HCD-107).
+- `mem settings --hcd-git-flow off|batch|per-unit` configura la política Git de HCD (`off` por defecto). El estado Git del árbol se expone como dato pasivo en `data.git` (HCD-107).
+- `mem hcd review --kind splash --recheck` impone un tope determinista de una ronda completa de Splash por unidad y acota las revalidaciones a los hallazgos abiertos previos, con resumen `splash_rounds`, `splash_recheck_only` y `splash_open_findings` (HCD-107).
+- `mem hcd impact` mide pruebas afectadas (`codegraph affected -d 1`), impacto por símbolo (`codegraph impact`) y ciclos de importación (`codegraph cycles`) en solo lectura, con respaldo Go interno (`source: go-graph`, `coverage: partial`) y degradación explícita a `none`/`unavailable` (HCD-108).
+- `mem hcd analyze` adjunta `data.impact` de forma no bloqueante y emite un hallazgo informativo `MEDIUM` (`IMPORT-CYCLES`) cuando existen ciclos de importación (HCD-108).
+
+### Changed
+
+- HCD ya no emite avisos imperativos de rama, `git stash` ni `git add -A` por defecto; ramas, commits, PR/MR y releases quedan delegados a `gitlab-release`. El aviso pre-edición en rama protegida solo se activa con `hcd_git_flow=per-unit` (HCD-107).
+- Las 10 skills HCD leen Constitución y Playbook una sola vez al definir (o si cambia `norms_changed`), citan sus huellas en los pasos restantes, tratan `warnings` como informativos frente al único `next_action`, cierran la lente de Splash e integran `mem hcd impact` en `implement`, `verify` y `analyze` (HCD-107, HCD-108).
+- Las guías vigentes y la documentación reflejan la edición v2.73.
+
 ## [v2.72.0] - 2026-12-12
 
 ### Added

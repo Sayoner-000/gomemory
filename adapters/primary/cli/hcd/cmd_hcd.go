@@ -9,11 +9,11 @@ import (
 )
 
 const usage = `Uso: mem hcd <comando> [unidad] [flags] [--json] [--client CLIENTE]
-  start   --kind fix|feature|evolution|technical --lane fast|full --title T --why MOTIVO [--intent I]
+  start   --kind fix|feature|evolution|technical --lane fast|full --title T --why MOTIVO [--intent I] [--from-plan ARCHIVO|-]
   show    [unidad]                 paso, tareas y siguiente skill (no escribe)
   next    [unidad]                 alias de show
   clarify [unidad] --ask 'pregunta' | --id Qn --answer 'respuesta'
-  review  [unidad] --kind socratic|splash --action complete... --revision REV --operation-id ID --input ARCHIVO|-
+  review  [unidad] --kind socratic|splash --action complete... --revision REV --operation-id ID [--recheck] --input ARCHIVO|-
   approve [unidad] --quote 'cita'  aprueba la revisión de la definición (solo carril full)
   verify  [unidad] --task N[,M] [--expect-fail] -- 'comando'
   verify  [unidad] --task N --manual 'observación'
@@ -21,6 +21,8 @@ const usage = `Uso: mem hcd <comando> [unidad] [flags] [--json] [--client CLIENT
   rectify-red [unidad] --evidence ID --reason MOTIVO --quote 'autorización'
                                    rectifica solo un intento rojo que pasó; conserva historial
   analyze [unidad]                 coherencia de la unidad (no escribe)
+  impact  [unidad] [--files f1,f2] [--symbol S] [--file RUTA] [--depth N] [--cycles]
+                                   tests afectados, impacto de símbolo y ciclos (no escribe)
   close   [unidad] --quote 'cita del Implementador'
   cancel  [unidad] --quote 'motivo'
   promote [unidad]                 de la Vía rápida a la ceremonia completa

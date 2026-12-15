@@ -7,22 +7,29 @@ import (
 	"testing"
 )
 
-// HCD-089: las skills de entrada, implementación y cierre proponen la rama de
-// trabajo y el commit/push sin ejecutarlos.
+// HCD-107 (reemplaza el comportamiento por defecto de HCD-089): las skills de
+// entrada, implementación y cierre desacoplan Git de HCD por defecto, delegan
+// ramas/lotes/PRs a gitlab-release y no proponen git stash ni git add -A.
 func TestHCD089SkillsProposeBranchAndCommit(t *testing.T) {
 	want := map[string][]string{
-		"hcd":           {"git switch -c", "warnings", "confirm"},
-		"hcd-implement": {"rama protegida", "warnings"},
-		"hcd-close":     {"git push", "gitlab-release", "warnings"},
+		"hcd":           {"gitlab-release", "data.git", "warnings"},
+		"hcd-implement": {"gitlab-release", "data.git", "warnings"},
+		"hcd-close":     {"gitlab-release", "warnings"},
 	}
 	for name, subs := range want {
 		data, err := os.ReadFile(filepath.Join("../../../infrastructure/templates/hcd", name, "SKILL.md"))
 		if err != nil {
 			t.Fatal(err)
 		}
+		body := string(data)
 		for _, s := range subs {
-			if !strings.Contains(string(data), s) {
+			if !strings.Contains(body, s) {
 				t.Errorf("%s/SKILL.md no menciona %q", name, s)
+			}
+		}
+		for _, forbidden := range []string{"git stash", "git add -A"} {
+			if strings.Contains(body, forbidden) {
+				t.Errorf("%s/SKILL.md no debe mencionar %q", name, forbidden)
 			}
 		}
 	}

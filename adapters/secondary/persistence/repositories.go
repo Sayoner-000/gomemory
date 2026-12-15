@@ -257,6 +257,7 @@ func (r *SettingsRepository) Read(root string) ports.SettingsData {
 		Agents:                          s.Agents,
 		AgentScope:                      s.AgentScope,
 		ProtectedBranches:               s.ProtectedBranches,
+		HCDGitFlow:                      s.HCDGitFlow,
 	}
 }
 
@@ -311,6 +312,7 @@ func (r *SettingsRepository) Write(root string, s ports.SettingsData) error {
 		Agents:                          s.Agents,
 		AgentScope:                      s.AgentScope,
 		ProtectedBranches:               s.ProtectedBranches,
+		HCDGitFlow:                      s.HCDGitFlow,
 	})
 }
 
