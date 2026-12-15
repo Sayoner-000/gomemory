@@ -216,6 +216,25 @@ func TestRunTerminaLosDescendientesAlVencerElPlazo(t *testing.T) {
 	}
 }
 
+// HCD-109 (H-02): Run acota la memoria de salida combinada (stdout + stderr),
+// cancela el árbol al superar maxRunOutput y falla cerrado sin aceptar evidencia verde.
+func TestRunAcotaSalidaYCancelacion(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("el caso usa dd/tr de sh; en Windows Run delega en cmd /C")
+	}
+	root := t.TempDir()
+	w := Workspace{Root: root, Timeout: 5 * time.Second}
+	// Emite >10 MiB combinando stdout y stderr en paralelo para ejercer concurrencia bajo -race.
+	cmd := "(dd if=/dev/zero bs=65536 count=96 2>/dev/null | tr '\\0' 'a') & (dd if=/dev/zero bs=65536 count=96 2>/dev/null | tr '\\0' 'b' >&2) & wait"
+	code, out, err := w.Run(context.Background(), cmd)
+	if err == nil {
+		t.Fatalf("esperado error por salida excedida, obtenido code=%d len(out)=%d err=nil", code, len(out))
+	}
+	if code != -1 || !strings.Contains(err.Error(), "límite") {
+		t.Fatalf("esperado code=-1 y error de límite, obtenido code=%d err=%v", code, err)
+	}
+}
+
 func TestConfigureProcessTree_PidInvalido(t *testing.T) {
 	cmd := exec.Command("echo", "test")
 	configureProcessTree(cmd)

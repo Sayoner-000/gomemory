@@ -22,11 +22,10 @@ var (
 	_ ports.CodeRelations = (*Provider)(nil)
 
 	// allowedQuerySubcommands fija la lista blanca estricta del adaptador de
-	// consulta (HCD-096, C-09). Nunca incluye init, index, install, uninstall,
-	// uninit ni upgrade.
+	// consulta (HCD-096, C-09; endurecido en HCD-109 a solo lectura estricta).
+	// Nunca incluye sync, init, index, install, uninstall, uninit ni upgrade.
 	allowedQuerySubcommands = map[string]bool{
 		"status":   true,
-		"sync":     true,
 		"query":    true,
 		"callers":  true,
 		"callees":  true,
@@ -61,9 +60,9 @@ func (p *Provider) runAllowed(ctx context.Context, subcmd string, args ...string
 	return out, nil
 }
 
-// ensureRelationsReady comprueba el estado de codegraph y sincroniza si hay
-// cambios pendientes. Si el plazo de sync vence o falla, avisa e intenta
-// disparar MaybeRefresh (sujeto a su límite de 60 s).
+// ensureRelationsReady comprueba el estado de codegraph en modo estrictamente
+// de solo lectura (HCD-108 / HCD-109). Si hay cambios pendientes, informa
+// stale=true con aviso en lugar de mutar el índice o disparar refrescos.
 func (p *Provider) ensureRelationsReady(ctx context.Context) (stale bool, warning string, err error) {
 	data, err := p.runAllowed(ctx, "status", "--json", p.root)
 	if err != nil {
@@ -77,10 +76,7 @@ func (p *Provider) ensureRelationsReady(ctx context.Context) (stale bool, warnin
 		return false, "", ports.ErrRelationsNotInitialized
 	}
 	if current.pending() > 0 {
-		if _, syncErr := p.runAllowed(ctx, "sync", "-q", p.root); syncErr != nil {
-			p.MaybeRefresh()
-			return true, "Aviso: la sincronización de codegraph no completó a tiempo; las relaciones pueden estar desfasadas.", nil
-		}
+		return true, "Aviso: codegraph tiene cambios pendientes; sincroniza el índice explícitamente antes de consultar relaciones o impacto.", nil
 	}
 	return false, "", nil
 }

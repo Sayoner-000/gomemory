@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,7 +27,58 @@ const (
 	// waitDelay es el margen máximo tras el plazo: Run vuelve como mucho en
 	// Timeout + waitDelay.
 	waitDelay = time.Second
+	// maxRunOutput acota la memoria de salida combinada en Workspace.Run (HCD-109, H-02).
+	maxRunOutput = 8 << 20
 )
+
+// boundedRunBuffer acota la salida combinada de stdout y stderr de Workspace.Run.
+// Protege el acceso con mutex porque ambos pipes comparten el mismo io.Writer;
+// drena el exceso sin retenerlo para no bloquear al hijo y cancela el contexto
+// una sola vez. buf no va embebido para impedir que io.Copy use ReadFrom y se
+// salte Write.
+type boundedRunBuffer struct {
+	mu       sync.Mutex
+	buf      bytes.Buffer
+	max      int
+	exceeded bool
+	cancel   func()
+}
+
+func (b *boundedRunBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	if b.exceeded {
+		b.mu.Unlock()
+		return len(p), nil
+	}
+	room := b.max - b.buf.Len()
+	if len(p) > room {
+		if room > 0 {
+			b.buf.Write(p[:room])
+		}
+		b.exceeded = true
+		cancel := b.cancel
+		b.mu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
+		return len(p), nil
+	}
+	_, _ = b.buf.Write(p)
+	b.mu.Unlock()
+	return len(p), nil
+}
+
+func (b *boundedRunBuffer) Exceeded() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.exceeded
+}
+
+func (b *boundedRunBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
 
 // Workspace implementa ports.HCDWorkspace sobre la raíz del proyecto.
 type Workspace struct {
@@ -235,9 +287,13 @@ func (w Workspace) Run(ctx context.Context, command string) (int, string, error)
 	// espera de los pipes si algún descendiente escapó del grupo (HCD-045).
 	configureProcessTree(cmd)
 	cmd.WaitDelay = waitDelay
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
+	out := &boundedRunBuffer{max: maxRunOutput, cancel: cancel}
+	cmd.Stdout, cmd.Stderr = out, out
 	err := cmd.Run()
+	// Antes que el timeout: la cancelación por exceso también deja ctx.Err().
+	if out.Exceeded() {
+		return -1, "", fmt.Errorf("la salida de la comprobación supera el límite de %d bytes", maxRunOutput)
+	}
 	// Proteger antes de recortar (HCD-043): si el recorte dejara la apertura
 	// <private> fuera del extracto, ProtectText ya no podría reconocer el
 	// contenido privado que queda dentro.
