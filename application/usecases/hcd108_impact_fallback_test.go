@@ -40,10 +40,10 @@ func (f failingImpactAnalyzer) Cycles(context.Context) (domain.CodeCyclesResult,
 func TestHCD108Fallback_GoGraphPartialCoverage(t *testing.T) {
 	repo := fakeGoGraphRepo{
 		hashes: map[string]string{
-			"domain/hcd_branch.go":            "h1",
-			"domain/hcd_branch_test.go":       "h2",
+			"domain/hcd_branch.go":             "h1",
+			"domain/hcd_branch_test.go":        "h2",
 			"domain/hcd107_git_policy_test.go": "h3",
-			"other/other_test.go":             "h4",
+			"other/other_test.go":              "h4",
 		},
 		nodes: map[string][]domain.CodeNode{
 			"ParseHCDGitFlow": {{ID: 1, Name: "ParseHCDGitFlow", Kind: domain.NodeFunction, File: "domain/hcd_branch.go", StartLine: 28}},
