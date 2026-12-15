@@ -7,6 +7,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.73.1] - 2026-12-14
+
+### Fixed
+
+- Las consultas de `codegraphcli` (`SearchSymbols`, `SymbolDetails`, `AffectedTests`, `SymbolImpact` y `Cycles`) son estrictamente de solo lectura: se retiró `sync` de `allowedQuerySubcommands` y `ensureRelationsReady` informa `stale=true` con aviso ante cambios pendientes sin mutar el índice ni disparar `MaybeRefresh` bajo un plazo de 3 s (HCD-109, H-01 de `docs/audits/2026-12-14-acr-adm-project.md`).
+- `Workspace.Run` en `hcdfiles` acota la salida combinada de `stdout` y `stderr` a 8 MiB con un buffer concurrent-safe (`boundedRunBuffer`), cancela el árbol de procesos y falla cerrado al superar el límite para evitar OOM en `mem hcd verify`, preservando `ProtectText` antes de recortar (HCD-109, H-02).
+
 ## [v2.73.0] - 2026-12-14
 
 ### Added

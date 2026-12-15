@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 
 	"mem/application/ports"
@@ -82,5 +83,65 @@ esac
 	}
 	if cyc.Count != 1 || len(cyc.Cycles) != 1 || len(cyc.Cycles[0]) != 3 {
 		t.Fatalf("Cycles inesperado: %+v", cyc)
+	}
+}
+
+// HCD-109 (H-01): CodeImpactAnalyzer es estrictamente de solo lectura; con
+// pending_changes > 0 devuelve Stale=true con aviso y nunca ejecuta sync ni MaybeRefresh.
+func TestHCD109CodeGraphImpact_ReadOnlyNoSyncOnPending(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("el ejecutable simulado es un script de shell")
+	}
+	root := t.TempDir()
+	logFile := filepath.Join(root, "argv.log")
+	statusPending := `{"initialized":true,"projectPath":"` + root + `","nodeCount":100,"edgeCount":200,"pendingChanges":{"added":2,"modified":1,"removed":0},"index":{"state":"complete"}}`
+	affectedJSON := `{"changedFiles":["domain/a.go"],"affectedTests":["domain/a_test.go"],"totalDependentsTraversed":1}`
+	cyclesJSON := `{"count":0,"cycles":[]}`
+
+	script := `#!/bin/sh
+printf '%s\n' "$*" >> '` + logFile + `'
+case "$1" in
+  status) printf '%s\n' '` + statusPending + `' ;;
+  sync) echo "sync prohibido en impacto" >&2; exit 9 ;;
+  affected) printf '%s\n' '` + affectedJSON + `' ;;
+  cycles) printf '%s\n' '` + cyclesJSON + `' ;;
+  *) echo "subcomando no esperado: $1" >&2; exit 2 ;;
+esac
+`
+	bin := filepath.Join(root, "spy-codegraph")
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	p := New(root, filepath.Join(root, ".memory"), bin)
+	t.Setenv("GOMEMORY_NO_CODE_REFRESH", "")
+
+	aff, err := p.AffectedTests(context.Background(), []string{"domain/a.go"}, 1)
+	if err != nil {
+		t.Fatalf("AffectedTests: %v", err)
+	}
+	if !aff.Stale || !strings.Contains(aff.Warning, "pendientes") {
+		t.Fatalf("AffectedTests esperaba Stale=true y aviso, obtenido Stale=%v Warning=%q", aff.Stale, aff.Warning)
+	}
+
+	cyc, err := p.Cycles(context.Background())
+	if err != nil {
+		t.Fatalf("Cycles: %v", err)
+	}
+	if !cyc.Stale || !strings.Contains(cyc.Warning, "pendientes") {
+		t.Fatalf("Cycles esperaba Stale=true y aviso, obtenido Stale=%v Warning=%q", cyc.Stale, cyc.Warning)
+	}
+
+	calls, err := os.ReadFile(logFile)
+	if err != nil {
+		t.Fatalf("leer argv.log: %v", err)
+	}
+	if strings.Contains(string(calls), "sync") {
+		t.Fatalf("impact/analyze no debe invocar sync; llamadas:\n%s", string(calls))
+	}
+	p.mu.Lock()
+	triggered := !p.lastTrigger.IsZero()
+	p.mu.Unlock()
+	if triggered {
+		t.Fatal("impact/analyze no debe disparar MaybeRefresh")
 	}
 }

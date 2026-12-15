@@ -1,5 +1,7 @@
 # Documentación de gomemory
 
+En v2.73.1, las consultas de `codegraphcli` (`analyze`, `impact`, `search_code` y `get_symbol`) pasan a solo lectura estricta sin ejecutar `sync` ni `MaybeRefresh` dentro del plazo de 3 s, y `Workspace.Run` acota la salida de `mem hcd verify` a 8 MiB con cancelación y fallo cerrado. Son las correcciones de la [auditoría ACR+ADM de v2.73.0](audits/2026-12-14-acr-adm-project.md) (HCD-109, [changelog](../CHANGELOG.md)).
+
 En v2.73.0, HCD desacopla Git por defecto (`hcd_git_flow=off`), permite importar planes aprobados con `mem hcd start --from-plan`, acota Splash a una ronda completa más `--recheck`, y añade `mem hcd impact` junto con `data.impact` en `analyze`. Consulta la [guía de instalación](../INSTALLATION.md#8-actualizar) y el [procedimiento para verificar el binario publicado](release_gomemory_notes.md#5-verificar-el-release).
 
 En v2.71.3, las pruebas Go de Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux solo aprueba si pasan los tres trabajos. La [skill `gitlab-release`](../skills/gitlab-release/SKILL.md) extiende la regla a otros repositorios; el [procedimiento de publicación](release_gomemory_notes.md) explica cómo se aplica en gomemory.

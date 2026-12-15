@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"mem/application/ports"
 )
@@ -55,9 +54,9 @@ esac
 	}
 
 	p := rel.(*Provider)
-	for _, forbidden := range []string{"init", "index", "install", "uninstall", "uninit", "upgrade"} {
-		if _, err := p.runAllowed(context.Background(), forbidden, root); err == nil {
-			t.Fatalf("runAllowed(%q) debe rechazar subcomandos fuera de la lista blanca", forbidden)
+	for _, forbidden := range []string{"sync", "init", "index", "install", "uninstall", "uninit", "upgrade"} {
+		if _, err := p.runAllowed(context.Background(), forbidden, root); err == nil || !strings.Contains(err.Error(), "no permitido") {
+			t.Fatalf("runAllowed(%q) debe rechazar por lista blanca, obtenido err=%v", forbidden, err)
 		}
 	}
 
@@ -73,48 +72,53 @@ esac
 	}
 }
 
+// HCD-109 (actualiza HCD-096): las consultas son estrictamente de solo lectura.
+// Cuando status informa cambios pendientes, no se invoca sync ni MaybeRefresh;
+// se devuelve Stale=true con aviso explícito.
 func TestHCD096RelacionesPlazoYSync(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("el ejecutable simulado es un script de shell")
 	}
 	root := t.TempDir()
+	logFile := filepath.Join(root, "calls.log")
 	statusPending := `{"initialized":true,"projectPath":"` + root + `","nodeCount":10,"edgeCount":20,"pendingChanges":{"added":1,"modified":0,"removed":0},"index":{"state":"complete"}}`
 	script := `#!/bin/sh
+printf '%s\n' "$1" >> '` + logFile + `'
 case "$1" in
   status) printf '%s\n' '` + statusPending + `' ;;
-  sync) sleep 10 ;;
+  sync) echo "sync prohibido en consulta" >&2; exit 9 ;;
   query) printf '\nSearch Results for "Foo":\n\nfunction    Foo\n  pkg/a.go:10\n  ()\n' ;;
   callers) printf '\nCallers of "Foo" (0):\n' ;;
   callees) printf '\nCallees of "Foo" (0):\n' ;;
   *) exit 2 ;;
 esac
 `
-	bin := filepath.Join(root, "slow-codegraph")
+	bin := filepath.Join(root, "readonly-codegraph")
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	p := New(root, filepath.Join(root, ".memory"), bin)
-	// Evitar que el proceso detached real modifique nada durante el test, pero
-	// comprobar que MaybeRefresh se invoca con lastTrigger actualizado.
 	t.Setenv("GOMEMORY_NO_CODE_REFRESH", "")
 
-	start := time.Now()
 	res, err := p.SymbolDetails(context.Background(), "Foo", false)
-	elapsed := time.Since(start)
 	if err != nil {
-		t.Fatalf("SymbolDetails tras timeout de sync no debe fallar: %v", err)
+		t.Fatalf("SymbolDetails con cambios pendientes no debe fallar: %v", err)
 	}
-	if elapsed >= 5*time.Second {
-		t.Fatalf("sync lento no respetó el plazo de 3 s: tardó %s", elapsed)
+	if !res.Stale || !strings.Contains(res.Warning, "pendientes") {
+		t.Fatalf("esperado Stale=true y aviso de cambios pendientes, obtenido Stale=%v Warning=%q", res.Stale, res.Warning)
 	}
-	if !res.Stale || !strings.Contains(res.Warning, "desfasadas") {
-		t.Fatalf("esperado Stale=true y aviso de desfase, obtenido Stale=%v Warning=%q", res.Stale, res.Warning)
+	calls, err := os.ReadFile(logFile)
+	if err != nil {
+		t.Fatalf("leer log de llamadas: %v", err)
+	}
+	if strings.Contains(string(calls), "sync") {
+		t.Fatalf("una consulta de solo lectura no debe invocar sync; llamadas=%q", string(calls))
 	}
 	p.mu.Lock()
 	triggered := !p.lastTrigger.IsZero()
 	p.mu.Unlock()
-	if !triggered {
-		t.Fatal("tras vencer el plazo de sync debe intentarse MaybeRefresh")
+	if triggered {
+		t.Fatal("una consulta de solo lectura no debe disparar MaybeRefresh")
 	}
 }
 
