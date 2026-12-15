@@ -13,11 +13,11 @@ description: "Paso define de HCD: redacta el documento de la unidad hasta que el
 4. **Preguntar antes que suponer.** Ante una ambigüedad que cambie comportamiento, contrato, datos, seguridad o alcance, abre una aclaración con `mem hcd clarify --ask` y pregunta con 2 a 4 opciones y una recomendación justificada. No elijas la interpretación más probable.
 5. **Aprobación citada.** Para aprobar o cerrar, muestra la revisión de 12 hexadecimales, pide una elección explícita y pasa la respuesta literal de la persona en `--quote`. Nunca redactes tú la cita.
 6. **La casilla no es la prueba.** Una tarea solo está hecha cuando `mem hcd verify` registró su comprobación vigente. Si cambias código después, la evidencia caduca y hay que volver a verificar.
-7. **Siguiente paso.** Termina cada respuesta con el `next_action` del motor: la skill siguiente y por qué.
+7. **Siguiente paso único.** Termina cada respuesta con el `next_action` del motor: la skill siguiente y por qué. Los `warnings` son informativos y no sustituyen ni compiten con `next_action`.
 8. **Privacidad.** No pongas secretos en el documento, las evidencias ni las citas.
-9. **La Constitución y el Playbook mandan.** Antes de definir, aprobar, implementar y cerrar, lee `mem constitution` y `mem playbook` y cita las secciones que aplican. Si `norms_changed` es `true`, las normas cambiaron desde la aprobación: revisa la definición con las reglas nuevas y vuelve a aprobarla con `/hcd-approve`.
+9. **Normas sin relecturas.** Lee `mem constitution` y `mem playbook` **una sola vez al definir** la unidad y cita las secciones aplicables. En los pasos restantes cita únicamente sus huellas (`constitution_revision` y `playbook_revision`), salvo que `norms_changed` sea `true` (en ese caso, relee lo que cambió y vuelve a aprobar con `/hcd-approve`).
 
-1. Abre `doc_path` y completa cada `pending_checks`:
+1. Abre `doc_path` y completa solo los `pending_checks` restantes (si la unidad viene de un plan aprobado con `--from-plan`, conserva la intención, el alcance y el checklist importados sin volver a descomponer):
    - **Intención** y **Alcance** (`Incluido:` y `Excluido:`).
    - **¿Qué pasa si no lo hacemos?** y **Alternativa más barata**: si la respuesta honesta es «nada» o hay una alternativa más barata, dilo a la persona antes de seguir.
    - **Reproducción** (solo `fix`): el comando o los pasos que hoy fallan.
@@ -28,7 +28,7 @@ description: "Paso define de HCD: redacta el documento de la unidad hasta que el
 5. **Examen socrático de la definición (solo carril `full`)**:
    Antes de avanzar hacia la aprobación, la persona recibe el examen de supuestos, evidencia, alternativas y criterios.
    - Formula entre cero y tres preguntas útiles a la persona (límite estricto de tres preguntas).
-   - Justificación de cero preguntas: formular cero preguntas es válido si el contexto ya es suficiente, pero debes justificar explícitamente en el resumen por qué basta el contexto.
+   - Justificación de cero preguntas: formular cero preguntas es el camino preferido si el contexto basta o si la unidad viene de un plan aprobado sin dudas abiertas; indícalo brevemente en el resumen.
    - En modo plan (plan mode): mantén el examen en la conversación y difiere cualquier mutación hasta que el anfitrión permita comandos.
    - Reanudación: si `data.definition_review.socratic` ya es `complete` para la revisión actual, retómalo sin repetir preguntas.
    - Registro: registra el resultado mediante:

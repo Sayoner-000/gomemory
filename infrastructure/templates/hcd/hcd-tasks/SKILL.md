@@ -13,11 +13,11 @@ description: "Paso tasks de HCD: escribe tareas atómicas, cada una con la compr
 4. **Preguntar antes que suponer.** Ante una ambigüedad que cambie comportamiento, contrato, datos, seguridad o alcance, abre una aclaración con `mem hcd clarify --ask` y pregunta con 2 a 4 opciones y una recomendación justificada. No elijas la interpretación más probable.
 5. **Aprobación citada.** Para aprobar o cerrar, muestra la revisión de 12 hexadecimales, pide una elección explícita y pasa la respuesta literal de la persona en `--quote`. Nunca redactes tú la cita.
 6. **La casilla no es la prueba.** Una tarea solo está hecha cuando `mem hcd verify` registró su comprobación vigente. Si cambias código después, la evidencia caduca y hay que volver a verificar.
-7. **Siguiente paso.** Termina cada respuesta con el `next_action` del motor: la skill siguiente y por qué.
+7. **Siguiente paso único.** Termina cada respuesta con el `next_action` del motor: la skill siguiente y por qué. Los `warnings` son informativos y no sustituyen ni compiten con `next_action`.
 8. **Privacidad.** No pongas secretos en el documento, las evidencias ni las citas.
-9. **La Constitución y el Playbook mandan.** Antes de definir, aprobar, implementar y cerrar, lee `mem constitution` y `mem playbook` y cita las secciones que aplican. Si `norms_changed` es `true`, las normas cambiaron desde la aprobación: revisa la definición con las reglas nuevas y vuelve a aprobarla con `/hcd-approve`.
+9. **Normas sin relecturas.** Lee `mem constitution` y `mem playbook` **una sola vez al definir** la unidad y cita las secciones aplicables. En los pasos restantes cita únicamente sus huellas (`constitution_revision` y `playbook_revision`), salvo que `norms_changed` sea `true` (en ese caso, relee lo que cambió y vuelve a aprobar con `/hcd-approve`).
 
-1. En la sección **Checklist** de `doc_path`, una línea por tarea: `- [ ] N. verbo + objeto → comprobación que la demuestra`.
+1. Si la unidad ya trae las tareas importadas desde un plan aprobado (`--from-plan`), **no vuelvas a descomponer** ni reescribir el checklist salvo que una aclaración cambie el alcance. En caso contrario, escribe en la sección **Checklist** de `doc_path` una línea por tarea: `- [ ] N. verbo + objeto → comprobación que la demuestra`.
 2. **Test de atomicidad**: un verbo y un objeto concretos, un único resultado inspeccionable, sin «cómo» por decidir y ejecutable de una vez. Si una tarea falla el test, divídela.
 3. La comprobación es lo que ejecutará `/hcd-verify`: preferiblemente un comando; si no es automatizable, di qué se observará.
    - **Una comprobación acotada por tarea**: solo el test que demuestra esa tarea, para que el rojo y el verde tarden segundos. Por ejemplo `go test ./pkg/x -run '^TestY$'`, `pytest tests/test_x.py -k test_y`, `npx vitest run -t "y"`, `vendor/bin/phpunit --filter testY`, `mvn -Dtest=YTest test` o `gradle test --tests YTest`.

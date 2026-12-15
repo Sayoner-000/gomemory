@@ -26,6 +26,11 @@ type HCD struct {
 	// protected son las ramas protegidas del proyecto (HCD-089); vacía =
 	// domain.DefaultProtectedBranches.
 	protected []string
+	// gitFlow controla si la ceremonia emite consejos de Git (HCD-107).
+	// Vacío = domain.HCDGitFlowOff.
+	gitFlow domain.HCDGitFlow
+	// impact mide tests afectados, impacto por símbolo y ciclos en solo lectura (HCD-108).
+	impact ports.CodeImpactAnalyzer
 }
 
 // ConfigureBranches fija las ramas protegidas del proyecto (HCD-089).
@@ -33,14 +38,68 @@ func (h *HCD) ConfigureBranches(protected []string) {
 	h.protected = protected
 }
 
-// branchWarnings añade a una unidad activa el aviso de rama protegida. Leer
-// git es un consejo: un fallo no rompe la consulta.
-func (h *HCD) branchWarnings(ctx context.Context, view HCDView) HCDView {
-	if view.Unit.State != domain.UnitActive || h.ws == nil {
+// ConfigureGitFlow fija la política Git de la ceremonia (HCD-107).
+func (h *HCD) ConfigureGitFlow(flow domain.HCDGitFlow) {
+	h.gitFlow = domain.ParseHCDGitFlow(string(flow))
+}
+
+// ConfigureImpactAnalyzer conecta el analizador de impacto de solo lectura (HCD-108).
+func (h *HCD) ConfigureImpactAnalyzer(a ports.CodeImpactAnalyzer) {
+	h.impact = a
+}
+
+func (h *HCD) effectiveGitFlow() domain.HCDGitFlow {
+	return domain.ParseHCDGitFlow(string(h.gitFlow))
+}
+
+// HCDGitInfo expone el estado Git del espacio de trabajo como dato pasivo en
+// data.git sin emitir instrucciones imperativas (HCD-107).
+type HCDGitInfo struct {
+	Flow            domain.HCDGitFlow `json:"flow"`
+	Repo            bool              `json:"repo"`
+	Branch          string            `json:"branch,omitempty"`
+	Protected       bool              `json:"protected"`
+	Dirty           bool              `json:"dirty"`
+	SuggestedBranch string            `json:"suggested_branch,omitempty"`
+}
+
+func (h *HCD) attachGitInfo(ctx context.Context, view HCDView) HCDView {
+	info := &HCDGitInfo{Flow: h.effectiveGitFlow()}
+	if h.ws != nil {
+		if g, err := h.ws.GitState(ctx); err == nil {
+			info.Repo = g.Repo
+			if domain.IsSafeBranchName(g.Branch) {
+				info.Branch = g.Branch
+			}
+			info.Protected = g.Repo && domain.IsProtectedBranch(g.Branch, h.protected)
+			info.Dirty = g.Dirty
+			if g.Repo && view.Unit.ID != "" {
+				info.SuggestedBranch = domain.SuggestedBranch(view.Unit)
+			}
+		}
+	}
+	view.Git = info
+	return view
+}
+
+// startGitAdvice añade una sola vez al iniciar la unidad el aviso de rama
+// protegida (o git init sin repo) únicamente en modo opt-in per-unit (HCD-107).
+func (h *HCD) startGitAdvice(ctx context.Context, view HCDView) HCDView {
+	if h.effectiveGitFlow() != domain.HCDGitFlowPerUnit || view.Unit.State != domain.UnitActive || h.ws == nil {
 		return view
 	}
 	g, err := h.ws.GitState(ctx)
 	if err != nil {
+		return view
+	}
+	if !g.Repo {
+		for i, w := range view.Warnings {
+			if w == domain.HCDNoGitInfo {
+				view.Warnings[i] = domain.HCDNoGitWarning
+				return view
+			}
+		}
+		view.Warnings = append(view.Warnings, domain.HCDNoGitWarning)
 		return view
 	}
 	if w := domain.BranchWarning(view.Unit, g, h.protected); w != "" {
@@ -93,7 +152,7 @@ func (h *HCD) ConfigureDecisions(history ports.DecisionHistory, project string) 
 }
 
 type HCDStartInput struct {
-	Kind, Lane, Title, Why, Intent, Client string
+	Kind, Lane, Title, Why, Intent, PlanRaw, Client string
 }
 
 type HCDTaskView struct {
@@ -114,6 +173,8 @@ type HCDView struct {
 	WorkRevision       string
 	Approved           bool
 	Warnings           []string
+	Git                *HCDGitInfo
+	Impact             *domain.HCDImpactReport
 }
 
 func (h *HCD) Start(ctx context.Context, in HCDStartInput) (HCDView, error) {
@@ -129,6 +190,17 @@ func (h *HCD) Start(ctx context.Context, in HCDStartInput) (HCDView, error) {
 	if title == "" || why == "" {
 		return HCDView{}, fmt.Errorf("%w: la unidad necesita título y motivo del carril", domain.ErrValidation)
 	}
+	var (
+		hasPlan bool
+		plan    domain.AtomicPlan
+	)
+	if strings.TrimSpace(in.PlanRaw) != "" {
+		plan, err = domain.ParseAtomicPlan(in.PlanRaw)
+		if err != nil {
+			return HCDView{}, err
+		}
+		hasPlan = true
+	}
 	now := h.clock.Now()
 	diskMax := 0
 	if h.ws != nil {
@@ -142,12 +214,19 @@ func (h *HCD) Start(ctx context.Context, in HCDStartInput) (HCDView, error) {
 		slug := domain.Slugify(title)
 		return domain.Unit{ID: id, Number: n, Title: title, Slug: slug, Kind: kind, Lane: lane, Why: why, State: domain.UnitActive, DocPath: domain.UnitDocPath(id, slug), CreatedAt: now, UpdatedAt: now}
 	}, func(u domain.Unit) error {
+		if hasPlan {
+			return h.ws.WriteDoc(u.DocPath, []byte(domain.RenderUnitFromPlan(h.template, u, in.Intent, plan)))
+		}
 		return h.ws.WriteDoc(u.DocPath, []byte(domain.RenderUnitTemplate(h.template, u, in.Intent)))
 	})
 	if err != nil {
 		return HCDView{}, err
 	}
-	return h.recorded(h.Show(ctx, unit.ID))
+	view, err := h.recorded(h.Show(ctx, unit.ID))
+	if err != nil {
+		return view, err
+	}
+	return h.startGitAdvice(ctx, view), nil
 }
 
 // Show es una consulta: no escribe estado, documento ni evidencia. Sin id usa
@@ -217,7 +296,7 @@ func (h *HCD) show(ctx context.Context, unit domain.Unit, data []byte, fingerpri
 	if s.ConstitutionRev, s.PlaybookRev, err = h.norms.revisions(); err != nil {
 		return HCDView{}, err
 	}
-	return h.branchWarnings(ctx, viewOf(s)), nil
+	return h.attachGitInfo(ctx, viewOf(s)), nil
 }
 
 func viewOf(s domain.HCDState) HCDView {
@@ -227,18 +306,32 @@ func viewOf(s domain.HCDState) HCDView {
 		v.Tasks = append(v.Tasks, HCDTaskView{Task: t, Status: status[t.ID]})
 	}
 	if s.Fingerprint == domain.FingerprintNoGit {
-		v.Warnings = append(v.Warnings, domain.HCDNoGitWarning)
+		v.Warnings = append(v.Warnings, domain.HCDNoGitInfo)
 	}
 	return v
 }
 
-// Analyze es una consulta de coherencia (FR-017).
+// Analyze es una consulta de coherencia (FR-017). Enriquecida de forma no
+// bloqueante con medición de impacto y detección de ciclos si hay analizador (HCD-108).
 func (h *HCD) Analyze(ctx context.Context, id string) (HCDView, []domain.HCDFinding, error) {
 	view, err := h.Show(ctx, id)
 	if err != nil {
 		return HCDView{}, nil, err
 	}
-	return view, view.State.Analyze(), nil
+	findings := view.State.Analyze()
+	if h.impact != nil {
+		rep := h.computeImpact(ctx, HCDImpactInput{IncludeCycles: true})
+		view.Impact = &rep
+		if rep.Cycles != nil && rep.Cycles.Count > 0 {
+			findings = append(findings, domain.HCDFinding{
+				Severity: domain.SeverityMedium,
+				Code:     "IMPORT-CYCLES",
+				Ref:      fmt.Sprintf("%d", rep.Cycles.Count),
+				Message:  fmt.Sprintf("se detectaron %d ciclo(s) de importación en el proyecto", rep.Cycles.Count),
+			})
+		}
+	}
+	return view, findings, nil
 }
 
 type HCDClarifyInput struct {
@@ -484,20 +577,31 @@ func (h *HCD) Close(ctx context.Context, in HCDCloseInput) (HCDView, error) {
 	return h.closeAdvice(ctx, view), nil
 }
 
-// closeAdvice añade al cierre la sugerencia de commit, push y PR (HCD-089).
-// Es un consejo: un fallo al leer git no cambia el resultado del cierre.
+// closeAdvice añade al cierre la nota o sugerencia según la política Git del
+// proyecto (HCD-107): off no emite avisos; batch delega el lote a
+// gitlab-release sin comandos git; per-unit sugiere commit selectivo y push.
 func (h *HCD) closeAdvice(ctx context.Context, view HCDView) HCDView {
 	if h.ws == nil || view.Unit.State != domain.UnitClosed {
 		return view
 	}
-	g, err := h.ws.GitState(ctx)
-	if err != nil {
+	switch h.effectiveGitFlow() {
+	case domain.HCDGitFlowOff:
+		return view
+	case domain.HCDGitFlowBatch:
+		view.Warnings = append(view.Warnings, domain.HCDCloseBatchNotice)
+		return view
+	case domain.HCDGitFlowPerUnit:
+		g, err := h.ws.GitState(ctx)
+		if err != nil {
+			return view
+		}
+		if a := domain.CloseCommitAdvice(view.Unit, g, h.protected); a != "" {
+			view.Warnings = append(view.Warnings, a)
+		}
+		return view
+	default:
 		return view
 	}
-	if a := domain.CloseCommitAdvice(view.Unit, g, h.protected); a != "" {
-		view.Warnings = append(view.Warnings, a)
-	}
-	return view
 }
 
 func (h *HCD) Cancel(ctx context.Context, in HCDCloseInput) (HCDView, error) {

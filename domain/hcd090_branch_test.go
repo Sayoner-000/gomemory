@@ -78,7 +78,7 @@ func TestHCD090CloseCommitAdvice(t *testing.T) {
 		title := `x";touch${IFS}M;#`
 		msg := CloseCommitAdvice(unit(title), apt, nil)
 		frags := hcd090Fragments(t, msg, 4)
-		wantCommit := `git add -A && git commit -m 'fix(hcd): HCD-001 x";touch${IFS}M;#'`
+		wantCommit := `git commit -m 'fix(hcd): HCD-001 x";touch${IFS}M;#'`
 		if frags[0] != wantCommit || frags[1] != "git push -u origin 'feature/x'" {
 			t.Fatalf("fragmentos = %q", frags)
 		}
@@ -86,14 +86,14 @@ func TestHCD090CloseCommitAdvice(t *testing.T) {
 
 	t.Run("título cotidiano con comillas dobles", func(t *testing.T) {
 		frags := hcd090Fragments(t, CloseCommitAdvice(unit(`Arreglar "doctor"`), apt, nil), 4)
-		if frags[0] != `git add -A && git commit -m 'fix(hcd): HCD-001 Arreglar "doctor"'` {
+		if frags[0] != `git commit -m 'fix(hcd): HCD-001 Arreglar "doctor"'` {
 			t.Fatalf("commit = %q", frags[0])
 		}
 	})
 
 	t.Run("título con comilla invertida, simple y barra invertida", func(t *testing.T) {
 		frags := hcd090Fragments(t, CloseCommitAdvice(unit("a`b'c\\"), apt, nil), 4)
-		want := `git add -A && git commit -m 'fix(hcd): HCD-001 a'"'"'b'"'"'c'"\\"''`
+		want := `git commit -m 'fix(hcd): HCD-001 a'"'"'b'"'"'c'"\\"''`
 		if frags[0] != want {
 			t.Fatalf("commit = %q, want %q", frags[0], want)
 		}
@@ -115,7 +115,7 @@ func TestHCD090CloseCommitAdvice(t *testing.T) {
 		t.Run("rama no usable "+branch, func(t *testing.T) {
 			msg := CloseCommitAdvice(unit("T"), GitState{Repo: true, Branch: branch}, nil)
 			frags := hcd090Fragments(t, msg, 4)
-			if frags[0] != "git switch -c 'bugfix/HCD-001-s' && git add -A && git commit -m 'fix(hcd): HCD-001 T'" {
+			if frags[0] != "git switch -c 'bugfix/HCD-001-s' && git commit -m 'fix(hcd): HCD-001 T'" {
 				t.Fatalf("commit = %q", frags[0])
 			}
 			if frags[1] != "git push -u origin 'bugfix/HCD-001-s'" {
@@ -139,9 +139,10 @@ func TestHCD090BranchWarning(t *testing.T) {
 	if frags[0] != "git switch -c 'bugfix/HCD-001-s'" || !strings.Contains(msg, "«main»") {
 		t.Fatalf("aviso = %s", msg)
 	}
-	frags = hcd090Fragments(t, BranchWarning(u, GitState{Repo: true, Branch: "main", Dirty: true}, nil), 4)
-	if frags[1] != "git stash" {
-		t.Fatalf("stash = %q", frags[1])
+	dirtyMsg := BranchWarning(u, GitState{Repo: true, Branch: "main", Dirty: true}, nil)
+	hcd090Fragments(t, dirtyMsg, 2)
+	if !strings.Contains(dirtyMsg, "sin guardar") || strings.Contains(dirtyMsg, "git stash") {
+		t.Fatalf("dirty warning = %q", dirtyMsg)
 	}
 
 	bad := Unit{ID: "HCD-001", Slug: "x;y", Kind: KindFix}

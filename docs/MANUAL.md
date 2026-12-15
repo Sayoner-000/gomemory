@@ -1919,7 +1919,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.72.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.73.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -1946,7 +1946,7 @@ El agente elige el carril y lo dice en una línea. La ceremonia completa se elig
 | 9 | `hcd-analyze` | ✓ | opcional | Revisar los hallazgos antes de implementar y de cerrar |
 | 10 | `hcd-close` | ✓ | ✓ | Aprobar el cierre: «apruebo» o su revisión |
 
-**Revisión con splash antes de aprobar (HCD-047, HCD-051).** En el paso 4 (`/hcd-approve`), el agente ofrece lanzar el subagente `splash` para revisar el documento con contexto cero antes de pedirte la aprobación. `splash` no recibe memorias del proyecto ni herramientas MCP; solo lee los archivos locales para buscar rutas que no existen, criterios que no se pueden comprobar, supuestos sin evidencia y contradicciones. Un hallazgo `Blocker` frena la petición de aprobación hasta que lo corrijas o lo descartes; `Major` y `Nit` son informativos. Detectar incoherencias en este paso evita tener que corregir la definición después, lo que invalidaría las verificaciones y obligaría a reaprobar.
+**Revisión con splash antes de aprobar (HCD-047, HCD-051, HCD-107).** En el paso 4 (`/hcd-approve`), el agente ofrece lanzar el subagente `splash` para revisar el documento con contexto cero antes de pedirte la aprobación. `splash` no recibe memorias del proyecto ni herramientas MCP; solo lee los archivos locales con una lente cerrada: rutas o símbolos que no existen, criterios que no se pueden comprobar y contradicciones internas. Un hallazgo `Blocker` frena la aprobación hasta corregirlo o descartarlo; `Major` y `Nit` son informativos. Cada unidad admite una sola ronda completa de `splash`. Si se corrigen hallazgos abiertos, la revalidación usa `--recheck` y se limita a comprobar esos mismos hallazgos, sin abrir otros nuevos.
 
 Si una unidad de la Vía rápida resulta tener decisiones interdependientes, el agente la promueve a la ceremonia completa sin perder lo hecho.
 
@@ -1980,34 +1980,32 @@ O, para una sesión: `codex --add-dir ~/.local/share/gomemory`.
 - **TDD en las correcciones.** En un `fix`, antes del cambio hay que observar que la reproducción falla (`--expect-fail`). Sin ese rojo no se puede cerrar.
 - **Un rojo que pasó no se borra.** Si un intento con `--expect-fail` terminó en verde porque el comando no reproducía el fallo, `mem hcd rectify-red --evidence ID --reason ... --quote ...` añade una rectificación con motivo y cita. La evidencia original queda intacta, el evento no cuenta como verde ni como rojo observado, y el rojo obligatorio de la tarea 1 sigue pendiente.
 - **Las aprobaciones son citas.** El motor guarda tu respuesta literal; vale «apruebo», «aprobar» o la revisión de 12 caracteres. Si cambias la definición después de aprobarla, la aprobación deja de valer; añadir slices o tareas no la anula.
-- **La Constitución y el Playbook mandan.** Cada skill los lee antes de definir, aprobar, implementar y cerrar. Si cambias la Constitución (por ejemplo, desde la TUI) después de aprobar la definición, `analyze` lo avisa y el cierre pide volver a aprobarla con las reglas nuevas.
-- **`analyze` no escribe.** Clasifica los hallazgos en `CRITICAL`, `HIGH` y `MEDIUM`; con algún `CRITICAL` el cierre se rechaza.
+- **La Constitución y el Playbook mandan.** El agente los lee una sola vez al definir la unidad (HCD-107) y cita únicamente sus huellas (`constitution_revision` y `playbook_revision`) en los pasos restantes. Si cambian después de aprobar la definición (`norms_changed: true`), `analyze` avisa y el cierre pide volver a aprobar con las reglas nuevas.
+- **Traspaso directo desde un plan aprobado.** Si ya aprobaste un árbol de tareas atómicas, `mem hcd start --from-plan <archivo|->` crea la unidad con la intención, el alcance y el checklist ya rellenos, sin volver a descomponer el trabajo (HCD-107).
+- **Medición de impacto en `implement`, `verify` y `analyze` (HCD-108).** `mem hcd impact` consulta CodeGraph (`affected -d 1`, `impact`, `cycles`) en solo lectura para mostrar qué pruebas cubren los archivos editados, qué símbolos dependen de uno dado y si hay ciclos de importación. Si CodeGraph no está disponible, cae al grafo Go interno declarando cobertura parcial (`go-graph` / `partial`) o `none` / `unavailable` si no hay índice.
+- **`analyze` no escribe.** Clasifica los hallazgos en `CRITICAL`, `HIGH` y `MEDIUM`; con algún `CRITICAL` el cierre se rechaza. También adjunta `data.impact` de forma no bloqueante y añade el aviso `MEDIUM` `IMPORT-CYCLES` si detecta ciclos de importación.
 - **Aviso al editar sin unidad.** En Claude Code, editar código sin unidad activa muestra un aviso una vez por sesión. Nunca bloquea.
 
-### Rama de trabajo, commit y push (HCD-089, v2.67.0)
+### Política Git de HCD (`hcd_git_flow`, HCD-107)
 
-El motor propone dónde trabajar la unidad y cómo llevarla al repositorio. Solo sugiere: nunca crea ramas, ni hace commit, push o `git init`. El agente te propone el comando y lo ejecuta solo si lo confirmas.
+Desde la v2.73.0, HCD desacopla Git de la ceremonia por defecto (`hcd_git_flow=off`). El motor sigue leyendo el estado del árbol para calcular huellas (`work_revision` y `fingerprint`) y lo expone como dato pasivo en `data.git`, pero no emite avisos de rama ni propone `git stash` ni `git add -A`. La gestión de ramas, commits, lotes, PR/MR y publicaciones queda en `gitlab-release`.
 
-| Momento | Qué aparece en `warnings` |
+Si un proyecto quiere avisos de Git dentro de HCD, puede elegir el modo con `mem settings`:
+
+| Modo | Comportamiento |
 |---|---|
-| `mem hcd start` o `show` con la unidad activa en una rama protegida | `git switch -c '<prefijo>/HCD-NNN-<slug>'` (sin `-<slug>` si el nombre del archivo de la unidad se cambió a mano con caracteres fuera de `a-z`, `0-9` y `-`). Si hay cambios sin guardar fuera de `hcd/`, recuerda apartarlos con `git stash` cuando no sean de la unidad |
-| Proyecto sin git | `git init && git add -A && git commit -m "chore: estado inicial"` antes de tocar código |
-| Primer cambio de código en una rama protegida | Un aviso del hook pre-edición, una vez por rama y sesión, que no bloquea |
-| `mem hcd close` | Commit Conventional del código y de `hcd/`, `git push -u origin '<rama>'` y el PR con la skill `gitlab-release`. Si estás en una rama protegida, sin rama o en una rama con caracteres fuera de `A-Z`, `a-z`, `0-9`, `.`, `_`, `/` y `-`, propone `git switch -c '<prefijo>/HCD-NNN-<slug>' && git add -A && git commit …` y el push de esa rama |
-
-El título y las ramas van entre comillas simples, de modo que el comando se puede ejecutar tal cual en sh, bash, zsh o fish sin que el shell interprete su contenido. Una rama protegida con caracteres fuera de esa lista no se nombra en el aviso.
-
-El prefijo de la rama sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. El commit usa `feat`, `fix` o `chore` con el mismo criterio.
-
-Las ramas protegidas son `main`, `master` y `develop`. Cada proyecto puede cambiarlas:
+| `off` (defecto) | Sin avisos de Git en `start`, `show`, `close` ni en el hook pre-edición. `data.git` sigue disponible. |
+| `batch` | Sin avisos de rama durante el trabajo; al cerrar (`mem hcd close`) recuerda integrar el lote con `gitlab-release`. |
+| `per-unit` | Avisa una vez en `start` si estás en una rama protegida, activa el aviso pre-edición de rama protegida (una vez por rama y sesión, sin bloquear) y en `close` propone commit selectivo y push de la unidad. |
 
 ```bash
-mem settings --protected-branches=trunk,release   # guarda protected_branches en settings.json
+mem settings --hcd-git-flow=off|batch|per-unit    # guarda hcd_git_flow en settings.json
+mem settings --protected-branches=trunk,release   # ramas protegidas usadas en data.git y en per-unit
 mem settings --protected-branches=                # vuelve a main, master y develop
-mem settings --show                               # muestra las ramas efectivas
+mem settings --show                               # muestra la configuración efectiva
 ```
 
-Con HEAD separado no hay aviso de rama. El hook lee `.git/HEAD` directamente, también en un worktree, para no lanzar git dentro de su plazo.
+El prefijo de rama sugerido sale del tipo de unidad: `feature/` para `feature` y `evolution`, `bugfix/` para `fix` y `chore/` para `technical`. Las ramas se entrecomillan con comillas simples para evitar interpretación del shell. Con HEAD separado no hay aviso de rama. El hook pre-edición lee `.git/HEAD` directamente, también en un worktree, para respetar su plazo.
 
 ### Desde la terminal
 
@@ -2015,7 +2013,10 @@ La terminal es la vía de respaldo. `mem hcd` sin argumentos muestra el uso. `--
 
 ```bash
 mem hcd start --kind fix --lane fast --title "Guardado pierde datos" --why "fix claro"
+# O importando un plan atómico ya aprobado (árbol Markdown o JSON):
+mem hcd start --kind evolution --lane fast --title "Medición de impacto" --why "plan aprobado" --from-plan plan.md
 mem hcd show --json                              # paso, tareas y siguiente skill
+mem hcd impact --json                            # tests afectados del diff actual (o --files / --symbol / --cycles)
 mem hcd clarify --ask "¿Incluye borradores?"     # abre Q1; luego: --id Q1 --answer "no"
 # Una respuesta que solo nombra la opción ("2", "b)", "opción 1") se rechaza desde la v2.66.0:
 mem hcd clarify --id Q2 --answer "2 — cerrar la sesión aunque falle la limpieza"
@@ -2023,9 +2024,12 @@ mem hcd clarify --id Q2 --answer "2 — cerrar la sesión aunque falle la limpie
 mem hcd review --kind socratic --action complete --revision <rev> --operation-id op-soc-1 --input examen.json
 # Decisión splash (aceptar u omitir explícitamente):
 mem hcd review --kind splash --action accept --revision <rev> --operation-id op-acc-1 --quote "acepto splash"
-# Si se acepta, inicio y resultado de splash:
+# Si se acepta, inicio y resultado de la ronda completa de splash (máximo 1 por unidad):
 mem hcd review --kind splash --action start --revision <rev> --operation-id op-start-1 --attempt att-1
 mem hcd review --kind splash --action complete --revision <rev> --operation-id op-comp-1 --input informe.json
+# Revalidación acotada a hallazgos abiertos de la ronda anterior:
+mem hcd review --kind splash --action start --recheck --revision <rev> --operation-id op-start-2 --attempt att-2
+mem hcd review --kind splash --action complete --recheck --revision <rev> --operation-id op-comp-2 --input recheck.json
 # Si hay un Blocker y se descarta con cita explícita:
 mem hcd review --kind splash --action dismiss --revision <rev> --operation-id op-dism-1 --finding B1 --quote "descarto B1 por bloqueo inmediato"
 # Omitir splash explícitamente (ej. tras intento fallido o indisponible):
@@ -2055,6 +2059,7 @@ Son avisos `MEDIUM` y ninguno impide cerrar:
 | `TASK-NO-FILE` | Una tarea no dice qué archivo o directorio toca. |
 | `PATH-MISSING` | Una ruta citada entre comillas invertidas no existe. Solo desde `verify`: antes, puede ser un archivo que la unidad todavía va a crear. El sufijo de líneas no cuenta como parte de la ruta: `:12`, `:12:3`, `:152-159`, `:160,190` o, desde la v2.50.1, `:52/55`. Desde la v2.62.1 tampoco avisa de un método MCP como `resources/templates/list`, ni de un nombre sin directorio como `cmd_mcp.go` si el documento cita también su ruta completa. Desde la v2.62.2 el filtro de métodos es una lista exacta: una ruta o un directorio ausente bajo `tools/`, `server/` o `resources/` vuelve a avisar. |
 | `CHEAPEST-FILLER` | La «Alternativa más barata» es un «ninguna» o «n/a» sin motivo. |
+| `IMPORT-CYCLES` | `codegraph cycles` detectó uno o más ciclos de importación en el proyecto (v2.73.0, HCD-108). |
 
 ### Historial de decisiones (HCD-046)
 

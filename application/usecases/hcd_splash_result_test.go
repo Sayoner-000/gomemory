@@ -161,7 +161,7 @@ func TestHCD057SplashResult(t *testing.T) {
 		t.Fatalf("unexpected findings: %+v", compEv.Payload.Findings)
 	}
 
-	// 8. Result posterior a omisión: start attempt att-3, then skip, then try complete
+	// 8. Result posterior a omisión: start attempt att-3 (recheck tras att-2 completo, HCD-107), then skip, then try complete
 	startInput3 := usecases.HCDDefinitionReviewInput{
 		ID:          view.Unit.ID,
 		Revision:    rev,
@@ -169,7 +169,7 @@ func TestHCD057SplashResult(t *testing.T) {
 		Kind:        "splash",
 		Action:      "start",
 		Client:      "antigravity",
-		Payload:     domain.HCDDefinitionReviewPayload{AttemptID: "att-3"},
+		Payload:     domain.HCDDefinitionReviewPayload{AttemptID: "att-3", Recheck: true},
 	}
 	view, _, err = env.uc.RecordDefinitionReview(ctx, startInput3)
 	if err != nil {
@@ -200,6 +200,7 @@ func TestHCD057SplashResult(t *testing.T) {
 		Payload: domain.HCDDefinitionReviewPayload{
 			AttemptID: "att-3",
 			Summary:   "Informe tardio",
+			Recheck:   true,
 		},
 	}
 	if _, _, err := env.uc.RecordDefinitionReview(ctx, completeInput3); !errors.Is(err, domain.ErrValidation) {

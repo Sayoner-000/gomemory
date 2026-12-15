@@ -2,6 +2,39 @@ package domain
 
 import "strings"
 
+// HCDGitFlow controla si la ceremonia HCD emite consejos de Git (HCD-107).
+// Por defecto es "off": HCD solo gestiona definición, TDD y evidencia (lee Git
+// en solo lectura únicamente para la huella) y deja ramas, lotes, PR/MR y
+// releases a gitlab-release.
+type HCDGitFlow string
+
+const (
+	HCDGitFlowOff     HCDGitFlow = "off"
+	HCDGitFlowBatch   HCDGitFlow = "batch"
+	HCDGitFlowPerUnit HCDGitFlow = "per-unit"
+)
+
+// ValidHCDGitFlow informa si raw es un modo admitido (off|batch|per-unit).
+func ValidHCDGitFlow(raw string) bool {
+	switch HCDGitFlow(strings.ToLower(strings.TrimSpace(raw))) {
+	case HCDGitFlowOff, HCDGitFlowBatch, HCDGitFlowPerUnit:
+		return true
+	default:
+		return false
+	}
+}
+
+// ParseHCDGitFlow normaliza raw al modo efectivo; ausente o desconocido cae a off.
+func ParseHCDGitFlow(raw string) HCDGitFlow {
+	v := HCDGitFlow(strings.ToLower(strings.TrimSpace(raw)))
+	switch v {
+	case HCDGitFlowOff, HCDGitFlowBatch, HCDGitFlowPerUnit:
+		return v
+	default:
+		return HCDGitFlowOff
+	}
+}
+
 // GitState es lo que la ceremonia HCD lee del repositorio para sugerir la
 // rama de trabajo (HCD-089). Branch vacío con Repo = HEAD separado. Dirty no
 // cuenta los cambios bajo hcd/.
@@ -60,15 +93,23 @@ var commitTypeByKind = map[Kind]string{
 	KindTechnical: "chore",
 }
 
-// HCDNoGitWarning sustituye al aviso genérico de proyecto sin git: además de
-// explicar la huella, propone un punto de retorno antes de tocar código
-// (HCD-089). El motor nunca ejecuta git de escritura.
-const HCDNoGitWarning = "el proyecto no usa git: la huella no identifica el código evaluado y el rojo se acepta por orden. " +
-	"Antes de tocar código, propón a la persona crear un punto de retorno: " +
-	"`git init && git add -A && git commit -m \"chore: estado inicial\"`"
+// HCDNoGitInfo informa el límite de huella en proyectos sin git sin proponer
+// comandos git de escritura (HCD-107).
+const HCDNoGitInfo = "el proyecto no usa git: la huella no identifica el código evaluado y el rojo se acepta por orden."
 
-// BranchWarning devuelve el aviso de rama de trabajo de una unidad activa, o
-// "" si no aplica (sin git, HEAD separado o rama no protegida).
+// HCDCloseBatchNotice recuerda en modo batch que el cierre no hace commit ni
+// PR por unidad y delega la integración del lote a gitlab-release (HCD-107).
+const HCDCloseBatchNotice = "unidad cerrada en modo lote (batch): integra o publica el lote con la skill gitlab-release."
+
+// HCDNoGitWarning sustituye al aviso genérico de proyecto sin git en modo
+// per-unit: además de explicar la huella, propone un punto de retorno antes de
+// tocar código (HCD-089). El motor nunca ejecuta git de escritura.
+const HCDNoGitWarning = HCDNoGitInfo +
+	" Antes de tocar código, propón a la persona crear un punto de retorno: " +
+	"`git init && git commit --allow-empty -m \"chore: estado inicial\"`"
+
+// BranchWarning devuelve el aviso de rama de trabajo de una unidad activa en
+// modo per-unit, o "" si no aplica (sin git, HEAD separado o rama no protegida).
 func BranchWarning(u Unit, g GitState, protected []string) string {
 	if !g.Repo || !IsProtectedBranch(g.Branch, protected) {
 		return ""
@@ -76,18 +117,18 @@ func BranchWarning(u Unit, g GitState, protected []string) string {
 	msg := "estás en " + protectedBranchLabel(g.Branch) + ": propón a la persona trabajar " + u.ID +
 		" en su propia rama con `git switch -c " + shellQuote(SuggestedBranch(u)) + "`"
 	if g.Dirty {
-		msg += "; hay cambios sin guardar fuera de hcd/ que pasarían a la rama nueva: si no son de esta unidad, apártalos antes con `git stash`"
+		msg += "; hay cambios sin guardar fuera de hcd/ que pasarían a la rama nueva"
 	}
 	return msg
 }
 
-// CloseCommitAdvice sugiere cómo llevar al repositorio una unidad cerrada:
-// commit Conventional del código y de hcd/, push de la rama y PR. Cada
-// argumento variable va citado con shellQuote y el título se censura y se
-// sanea para Markdown antes (HCD-090). Si la rama actual no es apta, está
-// protegida o vacía (HEAD separado), propone la rama de la unidad con
-// `git switch -c` encadenado al commit: si la rama ya existe, el fallo corta
-// la cadena y no hay commit en la rama equivocada.
+// CloseCommitAdvice sugiere cómo llevar al repositorio una unidad cerrada en
+// modo per-unit: commit Conventional selectivo del código y de hcd/, push de la
+// rama y PR. Cada argumento variable va citado con shellQuote y el título se
+// censura y se sanea para Markdown antes (HCD-090). Si la rama actual no es
+// apta, está protegida o vacía (HEAD separado), propone la rama de la unidad
+// con `git switch -c` encadenado al commit: si la rama ya existe, el fallo
+// corta la cadena y no hay commit en la rama equivocada.
 func CloseCommitAdvice(u Unit, g GitState, protected []string) string {
 	if !g.Repo {
 		return ""
@@ -102,8 +143,8 @@ func CloseCommitAdvice(u Unit, g GitState, protected []string) string {
 		prefix = "git switch -c " + shellQuote(branch) + " && "
 	}
 	message := typ + "(hcd): " + u.ID + " " + markdownSafeTitle(u.Title)
-	return "lleva " + u.ID + " al repositorio (propónlo a la persona): " +
-		"`" + prefix + "git add -A && git commit -m " + shellQuote(message) + "`, " +
+	return "lleva " + u.ID + " al repositorio (prepara solo los archivos de la unidad y hcd/, propónlo a la persona): " +
+		"`" + prefix + "git commit -m " + shellQuote(message) + "`, " +
 		"`git push -u origin " + shellQuote(branch) + "` y abre el PR (skill gitlab-release)"
 }
 

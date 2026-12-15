@@ -33,8 +33,9 @@ Si vas a guardar un secreto, token o credencial, envuelve esa parte en
 
 ### Unidades HCD
 Antes de cambiar código, ejecuta `mem hcd show --json`. Si no hay unidad activa, propón a la persona
-tipo, carril y título (skill `hcd`) y espera su confirmación; si la descarta, sigue sin unidad.
-Si hay unidad activa, sigue su next_action.
+tipo, carril y título (skill `hcd`) y espera su confirmación; si ya existe un plan aprobado, crea la
+unidad con `mem hcd start --from-plan <archivo|->` sin volver a descomponer. Si descarta la unidad,
+sigue sin unidad. Si hay unidad activa, sigue su `next_action`.
 
 ### Al entrar en modo plan:
 Llama `get_plan_context()` (o `mem plan-context`) ANTES de redactar el plan, en cuanto

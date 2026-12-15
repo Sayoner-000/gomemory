@@ -227,11 +227,18 @@ func (s HCDState) DefinitionReviewSummary() map[string]any {
 		}
 	}
 
-	return map[string]any{
-		"revision": string(rev),
-		"socratic": socratic,
-		"splash":   splash,
+	rounds, openIDs, _ := splashRoundHistory(s.ReviewEvents, "")
+	out := map[string]any{
+		"revision":            string(rev),
+		"socratic":            socratic,
+		"splash":              splash,
+		"splash_rounds":       rounds,
+		"splash_recheck_only": rounds > 0,
 	}
+	if len(openIDs) > 0 {
+		out["splash_open_findings"] = openIDs
+	}
+	return out
 }
 
 // NormsChanged: la definición aprobada (carril completo) se aprobó con otra

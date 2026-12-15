@@ -300,6 +300,40 @@ func (w Workspace) GitState(ctx context.Context) (domain.GitState, error) {
 	return st, nil
 }
 
+// ChangedFiles devuelve en solo lectura las rutas relativas modificadas o sin
+// seguimiento del árbol de trabajo, excluyendo hcd/ (HCD-108). Fuera de git
+// devuelve nil sin error.
+func (w Workspace) ChangedFiles(ctx context.Context) ([]string, error) {
+	if _, err := w.git(ctx, "rev-parse", "--is-inside-work-tree"); err != nil {
+		return nil, nil
+	}
+	out, err := w.git(ctx, "status", "--porcelain", "-z", "--untracked-files=all")
+	if err != nil {
+		return nil, err
+	}
+	inHCD := func(p string) bool { return p == "hcd" || strings.HasPrefix(p, "hcd/") }
+	recs := splitZ(out)
+	var raw []string
+	for i := 0; i < len(recs); i++ {
+		rec := recs[i]
+		if len(rec) < 4 {
+			continue
+		}
+		p := filepath.ToSlash(rec[3:])
+		// En renombrados/copias el registro siguiente es el origen; conservamos
+		// el destino actual para consultar impacto.
+		if strings.ContainsAny(rec[:2], "RC") && i+1 < len(recs) {
+			i++
+		}
+		if p == "" || strings.HasSuffix(p, "/") || inHCD(p) {
+			continue
+		}
+		raw = append(raw, p)
+	}
+	files, _, _ := domain.CapImpactList(raw, 0)
+	return files, nil
+}
+
 // gitIn es git con entrada estándar.
 func (w Workspace) gitIn(ctx context.Context, stdin string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, "git", args...)

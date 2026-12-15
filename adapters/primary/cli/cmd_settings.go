@@ -24,6 +24,7 @@ func CmdSettings(deps *Deps, args []string) {
 	lang := fs.String("lang", "", "Idioma del proyecto (ej: es, en)")
 	language := fs.String("language", "", "Alias de --lang")
 	protectedBranches := fs.String("protected-branches", "", "Ramas protegidas de la ceremonia HCD, separadas por coma (vacío = main, master, develop)")
+	hcdGitFlow := fs.String("hcd-git-flow", "", "Política Git de la ceremonia HCD: off|batch|per-unit (defecto: off)")
 	show := fs.Bool("show", false, "Mostrar configuración actual")
 	if err := fs.Parse(args); err != nil {
 		return
@@ -73,6 +74,8 @@ func CmdSettings(deps *Deps, args []string) {
 			settings.ConciseOutputDirective = *concise
 		case "protected-branches":
 			settings.ProtectedBranches = splitProviderList(*protectedBranches)
+		case "hcd-git-flow":
+			flagErr = applyHCDGitFlow(&settings, *hcdGitFlow)
 		case "lang", "language":
 			target := *lang
 			if target == "" {
@@ -127,7 +130,25 @@ func printSettings(deps *Deps, root string) {
 	humanf("%s: %v\n", cat.Get(lang, "settings_atomic_plan"), !s.AtomicPlanDisabled)
 	humanf("%s: %s\n", cat.Get(lang, "settings_language"), s.Language)
 	humanf("%s", formatCompressionSettings(s))
+	humanf("%s", formatHCDGitFlow(s.HCDGitFlow))
 	humanf("%s", formatProtectedBranches(s.ProtectedBranches))
+}
+
+func applyHCDGitFlow(s *ports.SettingsData, raw string) error {
+	mode := strings.ToLower(strings.TrimSpace(raw))
+	if !domain.ValidHCDGitFlow(mode) {
+		return fmt.Errorf("--hcd-git-flow=%q no válido: usa off, batch o per-unit", raw)
+	}
+	s.HCDGitFlow = mode
+	return nil
+}
+
+func formatHCDGitFlow(raw string) string {
+	efectivo := domain.ParseHCDGitFlow(raw)
+	if strings.TrimSpace(raw) == "" {
+		return "Flujo Git (HCD): " + string(efectivo) + " (por defecto)\n"
+	}
+	return "Flujo Git (HCD): " + string(efectivo) + " (ajuste)\n"
 }
 
 // formatProtectedBranches muestra las ramas protegidas efectivas de la

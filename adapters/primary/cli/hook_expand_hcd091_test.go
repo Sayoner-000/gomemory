@@ -13,6 +13,7 @@ func TestHCD091HookAvisoPorRama(t *testing.T) {
 	var rec []recorded
 	d := expandTestDeps(t, &rec)
 	d.hcdActive = activeUnit
+	d.settings.HCDGitFlow = "per-unit"
 	edit := func(branch string) string {
 		writeGitHead(t, d.root, "ref: refs/heads/"+branch+"\n")
 		return runHookExpand(context.Background(), d, "pre-tool", "", writePayload("s1")).stdout
