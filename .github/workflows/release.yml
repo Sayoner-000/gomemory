@@ -37,6 +37,9 @@ jobs:
           # binarios publicados, no solo al análisis.
           go-version-file: go.mod
 
+      - name: Validar las guías contra el tag
+        run: python3 scripts/verify_docs.py --tag "$GITHUB_REF_NAME"
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
