@@ -25,7 +25,9 @@ Actualiza en el mismo PR las guías HTML o MD de `docs/` que describen el cambio
 
 ## 2. Verifica e integra el PR
 
-Si hay una unidad HCD activa, ciérrala con autorización antes del primer commit. Valida en local, envía la rama de trabajo y abre el PR a `main` si aún no existe. `test.yml` no ejecuta CI al empujar una rama de trabajo: antes del merge se esperan solo los tres checks obligatorios del PR (núcleo de Go en Linux, Windows y plugin/instalador).
+Si la unidad HCD incluye los archivos de versión, prepáralos antes de pedir el cierre. Si ya cerraste la unidad, valida por separado los cambios posteriores. Antes del primer commit, confirma que no quede una unidad activa.
+
+Aprovecha las pruebas locales de HCD solo si cubren el mismo contenido con el mismo comando, entorno, configuración y dependencias. Ejecuta las que falten o hayan perdido vigencia. Envía la rama de trabajo y abre el PR a `main` si aún no existe. `test.yml` no ejecuta CI al empujar una rama de trabajo: antes del merge se esperan solo los tres checks obligatorios del PR (núcleo de Go en Linux, Windows y plugin/instalador).
 
 En Linux, las pruebas Go y la comprobación de instalación, el detector de carreras y la cobertura corren en tres jobs paralelos. El check obligatorio `núcleo Go, cobertura y runner (Linux)` solo pasa si los tres devuelven `success`. El umbral de cobertura sigue en el 80 %. Windows y el plugin/instalador se verifican por separado.
 

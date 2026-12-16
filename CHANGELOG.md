@@ -7,6 +7,14 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.73.2] - 2026-12-15
+
+### Changed
+
+- HCD reúne las reglas en la guía de entrada. Los pasos usan la última respuesta del motor mientras siga vigente. Si retomas una unidad o alguien modifica el trabajo, vuelven a consultar su estado.
+- La vía rápida agrupa definición y tareas, implementación y pruebas, y análisis y cierre. El motor mantiene los mismos requisitos de evidencia y aprobación.
+- `gitlab-release` prepara los metadatos de la versión antes de cerrar la unidad que los incluye. Reutiliza las pruebas locales equivalentes y consulta los checks de la rama base cuando afectan a la integración. Los controles del PR, de `main` y de los binarios publicados se mantienen.
+
 ## [v2.73.1] - 2026-12-14
 
 ### Fixed

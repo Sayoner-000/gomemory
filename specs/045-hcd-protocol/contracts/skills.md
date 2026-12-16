@@ -19,9 +19,11 @@
 
 Se retiran `hcd-exception`, `hcd-playbook` y `hcd-migrate`. El Playbook sigue como documento fijado (`mem playbook`).
 
-## 2. Reglas comunes (texto obligatorio en cada `SKILL.md`)
+## 2. Reglas comunes (obligatorias en todos los pasos)
 
-1. **Motor primero.** Al empezar, ejecuta `mem hcd show --json --client <agente>` (o `./mem` si `mem` no está en el PATH). El paso (`stage`) y la siguiente skill (`next_action`) salen del motor, nunca de la memoria de la conversación.
+`hcd/SKILL.md` contiene las nueve reglas. Cada paso remite a esa sección y exige cargarla si no está en contexto, incluso en una invocación directa. No se ejecuta de nuevo la entrada para leer las reglas.
+
+1. **Motor primero.** Reutiliza la respuesta vigente del motor (`stage`, `next_action`) de la misma unidad, proyecto y cliente en una sesión continua. Ejecuta `mem hcd show --json --client <agente>` (o `./mem` si no está en el PATH) al iniciar o retomar, tras editar el documento o código sin respuesta posterior del motor, si hay cambios externos, concurrencia, datos incompletos o dudas. No deduzcas el estado de la conversación ni repitas `show` al cambiar de skill.
 2. **Sin motor no hay avance.** Si el motor no existe o responde `internal`, informa la limitación y detente. No edites `hcd/` para simular un estado.
 3. **Las mutaciones van por el motor.** Redactas el documento de la unidad (`doc_path`), pero las aclaraciones, aprobaciones, evidencias y cierres solo se registran con `mem hcd clarify`, `approve`, `verify`, `close` o `cancel`. No marques casillas ni escribas en la sección Evidencia a mano.
 4. **Preguntar antes que suponer.** Ante una ambigüedad que cambie comportamiento, contrato, datos, seguridad o alcance, abre una aclaración con `mem hcd clarify --ask` y pregunta con 2 a 4 opciones y una recomendación justificada. No elijas la interpretación más probable.
