@@ -21,7 +21,25 @@ Si el PR está abierto, añade la preparación a su rama y verifica el nuevo SHA
 
 ### Mantener las guías HTML vigentes
 
-Actualiza en el mismo PR las guías HTML o MD de `docs/` que describen el cambio. Para las guías vigentes `Guia-SDD_HCD_GOMEMORY-vX.Y.html` y `Guia-Tecnica_GOMEMORY-vX.Y.html`, comprueba la versión de la portada y sus enlaces en `README.md`, `docs/README.md`, `docs/MANUAL.md` y `docs/ARQUITECTURA.md`. Si cambia el nombre de la edición vigente, actualiza las referencias a esa edición. Deja intactos los documentos históricos que no forman parte de la publicación.
+Conserva una sola edición de cada guía en `docs/`. Si cambia la serie `vX.Y`, renombra con `git mv` las guías rápida HCD, SDD/HCD y técnica en lugar de copiarlas. Para un parche, actualiza los mismos archivos. Las dos guías para desarrolladores mantienen sus nombres sin versión. Las ediciones anteriores se consultan en los tags de Git.
+
+En el mismo PR, comprueba que las cinco guías muestran la versión completa del tag y actualiza los enlaces entre ellas y desde `README.md`, `docs/README.md`, `docs/MANUAL.md` y `docs/ARQUITECTURA.md`. No reescribas las referencias históricas del changelog.
+
+Desde la raíz, comprueba que cada guía con sufijo tiene una sola edición y corresponde a la serie del tag:
+
+```bash
+(
+  set -eu
+  tag=v2.74.0  # Sustituye por el tag previsto.
+  for guia in Guia-Rapida-HCD Guia-SDD_HCD Guia-Tecnica; do
+    set -- docs/"$guia"_GOMEMORY-v*.html
+    if [ "$#" -ne 1 ] || [ "$1" != "docs/${guia}_GOMEMORY-${tag%.*}.html" ] || [ ! -f "$1" ]; then
+      echo "Revisa las ediciones de $guia para $tag: $*" >&2
+      exit 1
+    fi
+  done
+)
+```
 
 ## 2. Verifica e integra el PR
 
