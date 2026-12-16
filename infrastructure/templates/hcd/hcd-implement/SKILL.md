@@ -8,7 +8,7 @@ description: "Paso implement de HCD: implementa las tareas con TDD, observando e
 Aplica las **Reglas comunes** de `hcd`; si no están en contexto, carga esa sección antes de continuar. Usa `next_action` del motor; los `warnings` son informativos. Cita las huellas de normas salvo `norms_changed`. Si entras sin estado vigente, ejecuta `mem hcd show --json --client <agente>`.
 
 1. Aplica las reglas de la Constitución y el Playbook acordadas al definir (Arquitectura Limpia, SOLID: capas, estilo y pruebas).
-   - HCD no gestiona ramas ni commits por defecto (`data.git` es informativo); las ramas, lotes y PR/MR corresponden a `gitlab-release`. No ejecutes operaciones de escritura en Git sin petición explícita de la persona.
+   - Al retomar, aplica el preflight Git de la skill `hcd` antes de editar, sin repetir decisiones vigentes. `data.git` es informativo. Deja la integración de ramas, lotes y PR/MR a `gitlab-release`. No ejecutes operaciones de escritura en Git sin petición explícita de la persona.
    - Antes de editar símbolos o archivos compartidos, mide su radio de impacto con `mem hcd impact --symbol <S> --json --client <agente>` (o `--files <ruta>`) para conocer llamadores y pruebas afectadas sin adivinar.
 2. **Rojo antes del cambio en toda tarea con un test automatizable** (en un `fix`, siempre en la tarea 1). Escribe o ajusta primero el test y ejecútalo antes de tocar el código:
    `mem hcd verify --task N --expect-fail --json --client <agente> -- '<comprobación>'`. Debe salir `red_observed: true`; si no, la comprobación no demuestra el fallo y hay que corregirla. Una tarea no automatizable (observación manual, regresión final) declara en su línea por qué no tiene rojo.

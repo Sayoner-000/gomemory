@@ -1,11 +1,61 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestHCDContextualBranchPreflight(t *testing.T) {
+	const root = "../../infrastructure/templates/"
+	skill := readAll(t, root+"hcd/hcd/SKILL.md")
+	before, _, ok := strings.Cut(skill, "mem hcd start")
+	if !ok {
+		t.Fatal("falta start en la entrada HCD")
+	}
+	for _, rule := range []string{
+		"Preflight Git", "git status --short --branch", "mem settings", "sin Git",
+		"rama protegida", "cambios ajenos", "HEAD separado", "lote", "git switch -c",
+		"autorización explícita", "al retomar", "--from-plan",
+	} {
+		if !strings.Contains(before, rule) {
+			t.Errorf("falta %q antes de start", rule)
+		}
+	}
+	for _, path := range []string{
+		"atomic-plan-method.md", "locales/es/atomic_plan.md.tmpl", "locales/en/atomic_plan.md.tmpl",
+		"locales/es/mcp_instructions.md.tmpl", "locales/en/mcp_instructions.md.tmpl",
+		"locales/es/get_context.md.tmpl", "locales/en/get_context.md.tmpl",
+	} {
+		checkHCDPreflight(t, path, readAll(t, root+path))
+	}
+	for _, lang := range []string{"es", "en"} {
+		path := root + "locales/" + lang + "/messages.json"
+		var gate struct {
+			Approved string `json:"agy_plan_approved_gate"`
+		}
+		if err := json.Unmarshal([]byte(readAll(t, path)), &gate); err != nil {
+			t.Fatal(err)
+		}
+		checkHCDPreflight(t, path, gate.Approved)
+	}
+	_, hook, _ := strings.Cut(readAll(t, "../../adapters/primary/cli/cmd_hook.go"), "var memoryProtocolReminder =")
+	checkHCDPreflight(t, "memoryProtocolReminder", hook)
+}
+
+func checkHCDPreflight(t *testing.T, path, prompt string) {
+	t.Helper()
+	prefix, resume, found := strings.Cut(prompt, "--from-plan")
+	if !found || !strings.Contains(prefix, "preflight") {
+		t.Errorf("%s: falta preflight antes de --from-plan", path)
+	}
+	beforeAction, _, found := strings.Cut(resume, "next_action")
+	if !found || !strings.Contains(beforeAction, "preflight") {
+		t.Errorf("%s: falta preflight al retomar antes de next_action", path)
+	}
+}
 
 func TestHCD107SkillsProtocol(t *testing.T) {
 	skills := []string{

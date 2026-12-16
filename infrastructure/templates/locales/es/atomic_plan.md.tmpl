@@ -79,9 +79,10 @@ En modo plan **entrega el árbol y detente ahí. No ejecutes** ninguna tarea, no
 edites archivos y no marques avance. La ejecución es un paso posterior y separado,
 que la persona decide cuándo iniciar. Cuando la persona apruebe el plan y antes de
 ejecutar la primera hoja, ejecuta `mem hcd show --json`: si no hay unidad activa,
-propón tipo, carril y título (skill hcd) y, al confirmarla, crea la unidad con
+propón tipo, carril y título (skill hcd) y, al confirmar, aplica el preflight Git de la skill hcd y crea la unidad con
 `mem hcd start --from-plan <archivo|->` para importar las hojas aprobadas sin volver
 a descomponer; si descarta la unidad, ejecuta el plan sin unidad.
+Si hay unidad activa, aplica el preflight Git de la skill hcd antes de editar y sigue su `next_action`.
 
 ## Reglas
 
