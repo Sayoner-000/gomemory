@@ -25,21 +25,9 @@ Conserva una sola edición de cada guía en `docs/`. Si cambia la serie `vX.Y`, 
 
 En el mismo PR, comprueba que las cinco guías muestran la versión completa del tag y actualiza los enlaces entre ellas y desde `README.md`, `docs/README.md`, `docs/MANUAL.md` y `docs/ARQUITECTURA.md`. No reescribas las referencias históricas del changelog.
 
-Desde la raíz, comprueba que cada guía con sufijo tiene una sola edición y corresponde a la serie del tag:
+Desde la raíz, ejecuta `python3 scripts/verify_docs.py` antes del push. El control obligatorio de Linux comprueba las cinco guías, sus versiones e historiales, el índice y los enlaces locales a partir de `version/version.go`. Las capturas y versiones probadas conservan su contexto histórico.
 
-```bash
-(
-  set -eu
-  tag=v2.74.0  # Sustituye por el tag previsto.
-  for guia in Guia-Rapida-HCD Guia-SDD_HCD Guia-Tecnica; do
-    set -- docs/"$guia"_GOMEMORY-v*.html
-    if [ "$#" -ne 1 ] || [ "$1" != "docs/${guia}_GOMEMORY-${tag%.*}.html" ] || [ ! -f "$1" ]; then
-      echo "Revisa las ediciones de $guia para $tag: $*" >&2
-      exit 1
-    fi
-  done
-)
-```
+Antes de publicar, ejecuta `python3 scripts/verify_docs.py --tag "$TAG"` con el tag previsto. El workflow de publicación repite el control con el tag real antes de ejecutar GoReleaser. Si falla, corrige la documentación en el PR; el CI no modifica archivos.
 
 ## 2. Verifica e integra el PR
 
