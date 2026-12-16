@@ -166,7 +166,7 @@ func TestReleaseCILinuxGate(t *testing.T) {
 	gate := jobs["core"]
 	for _, marker := range []string{
 		"    name: núcleo Go, cobertura y runner (Linux)\n",
-		"    needs: [go-tests, go-race, go-coverage]\n",
+		"    needs: [go-tests, go-race-usecases, go-race-persistence, go-race-cli, go-coverage]\n",
 		"    if: ${{ always() }}\n",
 	} {
 		if !strings.Contains(gate, marker) {
@@ -175,7 +175,9 @@ func TestReleaseCILinuxGate(t *testing.T) {
 	}
 	workers := []struct{ id, env, command string }{
 		{"go-tests", "GO_TESTS", "go test ./... -count=1"},
-		{"go-race", "GO_RACE", "go test -race ./application/usecases ./adapters/secondary/persistence ./adapters/primary/cli -count=1"},
+		{"go-race-usecases", "GO_RACE_USECASES", "go test -race ./application/usecases -count=1"},
+		{"go-race-persistence", "GO_RACE_PERSISTENCE", "go test -race ./adapters/secondary/persistence -count=1"},
+		{"go-race-cli", "GO_RACE_CLI", "go test -race ./adapters/primary/cli -count=1"},
 		{"go-coverage", "GO_COVERAGE", `GOMEMORY_COVERAGE_OUTPUT="$RUNNER_TEMP/coverage" bash scripts/coverage.sh`},
 	}
 	for _, worker := range workers {

@@ -45,6 +45,10 @@ func TestGitlabReleaseSkillProtocol(t *testing.T) {
 		"Paraleliza los controles independientes",
 		"solo debe aprobar si todos sus controles terminan con éxito",
 		"Un fallo, una cancelación, una omisión o un resultado ausente bloquean el merge",
+		"Perfila las pruebas lentas",
+		"hereda `PATH`, `HOME` o herramientas reales del runner",
+		"sin eliminar pruebas ni debilitar controles",
+		"varias mediciones en el mismo tipo de evento",
 	} {
 		if !strings.Contains(body, guard) {
 			t.Errorf("falta la consulta o salvaguarda %q", guard)
