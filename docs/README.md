@@ -2,9 +2,11 @@
 
 gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex, Antigravity CLI y Pi). Cada proyecto guarda sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo por MCP (Model Context Protocol).
 
-Esta documentación describe gomemory v2.74.0 (2026-12-16). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
+Esta documentación describe gomemory v2.74.1 (2026-12-16). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
 
 ## Novedades recientes
+
+En v2.74.1, `gitlab-release` consulta la [política de documentación](release_gomemory_notes.md#mantener-las-guías-html-vigentes) antes del primer push. El CI valida las guías al integrar y antes de publicar.
 
 En v2.74.0, la skill HCD revisa la rama antes de iniciar o retomar un cambio. Consulta la [política Git](MANUAL.md#política-git-de-hcd-hcd_git_flow-hcd-107).
 
@@ -61,7 +63,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-Las cinco guías corresponden a [gomemory v2.74.0](https://github.com/Sayoner-000/gomemory/releases/tag/v2.74.0). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
+Las cinco guías corresponden a [gomemory v2.74.1](https://github.com/Sayoner-000/gomemory/releases/tag/v2.74.1). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
 
 - [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.74.html)](Guia-Rapida-HCD_GOMEMORY-v2.74.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
 - [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.74.html)](Guia-SDD_HCD_GOMEMORY-v2.74.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.

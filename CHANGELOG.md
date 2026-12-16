@@ -7,6 +7,16 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.1] - 2026-12-16
+
+### Changed
+
+- La skill `gitlab-release` consulta la política de documentación del repositorio y pide validar las guías antes del primer push. En gomemory, el CI comprueba las versiones y los enlaces locales al integrar y contrasta las guías con el tag antes de publicar.
+
+### Fixed
+
+- `docs/` conserva una sola edición de cada guía HTML. Se corrigieron referencias desactualizadas y el índice enlaza la release y los tags anteriores.
+
 ## [v2.74.0] - 2026-12-16
 
 ### Added

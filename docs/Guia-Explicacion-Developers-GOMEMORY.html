@@ -169,7 +169,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-drop"></div>
-    <span class="brand-title">gomemory <span class="grad">v2.74.0</span></span>
+    <span class="brand-title">gomemory <span class="grad">v2.74.1</span></span>
   </a>
   <nav class="toc" aria-label="Secciones">
     <a href="#prologo"><span>00</span> Apertura</a>
@@ -669,6 +669,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-
 <h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl style="margin:0">
+<dt><strong>v2.74.1</strong> · 2026-12-16</dt>
+<dd>La skill <code>gitlab-release</code> consulta la política de documentación del proyecto antes del primer push. En gomemory, el CI valida las cinco guías al integrar y vuelve a comprobarlas contra el tag antes de publicar.</dd>
 <dt><strong>v2.74.0</strong> · 2026-12-16</dt>
 <dd>Antes de iniciar o retomar un cambio, la skill HCD revisa el estado de Git y recomienda reutilizar una rama o crear otra. Cambiar de rama requiere autorización explícita. El motor no modifica Git.</dd>
 <dt><strong>v2.73.2</strong> · 2026-12-15</dt>
