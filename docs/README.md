@@ -61,7 +61,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-Las cinco guías están al día con gomemory v2.74.0.
+Las cinco guías corresponden a [gomemory v2.74.0](https://github.com/Sayoner-000/gomemory/releases/tag/v2.74.0). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
 
 - [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.74.html)](Guia-Rapida-HCD_GOMEMORY-v2.74.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
 - [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.74.html)](Guia-SDD_HCD_GOMEMORY-v2.74.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
