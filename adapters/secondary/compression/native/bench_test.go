@@ -41,23 +41,22 @@ func TestCompressionCorpusP95(t *testing.T) {
 	if !assertLatency {
 		t.Log("medición informativa; usa GOMEMORY_PERF_ASSERT=1 en un runner aislado para exigir 50 ms/10k tokens")
 	}
+	// Evita pausas de GC dentro de la medición y restaura el ajuste incluso si falla.
+	previousGC := debug.SetGCPercent(-1)
+	defer debug.SetGCPercent(previousGC)
 	for _, name := range benchmarkCorpus {
 		input := readCorpus(t, name)
 		engine := NewEngine(newMemStore(), nil, nil, "benchmark")
 		durations := make([]time.Duration, 50)
-		// El criterio mide el compresor, no una pausa global del recolector que
-		// puede pertenecer a cualquier paquete de la suite. La recolección se
-		// ejecuta entre muestras, fuera de la ventana cronometrada.
-		previousGC := debug.SetGCPercent(-1)
 		for i := range durations {
 			started := time.Now()
 			if _, err := engine.Compress(input, maxOpts); err != nil {
 				t.Fatal(err)
 			}
 			durations[i] = time.Since(started)
+			// Con -race, acumular 50 compresiones sin recoger puede agotar la RAM.
+			runtime.GC()
 		}
-		debug.SetGCPercent(previousGC)
-		runtime.GC()
 		sort.Slice(durations, func(i, j int) bool { return durations[i] < durations[j] })
 		p95 := durations[47]
 		tokens := approxTokens(input)

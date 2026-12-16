@@ -2,9 +2,11 @@
 
 gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex, Antigravity CLI y Pi). Cada proyecto guarda sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo por MCP (Model Context Protocol).
 
-Esta documentación describe gomemory v2.73.2 (2026-12-15). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
+Esta documentación describe gomemory v2.74.0 (2026-12-16). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
 
 ## Novedades recientes
+
+En v2.74.0, la skill HCD revisa la rama antes de iniciar o retomar un cambio. Consulta la [política Git](MANUAL.md#política-git-de-hcd-hcd_git_flow-hcd-107).
 
 En v2.73.2, [HCD](HCD-VERIFICATION.md) usa la última respuesta del motor mientras siga vigente. La [guía de publicación](release_gomemory_notes.md) explica cuándo puedes aprovechar esas pruebas antes de enviar el PR y qué debe comprobar GitHub.
 
@@ -35,7 +37,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 | Archivo | Contenido |
 |---|---|
 | [MANUAL.md](MANUAL.md) | Manual de usuario: comandos, opciones de terminal, configuración de agentes y ejemplos de uso. |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.73.2 hacia atrás). |
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.74.0 hacia atrás). |
 | [architecture.md](architecture.md) | Especificación técnica interna: componentes, comandos, tools MCP, hooks, modelo de datos y estructura del repositorio. |
 | [CONFIGURATION.md](CONFIGURATION.md) | Variables de entorno (`GOMEMORY_*`) y claves de `.memory/settings.json`, incluida `hcd_git_flow`. |
 | [HCD-VERIFICATION.md](HCD-VERIFICATION.md) | Qué comprueba `mem hcd verify`, cómo se calcula la huella y qué límites tiene. |
@@ -59,11 +61,11 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-Las cinco guías están al día con gomemory v2.73.2.
+Las cinco guías están al día con gomemory v2.74.0.
 
-- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.73.html)](Guia-Rapida-HCD_GOMEMORY-v2.73.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
-- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.73.html)](Guia-SDD_HCD_GOMEMORY-v2.73.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.73.html)](Guia-Tecnica_GOMEMORY-v2.73.html): arquitectura del proyecto en 14 capítulos, de la visión general a la calidad y la verificación.
+- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.74.html)](Guia-Rapida-HCD_GOMEMORY-v2.74.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
+- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.74.html)](Guia-SDD_HCD_GOMEMORY-v2.74.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.74.html)](Guia-Tecnica_GOMEMORY-v2.74.html): arquitectura del proyecto en 14 capítulos, de la visión general a la calidad y la verificación.
 - [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): introducción visual para equipos de ingeniería: cómo funciona gomemory, su arquitectura y cómo adoptarlo.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 

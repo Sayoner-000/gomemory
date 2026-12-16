@@ -33,9 +33,9 @@ If you are about to save a secret, token or credential, wrap that part in
 
 ### HCD units
 Before changing code, run `mem hcd show --json`. If there is no active unit, propose to the person
-a kind, lane and title (`hcd` skill) and wait for confirmation; when an approved plan already exists,
+a kind, lane and title (`hcd` skill) and wait for confirmation. Run the hcd skill’s Git preflight before start; when an approved plan already exists,
 create the unit with `mem hcd start --from-plan <file|->` without re-decomposing. If they decline,
-continue without a unit. If a unit is active, follow its `next_action`.
+continue without a unit. If a unit is active, run the hcd skill’s Git preflight before editing and follow its `next_action`.
 
 ### When entering plan mode:
 Call `get_plan_context()` (or `mem plan-context`) BEFORE drafting the plan, as soon as

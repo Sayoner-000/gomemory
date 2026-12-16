@@ -7,6 +7,20 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.0] - 2026-12-16
+
+### Added
+
+- Antes de iniciar o retomar una unidad, la skill HCD revisa la base, la rama actual y los cambios locales. Recomienda reutilizar una rama compatible o crear otra. Aprobar un plan no autoriza cambiar de rama.
+
+### Changed
+
+- El CI de Linux ejecuta en paralelo los tres controles de carreras de Go. Siguen siendo obligatorios. La guía de publicación explica cómo identificar y aislar las pruebas más lentas.
+
+### Fixed
+
+- La prueba de latencia de compresión libera memoria entre muestras para evitar que las 50 mediciones agoten la RAM de WSL al usar `-race`.
+
 ## [v2.73.2] - 2026-12-15
 
 ### Changed

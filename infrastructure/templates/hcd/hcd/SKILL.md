@@ -29,10 +29,23 @@ Anuncia el carril y el motivo, por ejemplo: «Carril: Vía rápida — fix con r
 
 - **Sin argumentos**: aplica la regla 1. Si responde `not_found`, pregunta qué se quiere hacer.
 - **Con id**: `mem hcd show <id> --json`.
-- **Pedido nuevo**: propone tipo y título, confírmalos y ejecuta `mem hcd start --kind <fix|feature|evolution|technical> --lane <fast|full> --title "…" --why "<motivo del carril>" --intent "…" --json --client <agente>`.
+- **Pedido nuevo**: confirma tipo, carril y título. La aprobación del cambio o del plan no autoriza cambiar de rama.
+
+### Preflight Git de la skill
+
+Antes de la primera escritura, tanto en `fast` como en `full`, incluso con `--from-plan`, y al retomar antes de editar. Omítelo en consultas y modo plan. Elige una rama por cambio integrable, no necesariamente por unidad.
+
+1. Comprueba el repositorio con `git rev-parse --show-toplevel`. En una entrega local sin Git o fuera de un repositorio, continúa sin crear uno. Si no puedes verificar el estado por otro error, detente.
+2. Consulta `mem settings` (ramas protegidas y flujo), `git status --short --branch` y `git branch -a`. Identifica la base de integración según el proyecto, no presupongas `main`. Con conflictos, cambios ajenos o de origen incierto, HEAD separado o base dudosa, detente y acuerda cómo aislar el trabajo. No muevas ni descartes cambios. Si hay cambios propios, no cambies de rama sin resolver primero su destino.
+3. Reutiliza la rama de trabajo actual si corresponde al cambio o a un lote que se integrará junto. En `per-unit`, prefiere una rama por unidad. No deduzcas la relación solo del nombre. Si estás en una rama protegida o ajena, ofrece una rama existente compatible o recomienda crear una desde la base verificada. Usa el tipo y un slug breve, sin anticipar el ID de la unidad.
+4. Muestra rama, base, estado y recomendación. Para crear (`git switch -c <rama> <base>`), cambiar (`git switch <rama-local>`) o permanecer en una protegida exige autorización explícita; permite cancelar. No repitas una elección vigente. Si falta respuesta, falla el comando o cambia el contexto, detente antes de escribir. Verifica rama y estado tras el cambio; al retomar confirma también que sigue disponible la misma unidad.
+
+### Inicio
+
+- **Solo para una unidad nueva**, tras resolver el preflight, ejecuta `mem hcd start --kind <fix|feature|evolution|technical> --lane <fast|full> --title "…" --why "<motivo del carril>" --intent "…" --json --client <agente>`.
   - `fix` corrige un fallo observado; `feature` añade un comportamiento; `evolution` cambia uno existente; `technical` mejora una propiedad técnica medible.
   - **Desde un plan aprobado**: añade `--from-plan <archivo|->` (árbol atómico o JSON) para importar intención, alcance y hojas como checklist directamente, sin volver a descomponer en `/hcd-define` ni `/hcd-tasks`.
-- **Git separado de la ceremonia.** Por defecto HCD no gestiona Git (`hcd_git_flow=off`; `data.git` es solo informativo y Git solo se lee para la huella de evidencia). Ramas, lotes, commits selectivos y PR/MR se gestionan con la skill `gitlab-release`. Solo si el proyecto activó explícitamente `mem settings --hcd-git-flow per-unit` y `start` devuelve un aviso de rama en `warnings`, propone el comando tal cual y ejecútalo solo si la persona lo confirma. El motor nunca escribe en Git.
+- **Git separado de la ceremonia.** El preflight es de la skill, incluso con `hcd_git_flow=off` o `batch`. El motor nunca escribe en Git. `data.git` y los avisos de rama de `per-unit` en `warnings` son informativos: no repitas una decisión resuelta. Cerrar no autoriza commits, push, PR/MR, merge ni publicación; esas operaciones corresponden a `gitlab-release`.
 - Continúa con la skill de `next_action` (normalmente `/hcd-define`).
 - **Examen socrático en carril completo**: al entrar o retomar una unidad en carril `full`, la definición requiere examen socrático (`data.definition_review.socratic`). En modo plan solo conversación y propuesta; difiere los comandos mutantes hasta que el anfitrión permita la ejecución. Si ya existe un examen socrático vigente para la revisión actual, retómalo sin repetir preguntas; si falta o caducó, se conduce en `/hcd-define` y se registra con `mem hcd review [unidad] --kind socratic`.
 - **Antes de definir**, consulta lo ya decidido sobre el tema o los archivos que vas a tocar: `mem hcd history "<tema>"` o `mem hcd history --file <ruta>` (tool MCP `hcd_history`). Si una unidad o una auditoría anterior decidió algo distinto, cítala en la definición y explica por qué se cambia.

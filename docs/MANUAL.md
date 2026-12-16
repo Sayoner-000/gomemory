@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.73.2; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.74.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -1917,7 +1917,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.73.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.74.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -1987,7 +1987,9 @@ O, para una sesión: `codex --add-dir ~/.local/share/gomemory`.
 
 ### Política Git de HCD (`hcd_git_flow`, HCD-107)
 
-Desde la v2.73.0, HCD desacopla Git de la ceremonia por defecto (`hcd_git_flow=off`). El motor sigue leyendo el estado del árbol para calcular huellas (`work_revision` y `fingerprint`) y lo expone como dato pasivo en `data.git`, pero no emite avisos de rama ni propone `git stash` ni `git add -A`. La gestión de ramas, commits, lotes, PR/MR y publicaciones queda en `gitlab-release`.
+Desde la v2.74.0, la skill HCD revisa la rama y los cambios locales antes de crear una unidad o retomar la edición, incluso con `hcd_git_flow=off`. Puedes reutilizar una rama para un lote. Crear una rama, cambiar de rama o continuar en una protegida requiere autorización explícita. Si hay cambios ajenos o la base no está clara, la skill se detiene antes de escribir.
+
+Desde la v2.73.0, HCD desacopla Git de la ceremonia por defecto (`hcd_git_flow=off`). El motor sigue leyendo el estado del árbol para calcular huellas (`work_revision` y `fingerprint`) y lo expone como dato pasivo en `data.git`, pero no emite avisos de rama ni propone `git stash` ni `git add -A`. La integración de ramas, los commits, los PR/MR y las publicaciones quedan en `gitlab-release`.
 
 Si un proyecto quiere avisos de Git dentro de HCD, puede elegir el modo con `mem settings`:
 

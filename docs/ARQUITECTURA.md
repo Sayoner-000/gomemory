@@ -2,7 +2,11 @@
 
 Este documento resume, por versión y por unidad HCD, las piezas de código que sostienen cada cambio. La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md); se conserva esa ruta porque la enlazan otras guías del repositorio.
 
-La [guía técnica](Guia-Tecnica_GOMEMORY-v2.73.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.73.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+La [guía técnica](Guia-Tecnica_GOMEMORY-v2.74.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.74.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+
+## Selección de rama antes de editar (v2.74.0)
+
+La skill de entrada de HCD comprueba la rama, la base y los cambios locales antes de iniciar o retomar el trabajo. El hook y las plantillas de planificación y MCP remiten a esa comprobación. El motor conserva la política de avisos de HCD-107.
 
 ## Simplificación de HCD y de `gitlab-release` (v2.73.2)
 
