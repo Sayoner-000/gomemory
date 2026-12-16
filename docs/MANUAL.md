@@ -1,10 +1,8 @@
 # Manual de usuario
 
-En v2.56.0, los comandos HCD que modifican una unidad calculan la huella del código una vez en lugar de dos, y `mem hcd` acepta `--client pi`. [Verificación HCD y sus límites](HCD-VERIFICATION.md).
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.73.2; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles.
-
-En v2.55.2, duplicados y construcción del contexto usan rutas de lectura optimizadas sin cambiar comandos ni configuración. [Resultados, límites y reproducción](PERFORMANCE.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Índice
 
@@ -36,7 +34,7 @@ En v2.55.2, duplicados y construcción del contexto usan rutas de lectura optimi
 
 ## 1. Instalación Rápida
 
-### Opción A — Instalador universal de consola (recomendado)
+### Opción A: instalador universal de consola (recomendado)
 
 Deja el binario `mem` en el PATH, sin compilar. Linux, macOS y Windows.
 
@@ -134,7 +132,7 @@ restaura (ver *Documentos fijados*).
 Para una integración por proyecto de Claude Code u OpenCode también puedes usar
 `mem setup claude-code` o `mem setup opencode`.
 
-### Opción B — Desde el fuente
+### Opción B: desde el fuente
 
 ```bash
 go build -o mem ./infrastructure/
@@ -169,9 +167,9 @@ mem setup opencode
 
 Esto:
 
-1. Copia `infrastructure/plugin/opencode/gomemory.ts` a `~/.config/opencode/plugins/gomemory.ts` (archivo suelto — OpenCode auto-descubre plugins como archivos en `plugins/`, no en subcarpetas)
+1. Copia `infrastructure/plugin/opencode/gomemory.ts` a `~/.config/opencode/plugins/gomemory.ts` (archivo suelto: OpenCode descubre plugins como archivos en `plugins/`, no en subcarpetas)
 2. Crea/actualiza el `opencode.json` **del proyecto actual** con la entrada `mcp.gomemory` (usa `mem setup-mcp --scope global --agents opencode` en vez de esto para registrar el MCP una sola vez, en `~/.config/opencode/opencode.json`, para todos los proyectos)
-3. El plugin se activa automáticamente al iniciar OpenCode — OpenCode lo descubre solo, sin que ningún `opencode.json` lo referencie explícitamente
+3. El plugin se activa automáticamente al iniciar OpenCode, que lo descubre solo, sin que ningún `opencode.json` lo referencie explícitamente
 
 ### Verificación
 
@@ -221,7 +219,7 @@ mismo objeto. Verificado con los binarios reales 1.17.0, 1.18.20, 1.18.32 y
   subagentes de 2.x exige `agent` (por ejemplo `general`), `description` y
   `prompt`.
 
-### Eventos de OpenCode — para qué sirve cada uno
+### Para qué sirve cada evento de OpenCode
 
 El plugin `gomemory.ts` mapea los eventos de OpenCode al binario `mem`, en
 paralelo a los hooks de Claude Code (misma lógica, resuelta en Go):
@@ -312,7 +310,7 @@ tras 4 horas sin actividad. Para cerrarla antes, usa el mismo nombre que tenía:
 | `PostToolUse` (`EnterPlanMode`) | `plan-entered` | Inyecta el método de descomposición y el historial antes de redactar el plan. |
 | `PostToolUse` (`Bash\|Grep\|Glob\|WebFetch\|WebSearch\|mcp__.*`) | `tool-output claude` | Solo con `tool_output_compression` activo: comprime la salida de esas herramientas con ganancia recuperable (§19). Con el ajuste apagado no se registra. |
 
-> Regla de oro: un hook nunca aborta el arranque del agente — ante error sale con
+> Un hook nunca aborta el arranque del agente: ante un error sale con
 > código 0. Los hooks son lo que hace que la memoria "tome todo bien": sin ellos,
 > las tools MCP existen pero nadie abre/cierra sesiones ni recupera contexto solo.
 
@@ -335,7 +333,7 @@ tras 4 horas sin actividad. Para cerrarla antes, usa el mismo nombre que tenía:
 - **Un registro por subcomando.** Los hooks globales (`~/.claude/settings.json`)
   sirven a todos los proyectos. `mem install` registra en el proyecto solo los
   subcomandos que el global no cubre (por ejemplo `tool-output`), y
-  `mem update` —incluso ya actualizado— retira del proyecto los duplicados.
+  `mem update`, incluso ya actualizado, retira del proyecto los duplicados.
   Mientras persista una duplicación, el arranque de sesión te lo avisa a ti (no
   al modelo) y `mem doctor` lo marca con ⚠.
 - **Ejecución única.** Si un evento sigue registrado dos veces, la segunda
@@ -528,8 +526,8 @@ El agente busca memoria:
 
 Aplicado por el propio servidor sobre el texto emitido (no depende del agente):
 
-1. `search_memories()` / `list_memories()` — extractos compactos (~160 chars) con id
-2. `get_memory(id)` — contenido completo solo cuando es necesario (capa 3)
+1. `search_memories()` / `list_memories()`: extractos compactos (~160 chars) con id
+2. `get_memory(id)`: contenido completo solo cuando es necesario (capa 3)
 3. `get_context()` acotado por presupuesto: entradas largas truncadas con puntero
    `get_memory <id>`; protocolo y conflictos nunca se recortan
 
@@ -552,14 +550,14 @@ o manual); gomemory nunca la ejecuta. Lo que hace es que ninguna compactación
 pierda lo que la memoria registró en la sesión:
 
 - **Antes de compactar** (en los clientes que lo permiten): el compresor
-  recibe un bloque breve con las memorias de **esta sesión** — no el proyecto
-  entero —, cada una con un puntero `get_memory <id>` para el detalle íntegro,
+  recibe un bloque breve con las memorias de esta sesión (no del proyecto
+  entero), cada una con un puntero `get_memory <id>` para el detalle íntegro,
   más la orden de guardar el resumen compactado.
 - **Después de compactar**: el agente recibe, en orden, los pasos de
   recuperación, esa misma memoria de la sesión, y el contexto de proyecto en
   modo índice (solo títulos y punteros, nunca contenido íntegro).
 - **El resumen compactado queda guardado**: llama a `save_session_summary`
-  (herramienta nueva, complementa a `end_session`) SIN cerrar la sesión — a
+  (herramienta nueva, complementa a `end_session`) sin cerrar la sesión, a
   diferencia de `end_session`, que sí la cierra. En los clientes que entregan
   el resumen directamente al hook, gomemory lo guarda por su cuenta, sin
   esperar a que el agente lo haga.
@@ -678,7 +676,7 @@ sentido pagar en cada arranque.
 
 Lo que gomemory trae es un **punto de partida**, no doctrina. Sin una vía cómoda
 de reemplazo, sembrar reglas convertiría a la herramienta en autora de las normas
-del equipo — y la memoria dejaría de ser un contenedor neutral.
+del equipo, y la memoria dejaría de ser un contenedor neutral.
 
 ```bash
 mem docs list                                  # qué hay y en qué estado
@@ -757,7 +755,7 @@ export` saca **un** documento en texto plano para editarlo a mano.
 ## 8. Mantenimiento de Memoria
 
 Cuando el almacén global de memoria crece demasiado, gomemory ofrece
-cinco acciones de mantenimiento — disponibles por CLI y, salvo desinstalar,
+cinco acciones de mantenimiento, disponibles por CLI y, salvo desinstalar,
 también desde la TUI (tecla `m`). Ninguna se expone vía MCP: son operaciones
 administrativas que exigen confirmación humana explícita.
 
@@ -801,7 +799,7 @@ mem gc --older-than-days 180 --all --yes
 ```
 
 Limpieza por antigüedad, reutilizando la misma lógica de `purge`. Solo se
-ejecuta cuando el usuario lo pide explícitamente — nunca en segundo plano.
+ejecuta cuando el usuario lo pide explícitamente, nunca en segundo plano.
 
 ### Retirar stores vacíos del almacén global (`mem gc --empty-stores`)
 
@@ -978,7 +976,7 @@ para el detalle completo de flags y comportamiento.
 ```bash
 mem index                 # Indexa el código Go propio (símbolos: archivos, paquetes, funciones, métodos, tipos, llamadas)
 mem index --force          # Reindexado completo, ignora el cache incremental
-mem index --skip-graph     # Solo el grafo propio — no reindexa proveedores externos
+mem index --skip-graph     # Solo el grafo propio; no reindexa proveedores externos
 ```
 
 `mem index` construye el grafo de símbolos **propio** de gomemory (Go puro, vía
@@ -1027,7 +1025,7 @@ o actualizas el binario con la TUI abierta, ciérrala y vuelve a ejecutarla.
 **Proveedor externo (opcional, "brazo extensor"):** si hay un binario CLI de
 grafo de código externo instalado, gomemory lo usa para enriquecer `mem
 context` (sección "Grafo de código externo": totales y lenguajes del índice) y
-`mem pack build` (§10) con el mismo resumen — todo opcional, con degradación
+`mem pack build` (§10) con el mismo resumen, todo opcional, con degradación
 silenciosa si no hay proveedor. Ajustes relevantes (`mem settings` o
 `.memory/settings.json`):
 
@@ -1089,7 +1087,7 @@ que son casi duplicadas de otra ya incluida, comprime lo que no es crítico
 (sin tocar código, URLs, rutas ni mensajes de error) y arma el paquete final
 sin exceder `--max-tokens`. Si lo que es realmente crítico para la tarea ya
 excede ese presupuesto por sí solo, el comando falla con un error explícito
-en vez de devolverte un paquete incompleto sin avisar — así nunca crees que
+en vez de devolverte un paquete incompleto sin avisar; así nunca crees que
 tienes todo el contexto crítico cuando en realidad falta parte.
 
 Cuánto suele ahorrar (medido el 2026-10-06; repítelo con
@@ -1097,8 +1095,8 @@ Cuánto suele ahorrar (medido el 2026-10-06; repítelo con
 según la tarea, por descarte de duplicados y ajuste al presupuesto; con grafo
 de código externo activo suma unos +5 puntos (medido 20.8% con grafo frente a
 15.6% sin él). El grueso del ahorro no viene del compresor sino de traer solo
-lo relevante — ver `mem pack savings` (§19) para el ahorro del motor y
-`mem usage` (§16) para el ahorro por emisión.
+lo relevante (ver `mem pack savings` (§19) para el ahorro del motor y
+`mem usage` (§16) para el ahorro por emisión).
 
 Flags de `pack build`:
 
@@ -1120,7 +1118,7 @@ El presupuesto se mide sobre la respuesta completa que se imprime (Markdown o JS
 Disponible también vía MCP (`pack_build`, `pack_show`, `pack_stats`,
 `pack_compress`) para que el agente lo pida él mismo dentro de la
 conversación, sin pasar por la terminal. La tool `pack_build` expone el
-mismo apagador como `no_code_graph` (booleano, no `include_code_graph` — el
+mismo apagador como `no_code_graph` (booleano, no `include_code_graph`; el
 default siempre es "activado" salvo que el cliente lo desactive explícito).
 
 Si CodeGraph está disponible como proveedor externo, `mem pack build` también lo
@@ -1131,7 +1129,7 @@ el comportamiento es exactamente el de antes de esta señal.
 
 > `.memory/settings.json` ya reserva claves para esta feature
 > (`context_default_budget`, `context_min_relevance`, `context_max_items`,
-> `context_dedup_disabled`), pero hoy la CLI y el MCP no las leen —
+> `context_dedup_disabled`), pero hoy la CLI y el MCP no las leen:
 > `--task`/`--max-tokens` son siempre explícitos por invocación. Editarlas a
 > mano en el JSON no cambia el comportamiento todavía. La excepción es
 > `context_compression_disabled`: sí se lee, como valor heredado, y con
@@ -1176,7 +1174,7 @@ go test ./...                     # Tests
 ```
 
 Para más detalles técnicos, ver:
-- `docs/MEMORY-PROTOCOL.md` — Referencia técnica del protocolo
+- `docs/MEMORY-PROTOCOL.md`: referencia técnica del protocolo
 
 ---
 
@@ -1193,7 +1191,7 @@ Dos formas de configurar agentes, según si soportan registro MCP a nivel de usu
 | **Antigravity CLI** | `~/.gemini/config/mcp_config.json` → `mcpServers.gomemory` | Se incluye por defecto si `agy` está instalado; también con `--agents agy`. Escribe hooks en `hooks.json` y skills en `~/.gemini/config/skills`, y guarda antes una copia de cada archivo de configuración. No comprime salidas ni avisa tras compactar |
 | **OpenCode** | `~/.config/opencode/opencode.json` → `mcp.gomemory` | OpenCode mergea la config de usuario con la del proyecto activo (confirmado con `opencode debug config`); el plugin se instala en el mismo paso |
 
-**Por proyecto (`mem install`, o `mem setup-mcp --scope project`)** — necesario para Cursor (sin registro global conocido), opcional para Claude/Codex/OpenCode:
+**Por proyecto (`mem install`, o `mem setup-mcp --scope project`)**: necesario para Cursor (sin registro global conocido), opcional para Claude/Codex/OpenCode:
 
 | Agente | Config MCP | ¿Lo configura `mem install`? | Hooks |
 |--------|-----------|------------------------------|-------|
@@ -1208,14 +1206,14 @@ Dos formas de configurar agentes, según si soportan registro MCP a nivel de usu
 > Los hooks son subcomandos del binario (`mem hook <evento>`), no scripts shell:
 > no dependen de `bash`/`curl` ni de un servidor HTTP, y corren igual en Windows.
 >
-> Regla de oro: un hook nunca aborta el arranque del agente — ante cualquier
+> Un hook nunca aborta el arranque del agente: ante cualquier
 > error sale silencioso con código 0.
 >
 > El protocolo de memoria (cuándo guardar, buscar, cerrar sesión) no depende de
 > ningún archivo del repositorio: el servidor `mem mcp` lo declara en
 > `initialize.instructions`, en la descripción de cada tool, y embebido en la
 > respuesta de `get_context`. `mem install` ya **no** escribe el
-> bloque en `AGENTS.md`/`CLAUDE.md` — era una segunda copia del mismo texto.
+> bloque en `AGENTS.md`/`CLAUDE.md`, que era una segunda copia del mismo texto.
 
 ### Configuración Manual MCP
 
@@ -1241,21 +1239,21 @@ en la raíz del repo. Reiniciar el agente. Verificar con `/mcp`: gomemory expone
 33 tools base y cuatro adicionales cuando Octopus AAR está activado (37).
 
 > Nota: si existen **ambos** (un `.mcp.json` de proyecto y una entrada global
-> con la misma clave `gomemory`), el de proyecto tiene precedencia — confirmado
-> empíricamente. Si registraste el scope global y no ves el cambio, revisa que
+> con la misma clave `gomemory`), el de proyecto tiene precedencia (confirmado
+> empíricamente). Si registraste el scope global y no ves el cambio, revisa que
 > el repo actual no tenga su propio `.mcp.json` residual.
 
 ---
 
 ## 12. Seguridad
 
-- **Sin telemetría externa** — los registros de uso y enrutamiento permanecen en el almacén local.
-- **Binario autocontenido** — sin dependencias compartidas que puedan ser comprometidas.
-- **Redacción automática** — contenido envuelto en `<private>...</private>` (también anidado o sin cierre) y las credenciales reconocidas se eliminan antes de llegar a la base de datos, en memorias, resúmenes de sesión, razonamientos de relaciones, diagnósticos y el ledger de revisión, y no se reemiten en consultas, contexto ni exportaciones. Los registros anteriores se sanean con `mem sanitize`.
-- **SQLite WAL** — integridad ACID con Write-Ahead Logging. Los datos sobreviven cortes de energía.
-- **Permisos MCP granulares** — `forget_memory` queda fuera de auto-approve por ser destructivo/irreversible.
-- **Sin escrituras ni borrados fuera del proyecto** — `install`, `update`, `setup-mcp` y `uninstall` no siguen enlaces simbólicos en la configuración del proyecto (`.claude/`, `.mcp.json`, `opencode.json`, los MCP de Cursor, Windsurf y Cline, archivos de instrucciones, `.gitignore`, `.specify/`, plugins y envoltorios). Si uno es un enlace, el paso se omite con un aviso, porque seguirlo modificaría o borraría un archivo fuera del repositorio. En el ámbito de usuario (`~/.claude`, `~/.config/opencode`) el enlace sí se sigue y se conserva: un enlace desde un repositorio de dotfiles es la configuración elegida.
-- **Permisos conservados** — al reescribir un archivo de configuración se mantiene su modo; un `settings.json` con `0600` no pasa a ser legible por otros usuarios.
+- Sin telemetría externa: los registros de uso y enrutamiento permanecen en el almacén local.
+- Binario autocontenido, sin dependencias compartidas que puedan ser comprometidas.
+- Redacción automática: el contenido envuelto en `<private>...</private>` (también anidado o sin cierre) y las credenciales reconocidas se eliminan antes de llegar a la base de datos, en memorias, resúmenes de sesión, razonamientos de relaciones, diagnósticos y el ledger de revisión, y no se reemiten en consultas, contexto ni exportaciones. Los registros anteriores se sanean con `mem sanitize`.
+- SQLite en modo WAL: integridad ACID con Write-Ahead Logging. Los datos sobreviven cortes de energía.
+- Permisos MCP granulares: `forget_memory` queda fuera de auto-approve por ser destructivo/irreversible.
+- Sin escrituras ni borrados fuera del proyecto: `install`, `update`, `setup-mcp` y `uninstall` no siguen enlaces simbólicos en la configuración del proyecto (`.claude/`, `.mcp.json`, `opencode.json`, los MCP de Cursor, Windsurf y Cline, archivos de instrucciones, `.gitignore`, `.specify/`, plugins y envoltorios). Si uno es un enlace, el paso se omite con un aviso, porque seguirlo modificaría o borraría un archivo fuera del repositorio. En el ámbito de usuario (`~/.claude`, `~/.config/opencode`) el enlace sí se sigue y se conserva: un enlace desde un repositorio de dotfiles es la configuración elegida.
+- Permisos conservados: al reescribir un archivo de configuración se mantiene su modo; un `settings.json` con `0600` no pasa a ser legible por otros usuarios.
 
 ---
 
@@ -1318,14 +1316,14 @@ motivo antes de que llegue a la persona.
 mem hook plan-guard        # invocado por el agente antes de presentar el plan
 ```
 
-- Una sola devolución por episodio de plan — nunca bloquea dos veces.
+- Una sola devolución por episodio de plan; nunca bloquea dos veces.
 - Nunca se activa sobre solicitudes triviales de un solo paso.
 - Apagable desde la configuración: `plan_guard_disabled` en `.memory/settings.json`, o el
   interruptor "Exigencia de forma del plan" en la TUI (`mem` → Configuración).
 - Sesgado a permitir: ante cualquier duda, deja pasar el plan.
 
 Ver [`docs/AGENT-INTEGRATION.md`](./AGENT-INTEGRATION.md) para el contrato completo (los tres
-niveles de garantía y los cuatro dialectos de salida — `neutral`, `json`, `claude`, `text`), pensado
+niveles de garantía y los cuatro dialectos de salida: `neutral`, `json`, `claude` y `text`), pensado
 para que cualquier agente, incluso uno que gomemory no conozca, pueda implementarlo.
 
 ### `mem doctor` — reporte de cobertura
@@ -1336,11 +1334,11 @@ mem doctor --json          # salida estable, para scripts
 mem doctor --strict        # sale con código 1 si detecta problemas (uso en CI)
 ```
 
-Recorre, por agente y por ámbito (proyecto/usuario), los canales del modo plan atómico —guard de
-forma, contexto al entrar, recordatorio por turno, instrucciones— y los del brazo extensor de grafo
+Recorre, por agente y por ámbito (proyecto/usuario), los canales del modo plan atómico (guard de
+forma, contexto al entrar, recordatorio por turno, instrucciones) y los del brazo extensor de grafo
 de código (de solo lectura: `mem doctor` nunca lo escribe ni lo corrige). Reporta cada canal como
 `ok`, `outdated`, `duplicated`, `missing` o `not_applicable` (agente no instalado, o no soporta ese
-tipo de canal — nunca se usa para ocultar un canal roto). Un canal `not_applicable` con motivo es una
+tipo de canal; nunca se usa para ocultar un canal roto). Un canal `not_applicable` con motivo es una
 **degradación declarada**, no un problema; `outdated`, `duplicated` y `missing` sí cuentan para
 `--strict`.
 
@@ -1416,7 +1414,7 @@ mem import backup.json
 - **Contenido:** todas las memorias **+ sus relaciones** (sinapsis y veredictos
   del juez), preservando el grafo. El formato es JSON UTF-8, sin ids acoplados a
   la base (se remapean por `ref_id`) ni rutas absolutas de máquina.
-- **Import idempotente:** dedup por hash de `tipo+título+contenido` — reimportar
+- **Import idempotente:** dedup por hash de `tipo+título+contenido`; reimportar
   el mismo archivo no crea duplicados. Preserva los `created_at/updated_at`
   originales, remapea el proyecto y los ids de relación, y **no** genera
   sinapsis automáticas espurias.
@@ -1437,7 +1435,7 @@ contexto en la sesión actual.
 mem usage                    # sesión activa (o la más reciente con registros, o vacío)
 mem usage --session <id>     # una sesión concreta
 mem usage --all              # acumulado de todas las sesiones del proyecto
-mem usage --json             # forma legible por máquina — el contrato que manda
+mem usage --json             # forma legible por máquina; es el contrato que manda
 ```
 
 Cada llamada que emite contexto (`mem context`, `search_memories`, `list_memories`, `mem pack
@@ -1460,7 +1458,7 @@ reporte lo dice en su cabecera desde la v2.36.3. Para la compresión de
 salidas, consulta `mem pack savings`.
 
 **Honestidad de la medición:** la cabecera del reporte declara que el conteo es una aproximación
-neutral (~4 caracteres por token), no el tokenizador de ningún proveedor — las cifras son
+neutral (~4 caracteres por token), no el tokenizador de ningún proveedor; las cifras son
 comparables contra sí mismas, no contra la facturación de nadie. Por defecto, todo lo que se
 muestra está **medido**. Si se configura una ventana de referencia (`usage_window_tokens` en
 `.memory/settings.json`, `0` = sin ventana por defecto), aparece una línea adicional rotulada
@@ -1480,8 +1478,8 @@ mem consolidate            # previsualiza qué se fundiría (nada se modifica)
 mem consolidate --apply    # aplica de verdad
 ```
 
-Funde en una sola fila los grupos de memorias redundantes de un proyecto — por clave de tópico
-compartida y por registros automáticos de actividad con contenido idéntico — sin perder ningún
+Funde en una sola fila los grupos de memorias redundantes de un proyecto (por clave de tópico
+compartida y por registros automáticos de actividad con contenido idéntico) sin perder ningún
 contenido (los textos distintos de un grupo se conservan fusionados en la fila que queda). Es
 irreversible: por eso previsualiza por defecto. También disponible en la TUI: pantalla de
 *Mantenimiento* → *Consolidar*.
@@ -1492,7 +1490,7 @@ irreversible: por eso previsualiza por defecto. También disponible en la TUI: p
 mem get <id>
 ```
 
-Recupera el detalle completo de una memoria por su identificador — el mismo mecanismo de
+Recupera el detalle completo de una memoria por su identificador, con el mismo mecanismo de
 drill-down que la tool MCP `get_memory`, disponible también desde la línea de comandos.
 
 ## 17. Revisión adversarial por consenso (`mem review`)
@@ -1628,7 +1626,7 @@ El presupuesto por defecto es de 2 rondas de corrección; configurable con
 
 Un defecto confirmado **y resuelto** puede promoverse a memoria del proyecto:
 problema, causa raíz, resolución y verificación. No hay dónde poner un
-transcript ni una cadena de razonamiento — la estructura no tiene ese campo.
+transcript ni una cadena de razonamiento; la estructura no tiene ese campo.
 Dos revisiones del mismo patrón refuerzan una memoria en vez de crear dos, y el
 aprendizaje reaparece solo en `mem context` de sesiones futuras.
 

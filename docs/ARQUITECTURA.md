@@ -1,15 +1,42 @@
 # Arquitectura de gomemory
 
-En v2.56.0, los comandos HCD que modifican una unidad calculan la huella del código una vez en lugar de dos, y `mem hcd` acepta `--client pi`. [Verificación HCD y sus límites](HCD-VERIFICATION.md).
+Este documento resume, por versión y por unidad HCD, las piezas de código que sostienen cada cambio. La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md); se conserva esa ruta porque la enlazan otras guías del repositorio.
+
+La [guía técnica](Guia-Tecnica_GOMEMORY-v2.73.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.73.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+
+## Simplificación de HCD y de `gitlab-release` (v2.73.2)
+
+HCD-110 solo cambia las plantillas de skills (`infrastructure/templates/hcd/*/SKILL.md` y `infrastructure/templates/gitlab-release/SKILL.md`) y su documentación. El motor `mem hcd` y sus requisitos de evidencia y aprobación no cambian: la skill de entrada `hcd` reúne las reglas comunes, cada paso reutiliza la última respuesta del motor mientras siga vigente y la vía rápida agrupa el trabajo en tres bloques.
+
+## Consultas de CodeGraph de solo lectura y salida acotada en `verify` (v2.73.1)
+
+**Solo lectura (HCD-109, H-01).** `allowedQuerySubcommands` (`adapters/secondary/codegraph/codegraphcli/relations.go`) es la lista blanca de subcomandos que el adaptador de consulta puede lanzar: `status`, `query`, `callers`, `callees`, `node`, `affected`, `impact` y `cycles`. No incluye `sync`, `init`, `index` ni otros que escriben. `ensureRelationsReady` lee `status --json` y, si hay cambios pendientes, devuelve `stale=true` con un aviso en vez de sincronizar el índice. Lo usan `SearchSymbols`, `SymbolDetails`, `AffectedTests`, `SymbolImpact` y `Cycles`.
+
+**Salida acotada (HCD-109, H-02).** `Workspace.Run` (`adapters/secondary/hcdfiles/workspace.go`) escribe `stdout` y `stderr` en un `boundedRunBuffer` con tope `maxRunOutput` (8 MiB). Al superarlo, el buffer descarta el exceso, cancela el contexto (y con él el árbol de procesos) y `Run` devuelve un error en lugar de un extracto. Si no se supera, el extracto pasa por `domain.ProtectText` antes de recortarse.
+
+## Política Git, traspaso de planes, Splash e impacto en HCD (v2.73.0)
+
+**Política Git (HCD-107).** `domain.HCDGitFlow` (`domain/hcd_branch.go`) tiene tres valores: `off` (por defecto), `batch` y `per-unit`. `HCD.ConfigureGitFlow` lo recibe desde `hcd_git_flow` en `settings.json`, y `mem settings --hcd-git-flow` lo valida con `applyHCDGitFlow`. Con `off`, HCD no emite avisos de rama ni propone comandos git; `HCDGitInfo` publica el estado del árbol como dato pasivo en `data.git`. Los avisos de rama protegida de la v2.67.0 solo se emiten con `per-unit`.
+
+**Traspaso de planes (HCD-107).** `mem hcd start --from-plan <archivo|->` lee un plan atómico aprobado (árbol Markdown o JSON) con `domain.ParseAtomicPlan` y genera el documento de la unidad con `domain.RenderUnitFromPlan`, sin volver a descomponer las tareas.
+
+**Splash (HCD-107).** El caso de uso admite una sola ronda completa de Splash por unidad. Las revalidaciones con `mem hcd review --kind splash --recheck` solo comprueban los hallazgos abiertos de la ronda anterior.
+
+**Impacto (HCD-108).** El puerto `ports.CodeImpactAnalyzer` (`application/ports/code_impact.go`) define `AffectedTests`, `SymbolImpact` y `Cycles`. `CompositeImpactAnalyzer` (`application/usecases/hcd_impact_fallback.go`) consulta primero el proveedor de CodeGraph y, si falla o no está configurado, `GoGraphImpactAnalyzer`, que responde desde el grafo Go propio con `source: go-graph` y sin detección de ciclos. `HCD.Impact` (`application/usecases/hcd_impact.go`) tiene un presupuesto de 4 s; sin archivos ni símbolo, toma los archivos cambiados con `HCDChangedFilesReader`. `mem hcd analyze` adjunta el resultado en `data.impact` sin bloquear y añade el hallazgo informativo `IMPORT-CYCLES` si hay ciclos de importación.
+
+## Avisos de nuevas versiones y verificación del binario publicado (v2.72.0)
+
+**Avisos (HCD-105).** `domain.UpdateNotice` (`domain/update_check.go`) describe una versión estable nueva, y `usecases.UpdateNoticeInput` y `UpdateNoticeDecision` (`application/usecases/lifecycle_notice.go`) deciden si se muestra. Los comandos interactivos de `mem` y `get_context` leen la caché que escribe el hook de arranque, sin esperar a la red y sin alterar las salidas JSON o NDJSON.
+
+**Verificación (HCD-102).** `scripts/verify-release-version.sh` descarga los archivos de un tag explícito, comprueba su SHA-256 y la versión que declara el binario en macOS arm64 y Linux amd64/arm64, sin instalarlo.
+
+## Verificación HCD con una sola huella (v2.56.0)
+
+Los comandos HCD que modifican una unidad calculan la huella del código una vez en lugar de dos, y `mem hcd` acepta `--client pi`. [Verificación HCD y sus límites](HCD-VERIFICATION.md).
 
 ## Lectura del historial y duplicados (v2.55.2)
 
 `ContextMemorySummaryLister` es un puerto opcional: entrega ID, tipo, sesión, título visible y ruta sin los cuerpos del historial. `Builder` conserva la ventana reciente y degrada a `ListAll` si la proyección falla. La detección de duplicados usa candidatos de un índice invertido y mantiene Jaccard exacto. Véase [rendimiento y compromisos de memoria](PERFORMANCE.md).
-
-La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md). Se conserva esa ruta porque ya la enlazan otras guías del repositorio.
-
-La [guía técnica](Guia-Tecnica_GOMEMORY-v2.73.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.73.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía.
-
 
 ## Expand (040)
 
@@ -35,24 +62,24 @@ HCD conduce una unidad de trabajo por su ceremonia: `define → clarify → appr
 
 La única fuente de contenido es el documento `hcd/HCD-NNN-<slug>.md`, que viaja en el PR. SQLite guarda solo el control: qué unidad está activa, qué se observó y qué aprobó la persona.
 
-## Optimización de Grafos y Relaciones (HCD-025)
+## Optimización de grafos y relaciones (HCD-025)
 
 El subsistema de optimización sanea el grafo de relaciones entre memorias, las estructuras del grafo de código interno en SQLite y los residuos de snapshots de proveedores externos:
 
-- **Dominio** (`domain/optimize.go`): Modelos de reporte `StorageOptimizationReport` (relaciones huérfanas, duplicadas consolidadas, nodos/aristas/paquetes de código saneados y optimizaciones PRAGMA/FTS), `ExternalProviderOptimizeReport` y `OptimizeReport` general.
+- **Dominio** (`domain/optimize.go`): modelos de reporte `StorageOptimizationReport` (relaciones huérfanas, duplicadas consolidadas, nodos/aristas/paquetes de código saneados y optimizaciones PRAGMA/FTS), `ExternalProviderOptimizeReport` y `OptimizeReport` general.
 - **Puertos**: `MaintenanceRepository.OptimizeStorage` en `application/ports/maintenance_repository.go` y `CodeGraphMaintainer` en `application/ports/code_graph_maintainer.go`.
-- **Caso de uso** (`application/usecases/optimize_graph.go`): `OptimizeGraph` valida el ámbito (`all`, `internal`, `external`), previene ejecuciones con flags contradictorios y orquesta de forma desacoplada la optimización del repositorio de mantenimiento y de los proveedores de código registrados.
-- **Persistencia** (`adapters/secondary/persistence/optimize_storage.go`): Ejecuta el saneamiento en SQLite de forma transaccional garantizando aislamiento estricto por proyecto, eliminación en orden seguro (nodos -> aristas -> paquetes huérfanos), purga de filas huérfanas en el índice virtual FTS5 `code_search` antes del `optimize`, y ejecución de `PRAGMA optimize`.
+- **Caso de uso** (`application/usecases/optimize_graph.go`): `OptimizeGraph` valida el ámbito (`all`, `internal`, `external`), rechaza combinaciones de flags contradictorias y llama, cada uno por su puerto, al repositorio de mantenimiento y a los proveedores de código registrados.
+- **Persistencia** (`adapters/secondary/persistence/optimize_storage.go`): sanea SQLite en una transacción limitada al proyecto, borra en orden (nodos, aristas y paquetes huérfanos), purga de filas huérfanas en el índice virtual FTS5 `code_search` antes del `optimize`, y ejecución de `PRAGMA optimize`.
 - **Proveedor externo** (`adapters/secondary/codegraph/codegraphcli`): sanea snapshots huérfanos o corruptos en `.memory/`, maneja la ausencia del binario `codegraph` en PATH de forma no bloqueante y permite reindexado explícito con `--reindex-external`.
-- **Interfaces primarias**: Comando CLI `mem optimize` (`adapters/primary/cli/cmd_optimize.go`) con soporte para `--dry-run`, `--yes`, `--target` y `--reindex-external`, y opción 4 en el menú de mantenimiento interactivo de la TUI (`adapters/primary/tui/tui.go`).
+- **Interfaces primarias**: comando `mem optimize` (`adapters/primary/cli/cmd_optimize.go`) con soporte para `--dry-run`, `--yes`, `--target` y `--reindex-external`, y opción 4 en el menú de mantenimiento interactivo de la TUI (`adapters/primary/tui/tui.go`).
 
-## Hooks de Subagentes, Regla Graph-Before-Grep y Contexto de Edición (HCD-026 a HCD-029)
+## Hooks de subagentes, regla `graph-before-grep` y contexto de edición (HCD-026 a HCD-029)
 
 Este bloque extiende el ciclo de vida de los hooks de gomemory en los cuatro runtimes soportados (Claude Code, OpenAI Codex, Antigravity y OpenCode):
 
 - **Aviso mínimo a subagentes (HCD-026)**:
   - CLI `mem hook subagent-start` y adaptadores dialectales (`hook_agy.go`, plugin OpenCode).
-  - Al crearse un subagente o proceso delegado, el harness inyecta únicamente un recordatorio conciso de solo lectura en vez del volcado completo de memorias del proyecto, preservando el presupuesto de tokens del contexto hijo.
+  - Al crearse un subagente o proceso delegado, el harness inyecta solo un recordatorio breve de solo lectura en vez de todas las memorias del proyecto, para no gastar el presupuesto de tokens del contexto hijo.
 
 - **Regla del core `graph-before-grep` (HCD-027)**:
   - Dominio (`domain/rules_graph.go`): define la detección de comandos `grep` o `git grep` dirigidos a código fuente cuando un índice de grafo cubre la ruta buscada (desde la 2.54, también fuera del proyecto de la sesión; ver la sección de la 2.54).
@@ -61,25 +88,23 @@ Este bloque extiende el ciclo de vida de los hooks de gomemory en los cuatro run
 - **Contexto de grafo en edición de código (HCD-028)**:
   - Puertos (`application/ports/edit_context_source.go`): abstracción para consultar dependencias y llamadores del símbolo afectado.
   - Casos de uso (`application/usecases/edit_context.go`): genera el contexto acotado por presupuesto de tokens.
-  - Persistencia (`adapters/secondary/persistence/edit_context.go`): registra la huella de archivo y sesión para inyectar la información una sola vez por archivo editado, evitando ruido reiterativo.
+  - Persistencia (`adapters/secondary/persistence/edit_context.go`): registra la huella de archivo y sesión para inyectar la información una sola vez por archivo editado.
   - Integración en runtimes: se ejecuta en los hooks pre-tool de edición (`edit`, `Edit`, `write_file`) en Claude, Codex, Agy y OpenCode.
 
 - **Persistencia y saneamiento incremental del grafo interno (HCD-029)**:
   - `adapters/secondary/persistence/code_graph.go` (`ReplaceFileNodes`): al reindexar un archivo por cambios de hash, captura previamente las aristas entrantes provenientes de otros archivos.
   - Tras sustituir los nodos del archivo, restaura las aristas entrantes asociándolas a los nuevos identificadores de nodo por identidad del símbolo. Si un símbolo fue eliminado, su arista se descarta en lugar de apuntar a un nodo incorrecto o quedar huérfana en SQLite.
 
-## Regla de Serie Native-Edit y Correlatividad de Unidades HCD (HCD-030 y HCD-031)
-
-Este bloque incorpora salvaguardas de edición de código y coherencia en la numeración del ciclo de vida HCD:
+## Regla `native-edit-over-scripts` y numeración de unidades HCD (HCD-030 y HCD-031)
 
 - **Regla del core `native-edit-over-scripts` (HCD-030)**:
-  - Dominio (`domain/rules_edit.go`): define la detección de scripts inline (`python`, `python3`, `node`, `bun`, `deno`, `ruby`, `perl`), herramientas de reemplazo in-place (`sed -i`, `awk`) y redirecciones de terminal (`cat >`, `echo >`, `printf >`, `tee`) dirigidos a sobreescribir archivos de código en las extensiones del mercado (`.ts`, `.tsx`, `.js`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.go`, `.py`, `.rs`, `.java`, `.kt`, `.cs`, `.cpp`, `.php`, `.rb`, `.swift`, `.sh`, `.dart`, `.sql`, etc.).
+  - Dominio (`domain/rules_edit.go`): define la detección de scripts inline (`python`, `python3`, `node`, `bun`, `deno`, `ruby`, `perl`), herramientas de reemplazo in-place (`sed -i`, `awk`) y redirecciones de terminal (`cat >`, `echo >`, `printf >`, `tee`) dirigidos a sobrescribir archivos de código con extensiones comunes (`.ts`, `.tsx`, `.js`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.go`, `.py`, `.rs`, `.java`, `.kt`, `.cs`, `.cpp`, `.php`, `.rb`, `.swift`, `.sh`, `.dart`, `.sql`, etc.).
   - Adaptador `hook expand pre-tool`: bloquea el comando en los cuatro runtimes e instruye al agente a usar las herramientas de edición nativas (`edit_file`/`Edit`) para preservar diffs limpios y activar la inyección de contexto de grafo (`HCD-028`).
 
 - **Correlatividad y numeración de unidades desde disco (HCD-031)**:
   - Puertos (`application/ports/hcd.go`): método `MaxUnitNumber()` en `HCDWorkspace`.
   - Adaptadores (`adapters/secondary/hcdfiles/workspace.go`): escanea `hcd/HCD-*.md` para extraer el prefijo numérico más alto en disco.
-  - Casos de uso (`application/usecases/hcd.go`): `HCD.Start` calcula `MAX(sqlite_max, disk_max) + 1`, garantizando que en clones frescos de repositorios con base de datos SQLite recién inicializada se continúe la numeración correlativa sin reiniciar en `HCD-001` ni colisionar con unidades históricas.
+  - Casos de uso (`application/usecases/hcd.go`): `HCD.Start` calcula `MAX(sqlite_max, disk_max) + 1`. En un clon nuevo con la base SQLite recién creada, la numeración continúa desde la unidad más alta del disco en vez de volver a `HCD-001`.
 
 ## Herramientas nativas en todo proyecto, esquemas MCP y reglas de trabajo v3 (2.54)
 

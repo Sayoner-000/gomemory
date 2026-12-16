@@ -1,10 +1,16 @@
 # Documentación de gomemory
 
+gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex, Antigravity CLI y Pi). Cada proyecto guarda sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo por MCP (Model Context Protocol).
+
+Esta documentación describe gomemory v2.73.2 (2026-12-15). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
+
+## Novedades recientes
+
 En v2.73.2, [HCD](HCD-VERIFICATION.md) usa la última respuesta del motor mientras siga vigente. La [guía de publicación](release_gomemory_notes.md) explica cuándo puedes aprovechar esas pruebas antes de enviar el PR y qué debe comprobar GitHub.
 
-En v2.73.1, las consultas de `codegraphcli` (`analyze`, `impact`, `search_code` y `get_symbol`) pasan a solo lectura estricta sin ejecutar `sync` ni `MaybeRefresh` dentro del plazo de 3 s, y `Workspace.Run` acota la salida de `mem hcd verify` a 8 MiB con cancelación y fallo cerrado. Son las correcciones de la [auditoría ACR+ADM de v2.73.0](audits/2026-12-14-acr-adm-project.md) (HCD-109, [changelog](../CHANGELOG.md)).
+En v2.73.1, las consultas de `codegraphcli` (`analyze`, `impact`, `search_code` y `get_symbol`) pasan a solo lectura estricta sin ejecutar `sync` ni `MaybeRefresh` dentro del plazo de 3 s, y `Workspace.Run` acota la salida de `mem hcd verify` a 8 MiB y, si la supera, cancela la comprobación y falla. Son las correcciones de la [auditoría ACR+ADM de v2.73.0](audits/2026-12-14-acr-adm-project.md) (HCD-109, [changelog](../CHANGELOG.md)).
 
-En v2.73.0, HCD desacopla Git por defecto (`hcd_git_flow=off`), permite importar planes aprobados con `mem hcd start --from-plan`, acota Splash a una ronda completa más `--recheck`, y añade `mem hcd impact` junto con `data.impact` en `analyze`. Consulta la [guía de instalación](../INSTALLATION.md#8-actualizar) y el [procedimiento para verificar el binario publicado](release_gomemory_notes.md#5-verificar-el-release).
+En v2.73.0, HCD desacopla Git por defecto (`hcd_git_flow=off`), permite importar planes aprobados con `mem hcd start --from-plan`, acota Splash a una ronda completa más `--recheck`, y añade `mem hcd impact` junto con `data.impact` en `analyze` ([ARQUITECTURA.md](ARQUITECTURA.md)). Consulta la [guía de instalación](../INSTALLATION.md#8-actualizar) y el [procedimiento para verificar el binario publicado](release_gomemory_notes.md#5-verificar-el-release).
 
 En v2.71.3, las pruebas Go de Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux solo aprueba si pasan los tres trabajos. La [skill `gitlab-release`](../skills/gitlab-release/SKILL.md) extiende la regla a otros repositorios; el [procedimiento de publicación](release_gomemory_notes.md) explica cómo se aplica en gomemory.
 
@@ -22,20 +28,20 @@ Desde v2.69.0, `mem skill gitlab-release` imprime la guía embebida sin abrir un
 
 Desde v2.68.0, gomemory instala [`gitlab-release`](../skills/gitlab-release/SKILL.md) en la configuración global de los agentes soportados. La skill guía la integración por PR o MR y la publicación en GitHub y GitLab. Consulta el [procedimiento de gomemory](release_gomemory_notes.md) para identificar el CI y verificar los binarios.
 
-En v2.67.2, install, update y uninstall siguen en el HOME la configuración enlazada desde dotfiles de cualquier agente y nunca sustituyen un enlace por un archivo normal ([changelog](../CHANGELOG.md)). En v2.67.1, el aviso de rama protegida del hook sale una vez por rama y sesión, renombrar documentos dentro de `hcd/` ya no se cuenta como cambio pendiente, y el estado de una revisión ACR lee sus re-juicios en una sola consulta ([changelog](../CHANGELOG.md)). En v2.67.0, HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (`main`, `master` y `develop` por defecto, configurables con `mem settings --protected-branches`). Sin git propone `git init`, y al cerrar sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git ([manual](MANUAL.md#rama-de-trabajo-commit-y-push-hcd-089-v2670)). En v2.66.6, `mem doctor --strict` sale con código `1` si no puede comprobar el índice de búsqueda y `mem doctor --fix` deja el índice intacto ([manual de `mem doctor`](MANUAL.md#mem-doctor--reporte-de-cobertura)). El [changelog](../CHANGELOG.md) recoge los cambios de versiones anteriores.
-
-Consulta [Rendimiento](PERFORMANCE.md) para los cambios en duplicados y contexto, sus mediciones y sus límites.
-
-gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex y Antigravity CLI). Cada proyecto almacena sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo mediante el protocolo MCP (Model Context Protocol).
+En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa está en una rama protegida. Desde v2.73.0 ese aviso solo aparece con `hcd_git_flow=per-unit` ([manual](MANUAL.md#política-git-de-hcd-hcd_git_flow-hcd-107)). Los cambios de versiones anteriores están en el [changelog](../CHANGELOG.md).
 
 ## Índice de documentos
 
 | Archivo | Contenido |
 |---|---|
 | [MANUAL.md](MANUAL.md) | Manual de usuario: comandos, opciones de terminal, configuración de agentes y ejemplos de uso. |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | Resumen de diseño: separación por capas, SQLite, resolución de identidad de procesos con hostbind y ciclo de vida. |
-| [architecture.md](architecture.md) | Especificación técnica interna: ciclo de eventos de hooks, compresión de contexto y estructura del grafo. |
-| [CONFIGURATION.md](CONFIGURATION.md) | Variables de entorno del sistema (`GOMEMORY_*`), límites de almacenamiento y tiempos de espera. |
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.73.2 hacia atrás). |
+| [architecture.md](architecture.md) | Especificación técnica interna: componentes, comandos, tools MCP, hooks, modelo de datos y estructura del repositorio. |
+| [CONFIGURATION.md](CONFIGURATION.md) | Variables de entorno (`GOMEMORY_*`) y claves de `.memory/settings.json`, incluida `hcd_git_flow`. |
+| [HCD-VERIFICATION.md](HCD-VERIFICATION.md) | Qué comprueba `mem hcd verify`, cómo se calcula la huella y qué límites tiene. |
+| [PERFORMANCE.md](PERFORMANCE.md) | Mediciones de duplicados y construcción del contexto, con sus límites. |
+| [UNIVERSAL-AGENT-INSTRUCTIONS.md](UNIVERSAL-AGENT-INSTRUCTIONS.md) | Baseline de instrucciones para agentes que gomemory entrega como documento fijado. |
+| [USAGE-REPORT-CONTRACT.md](USAGE-REPORT-CONTRACT.md) | Contrato del informe `mem usage --json`. |
 | [DATABASE.md](DATABASE.md) | Estructura de tablas e índices en SQLite (migraciones del esquema 1 al 16). |
 | [AGENT-INTEGRATION.md](AGENT-INTEGRATION.md) | Guía de integración para arneses y agentes nuevos (niveles 1, 2 y 3). |
 | [MEMORY-PROTOCOL.md](MEMORY-PROTOCOL.md) | Formato de mensajes MCP, bloques de contexto y guardado de decisiones o aprendizajes. |
@@ -45,18 +51,20 @@ gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, O
 | [CONSOLE-THEMES.md](CONSOLE-THEMES.md) | Configuración de color y temas visuales para la interfaz de consola. |
 | [CLI-VISUAL-TDD.md](CLI-VISUAL-TDD.md) | Pruebas de contrato visual para interfaces de terminal. |
 | [release_gomemory_notes.md](release_gomemory_notes.md) | Procedimiento de publicación y empaquetado multiplataforma con GoReleaser. |
+| [adr/](adr/) | Decisiones de arquitectura registradas (migración al abrir la base, estado de control HCD en SQLite, retirada de HCD v1). |
 | [audits/](audits/) | Informes de auditorías ACR y ADM con seguimiento de cierres verificados. |
-| [evidence/hcd076/](evidence/hcd076/) | Mediciones de Codex 0.167.0, sonda del hook shell y límites del ajuste de arranque. |
-| [evidence/hcd077/](evidence/hcd077/) | Primer prompt y recordatorio de plan en Codex: mediciones antes y después, y sonda de `permission_mode` en 0.167.0. |
+| [evidence/](evidence/) | Evidencia de unidades HCD: `hcd015`, `hcd076` y `hcd077` (Codex 0.167.0), `hcd088`, `hcd095`, `hcd096` (CodeGraph en Codex) y `hcd100` (agy 1.5.28). |
 
 ## Guías de referencia
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
+Las cinco guías están al día con gomemory v2.73.2.
+
 - [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.73.html)](Guia-Rapida-HCD_GOMEMORY-v2.73.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
 - [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.73.html)](Guia-SDD_HCD_GOMEMORY-v2.73.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.73.html)](Guia-Tecnica_GOMEMORY-v2.73.html): desglose de arquitectura del proyecto en 14 secciones, desde persistencia hasta compresión de respuestas.
-- [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): guía visual e introductoria para equipos de ingeniería sobre el funcionamiento, arquitectura y adopción de gomemory.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.73.html)](Guia-Tecnica_GOMEMORY-v2.73.html): arquitectura del proyecto en 14 capítulos, de la visión general a la calidad y la verificación.
+- [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): introducción visual para equipos de ingeniería: cómo funciona gomemory, su arquitectura y cómo adoptarlo.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 
 ## Idioma del proyecto (`es` / `en`)
@@ -73,7 +81,7 @@ Las reglas de trabajo que gomemory siembra por defecto van por la v4 (desde la v
 
 ## Subagente splash: revisor sin contexto
 
-El subagente `splash` resuelve un problema recurrente al revisar código o especificaciones: el sesgo de confirmación.
+El subagente `splash` existe para evitar el sesgo de confirmación al revisar código o especificaciones.
 
 Cuando un agente trabaja durante varios turnos en un proyecto, acumula contexto de las decisiones y discusiones previas (el modelo del elefante). Si ese mismo agente revisa una definición técnica, tiende a dar por sentadas premisas que nunca se escribieron en el documento o pasa por alto rutas que no existen porque recuerda la intención original.
 
@@ -97,13 +105,13 @@ El comando `mem setup` configura la plantilla de `splash` en los entornos presen
 
 En la ceremonia completa de HCD, el paso `/hcd-approve` propone ejecutar `splash` sobre el archivo de la unidad antes de pedir la aprobación formal.
 
-La revisión analiza cuatro puntos: rutas que no existen en el disco, criterios de aceptación que no se pueden medir, afirmaciones sin respaldo técnico y contradicciones entre apartados del documento.
+La revisión busca rutas que no existen en el disco, criterios de aceptación que no se pueden medir, afirmaciones sin respaldo técnico y contradicciones entre apartados del documento.
 
 Los problemas detectados se clasifican en dos niveles:
 1. Hallazgos bloqueantes (Blocker): impiden pedir la aprobación hasta que la persona decida corregir el documento o descartar el aviso de forma explícita.
 2. Hallazgos informativos (Major y Nit): sugerencias de redacción o advertencias menores que no detienen el flujo.
 
-Detectar estos errores antes de la aprobación evita tener que reescribir la definición después de implementar, lo que obligaría a reiniciar las comprobaciones de todas las tareas.
+Cada unidad admite una sola ronda completa de Splash; las revisiones siguientes con `--recheck` solo comprueban los hallazgos que quedaron abiertos (desde v2.73.0, HCD-107). Corregir la definición antes de aprobarla evita reescribirla después de implementar, lo que invalidaría las comprobaciones de todas las tareas.
 
 ## Comandos frecuentes
 
@@ -118,6 +126,9 @@ mem gc --empty-stores
 mem hcd
 mem hcd status
 mem hcd analyze
+
+# Pruebas afectadas, impacto de un símbolo y ciclos de importación (solo lectura)
+mem hcd impact
 
 # Historial de decisiones asociadas a un archivo y renombre de unidades
 mem hcd history [texto] [--file ruta/al/archivo]

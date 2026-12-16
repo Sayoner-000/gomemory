@@ -8,7 +8,7 @@ El inventario de componentes y sus dependencias está en [architecture.md](archi
 
 ## Texto protegido y saneamiento
 
-Los campos de texto libre que pueden recibir contenido del usuario o del agente —memorias, `sessions.summary`, `sessions.last_prompt`, `memory_relations.reasoning`, `channel_activity.last_error` y el ledger de revisión (`reviews.target_scope`, `findings.claim`/`evidence`, `consensus_findings.claim`, `rejudgments.evidence`, `fix_rounds.verification`)— pasan por `domain.ProtectText` al escribirse y al leerse: se eliminan las regiones `<private>` (anidadas o sin cierre) y se ocultan las credenciales reconocidas. `compression_originals` rechaza guardar o devolver un original con contenido protegido. La lectura nunca reescribe filas.
+Los campos de texto libre que pueden recibir contenido del usuario o del agente pasan por `domain.ProtectText` al escribirse y al leerse. Son las memorias, `sessions.summary`, `sessions.last_prompt`, `memory_relations.reasoning`, `channel_activity.last_error` y el ledger de revisión (`reviews.target_scope`, `findings.claim`/`evidence`, `consensus_findings.claim`, `rejudgments.evidence` y `fix_rounds.verification`). Al pasar por esa función se eliminan las regiones `<private>` (anidadas o sin cierre) y se ocultan las credenciales reconocidas. `compression_originals` rechaza guardar o devolver un original con contenido protegido. La lectura nunca reescribe filas.
 
 Las filas guardadas antes de esa protección se sanean con `mem sanitize --apply` (ver el manual, sección 8). Las columnas JSON del ledger se protegen elemento a elemento, porque `json.Marshal` escapa `<` y un bloque privado no se ve en el texto serializado. No hay tabla ni migración nueva: el saneamiento actualiza solo el campo de texto dentro de una transacción inmediata con `secure_delete`, elimina los originales protegidos y después compacta (`VACUUM` + `wal_checkpoint(TRUNCATE)`) comprobando que el checkpoint no quedó bloqueado. Su informe depurado vive fuera de la base, en `<raíz>/maintenance/privacy/<run_id>.json`; los snapshots que reescribe están en `<raíz>/backups/<clave>/`.
 
@@ -45,7 +45,7 @@ La versión 3 es aditiva (`addColumnIfMissing`, dentro de la misma transacción 
 
 **Saneamiento y retención.** `mem sanitize` añade las categorías `socratica_flow_preparation` y `socratica_history_preparation`. Si el saneamiento cambia la preparación de un flujo sin consumir (`review` o `approved` sin reclamo ni ack), se devuelve a `captured` con la revisión incrementada y se vacían propuesta, texto aprobado, huella y `dispatch_id`; si ya se consumió o está reclamado, solo se protegen los textos y se conservan las marcas de despacho. Una preparación de versión mayor se protege hoja a hoja sin reinterpretarla. `RedactFlow` también anula `preparation_json`. Borrar un flujo (retención, purga o `mem gc`) elimina su agregado completo y descarta su payload efímero.
 
-## HCD (feature 045, esquemas v5, v6 y v13)
+## HCD (feature 045, esquemas v5, v6, v13 y v14)
 
 El catálogo HCD guarda solo el control de las unidades; su contenido vive en el documento `hcd/HCD-NNN-<slug>.md`. Las decisiones se registran como memorias `decision`, sin tabla propia.
 
@@ -60,6 +60,7 @@ El catálogo HCD guarda solo el control de las unidades; su contenido vive en el
 El store usa consultas parametrizadas y aísla cada proyecto. `Activate` deja una sola unidad activa por proyecto en una transacción.
 
 La v4 (catálogo HCD v1, 16 tablas) solo existió en la rama 045 y nunca se publicó. Al migrar desde v4, la v5 elimina esas 16 tablas y crea las 3 actuales en la misma transacción, sin tocar ninguna otra tabla. Es la única excepción a la regla «nunca `DROP`» (ADR 0003). Una base nueva o v3 nunca ejecuta ese `DROP`. La v6 añade las dos columnas de normas con `ALTER TABLE … ADD COLUMN`, también en las bases nuevas, para que el catálogo sea el mismo por los dos caminos.
+
 ## Expand: estadísticas, idempotencia y registro global (040)
 
 `instinct_stats` vive en el mem.db del proyecto. Su clave primaria `(project, slug)` identifica el patrón; conserva tipo, descripción redactada (la muestra de la última observación), observaciones, correcciones, confianza, alcance, estado y fechas. `last_seen` decide la ventana de 30 días tras la que un instinct deja de inyectarse. `instinct_folded`, con clave `(project, obs_id)`, registra los UUID ya contados en la misma transacción que actualiza las estadísticas. Se purga después de siete días.
@@ -88,11 +89,11 @@ El esquema 12 (v2.50.0) añade `memory_files`, que enlaza una memoria con los ar
 
 El esquema 13 (HCD-057) añade `hcd_definition_reviews` mediante migración aditiva transaccional. Registra el historial append-only de eventos de examen socrático y revisiones splash de la definición, con CAS para concurrencia sobre el último evento registrado de cada revisión, orden estable por `sequence` y sanitización de texto privado antes de persistir. Las unidades, evidencias y aprobaciones anteriores se conservan intactas.
 
+El esquema 14 (v2.55.1) añade `hcd_pending_retargets` para conservar de forma durable los reapuntes de ruta que queden pendientes si falla la actualización de memorias o enlaces tras renombrar o reconciliar una unidad. `Show` reintenta y limpia el pendiente antes de cargar el documento, incluso después de reiniciar el proceso.
+
 El esquema 15 (v2.66.0, HCD-081) no cambia el catálogo. Al subir una base existente borra una vez, tras confirmar la migración, las filas de `delivered_blocks` y `context_deliveries` cuya sesión no está abierta; desde esta versión `EndSession` las borra al cerrar y `mem optimize` repite el barrido. En la base de desarrollo eran 17 013 filas, el 17 % del archivo. Un fallo del barrido no impide abrir la base.
 
-El esquema 16 (v2.66.1, HCD-084) añade `instinct_command_evidence` (véase la sección de expand). La tabla nace vacía: la evidencia anterior no tiene procedencia verificable y no se migra.
-
-El esquema 14 (v2.55.1) añade `hcd_pending_retargets` para conservar de forma durable los reapuntes de ruta que queden pendientes si falla la actualización de memorias o enlaces tras renombrar o reconciliar una unidad. `Show` reintenta y limpia el pendiente antes de cargar el documento, incluso después de reiniciar el proceso.
+El esquema 16 (v2.66.1, HCD-084) añade `instinct_command_evidence` (véase la sección de expand). La tabla nace vacía: la evidencia anterior no tiene procedencia verificable y no se migra. Es la versión vigente del esquema (`schemaVersion = 16` en `adapters/secondary/persistence/db.go`).
 
 ## Borrado de memorias
 

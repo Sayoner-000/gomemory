@@ -1,17 +1,16 @@
-# Memory Protocol — Referencia Técnica
+# Memory Protocol: referencia técnica
 
 ## Propósito
 
-El Memory Protocol es un conjunto de reglas que se inyectan en el system prompt
-del agente AI para definir cuándo y cómo interactuar con el sistema de memoria
-de gomemory. Su objetivo es maximizar el valor del contexto persistido mientras
-se minimiza el consumo de tokens.
+El Memory Protocol es el conjunto de reglas que se inyectan en el system prompt
+del agente para indicarle cuándo y cómo usar la memoria de gomemory: qué guardar,
+cuándo buscar y cómo recuperar contexto gastando pocos tokens.
 
 El protocolo se apoya en un [baseline universal de agentes](./UNIVERSAL-AGENT-INSTRUCTIONS.md)
 instalado una vez por usuario. Ese baseline es neutral; este documento describe
 la capa específica de GoMemory y sus inyecciones dinámicas.
 
-## Estructura del Protocolo
+## Estructura del protocolo
 
 ```
 Memory Protocol
@@ -38,7 +37,7 @@ Memory Protocol
     └── Paso 3: continuar sin cerrar la sesión
 ```
 
-## Inyección en Agentes
+## Inyección en agentes
 
 ### OpenCode
 
@@ -60,21 +59,18 @@ El protocolo llega incluso cuando el cliente no tiene una integración de ciclo
 de vida, porque vive en el propio servidor `mem mcp`
 (`adapters/primary/cli/cmd_mcp.go`) y no en un archivo del proyecto:
 
-1. **`initialize.instructions`** — el campo `Instructions` de `ServerOptions`
-   lleva el bloque completo del protocolo generado por la misma fuente que usan
-   las integraciones de ámbito de usuario.
-   Es el mecanismo que el propio spec de MCP definió para esto; el cliente
-   decide si lo muestra al modelo.
-2. **Descripciones de tools** — `save_memory`, `get_context`, `start_session`,
-   `end_session` incluyen el "cuándo llamar" directamente en su `Description`.
-   Esta capa es 100% garantizada: cualquier cliente MCP lista las tools con su
-   descripción, sin excepción.
-3. **`get_context` embebe el recordatorio en su propia respuesta** — el texto de
-   `memoryProtocolReminder` (el mismo que usa el hook `user-prompt-submit` de
-   Claude Code) va concatenado al inicio del resultado de la tool y del recurso
-   `mem://context`. Es la capa más fuerte de las tres: el resultado de una tool
-   siempre vuelve al modelo, en cualquier cliente, sin depender de que honre
-   `instructions`.
+1. `initialize.instructions`: el campo `Instructions` de `ServerOptions` lleva
+   el bloque completo del protocolo, generado por la misma fuente que usan las
+   integraciones de ámbito de usuario. La especificación de MCP define este
+   campo para ese fin, y el cliente decide si lo muestra al modelo.
+2. Descripciones de tools: `save_memory`, `get_context`, `start_session` y
+   `end_session` explican cuándo llamarlas en su `Description`. Todo cliente MCP
+   lista las tools con su descripción.
+3. Recordatorio dentro de `get_context`: el texto de `memoryProtocolReminder`
+   (el mismo que usa el hook `user-prompt-submit` de Claude Code) va al inicio
+   del resultado de la tool y del recurso `mem://context`. Como el resultado de
+   una tool siempre vuelve al modelo, esta vía funciona aunque el cliente no
+   use `instructions`.
 
 gomemory no escribe este bloque en ningún archivo de instrucciones. `mem setup-mcp
 --scope global` retira, con copia de seguridad junto al archivo, los bloques que
@@ -82,9 +78,9 @@ dejaron versiones anteriores.
 
 ### Memoria dinámica (recordatorio por hook)
 
-El sistema no depende de la fuerza de voluntad del modelo: el hook lo empuja.
+Los hooks recuerdan al modelo que guarde, sin esperar a que lo haga por iniciativa propia.
 
-- `mem hook user-prompt-submit` — en el **primer prompt** de la sesión fuerza la
+- `mem hook user-prompt-submit`: en el primer prompt de la sesión fuerza la
   carga de las tools MCP (que en Claude Code llegan diferidas) con un
   `ToolSearch select:` con los nombres reales de gomemory, seguido del
   recordatorio del protocolo; los dos van en `additionalContext`, porque
@@ -92,65 +88,64 @@ El sistema no depende de la fuerza de voluntad del modelo: el hook lo empuja.
   versión corta de cada regla (guardado, juez, privacidad, «no confundir
   sistemas» y grafo) y el primer prompt mide unos 3.000 caracteres, o 4.200
   con Octopus. La versión completa sigue en las instrucciones MCP. En
-  los prompts **siguientes** ya no es mudo: si el agente lleva más de 15 minutos
+  los prompts siguientes, si el agente lleva más de 15 minutos
   sin un guardado real (y la sesión tiene más de 5 minutos), inyecta un
   recordatorio de guardado con enfriamiento de 15 minutos (marcador
   `.memory/.last-nudge`). El marcador `.memory/.session-tools-injected` controla
   el "primer prompt".
-- `mem hook nudge` — punto de entrada **transversal** del recordatorio de
+- `mem hook nudge`: punto de entrada común a todos los agentes del recordatorio de
   guardado: imprime el texto (o nada) según la misma decisión que usa el hook de
   Claude Code. Lo consumen integraciones que no leen el JSON de Claude Code, como
   el plugin de OpenCode (que lo invoca por turno). Así el umbral y el debounce
   son idénticos en todos los agentes.
-- `mem hook turn-end` — al cerrar cada turno, además del checkpoint
+- `mem hook turn-end`: al cerrar cada turno, además del checkpoint
   automático de actividad, sugiere compactar si la huella superó
   `compact_threshold`. Las preferencias del usuario llegan en el contexto de
   sesión; ningún hook las reinyecta.
-- `mem hook subagent-stop` — cuando termina un subagente, guarda su checkpoint
+- `mem hook subagent-stop`: cuando termina un subagente, guarda su checkpoint
   de actividad. Si el mensaje final contiene una sección `## Aprendizajes clave`
   o `## Key Learnings`, también persiste sus ítems válidos como memorias
   `learning`, con deduplicación por `topic_key`.
-- `mem hook plan-approved` — captura **determinista de las decisiones al aprobar
-  un plan**. Un turno de plan mode es puro chat (sin ediciones ni comandos), así
-  que `turn-end` lo descartaría y las decisiones del plan se perderían. Guarda el
-  plan como memoria `decision`, sin gastar tokens ni depender de que el modelo
-  llame `save_memory`. Es **transversal**: acepta el plan en `tool_input.plan`
+- `mem hook plan-approved`: guarda de forma determinista las decisiones al
+  aprobar un plan. Un turno de plan mode solo tiene conversación (sin ediciones
+  ni comandos), así que `turn-end` lo descartaría y las decisiones del plan se
+  perderían. Guarda el plan como memoria `decision`, sin gastar tokens ni
+  depender de que el modelo llame `save_memory`. Sirve a todos los agentes: acepta el plan en `tool_input.plan`
   (Claude Code lo registra como `PostToolUse` matcher `ExitPlanMode`, que solo
   dispara si el usuario aprobó) o en `plan` de nivel superior (el plugin de
   OpenCode lo invoca al detectar un turno con `info.mode==="plan"`). Append-only:
   cada aprobación acumula, para no perder la evolución de las decisiones.
-- `mem hook compaction-context` — entrega al compresor la memoria de la sesión
+- `mem hook compaction-context`: entrega al compresor la memoria de la sesión
   activa y la instrucción de conservarla. OpenCode lo invoca desde
   `experimental.session.compacting`; no altera el estado de la sesión.
-- `mem hook compact-summary` — persiste el resumen que entrega el cliente sin
+- `mem hook compact-summary`: persiste el resumen que entrega el cliente sin
   cerrar la sesión. Claude Code lo invoca desde `PostCompact`; OpenCode desde
   `session.compacted` cuando encuentra el mensaje marcado como resumen.
-- `mem hook post-compact` — después de compactar, garantiza una sesión activa,
+- `mem hook post-compact`: después de compactar, garantiza una sesión activa,
   reinicia los marcadores de huella y reinyecta los pasos de recuperación, la
   memoria de la sesión y el contexto de proyecto en modo índice.
-- `mem hook agent-notice` — consume una sola vez el aviso opcional que pide al
+- `mem hook agent-notice`: consume una sola vez el aviso opcional que pide al
   agente guardar decisiones pendientes al superar `compact_threshold`.
-- `mem hook prompt` — punto de entrada **transversal** de la captura del prompt
-  originante: recibe `{"prompt": …}` por stdin y lo persiste en la sesión activa
+- `mem hook prompt`: punto de entrada común de la captura del prompt
+  originante; recibe `{"prompt": …}` por stdin y lo persiste en la sesión activa
   (`sessions.last_prompt`). Al guardar cualquier memoria, `InsertMemory` adjunta
-  ese prompt como `origin_prompt` (provenance: por qué se guardó esto). En Claude
-  Code la captura va **inline** dentro de `user-prompt-submit`; el plugin de
-  OpenCode lo invoca desde su evento `chat.message`. Agentes sin hook de mensaje
-  (Cursor) simplemente no aportan prompt: `origin_prompt`
-  queda vacío (degradación limpia).
-- `mem hook session-end` — cierra la sesión como **red de seguridad**, aunque el
-  modelo no haya llamado `end_session`. El resumen rico lo aporta el modelo.
+  ese prompt como `origin_prompt` (la procedencia: por qué se guardó). En Claude
+  Code la captura va dentro de `user-prompt-submit`; el plugin de OpenCode lo
+  invoca desde su evento `chat.message`. Los agentes sin hook de mensaje
+  (Cursor) no aportan prompt y `origin_prompt` queda vacío.
+- `mem hook session-end`: cierra la sesión aunque el modelo no haya llamado
+  `end_session`. El resumen detallado lo aporta el modelo.
 
-> **Guardado real vs checkpoint**: el recordatorio mide el tiempo desde la última
-> memoria cuyo tipo NO es `checkpoint`. Los checkpoints automáticos (actividad de
-> turno) no cuentan, para que el agente sea recordado justamente cuando trabaja
-> sin registrar decisiones ni hallazgos.
+> Guardado real frente a checkpoint: el recordatorio mide el tiempo desde la
+> última memoria cuyo tipo no es `checkpoint`. Los checkpoints automáticos
+> (actividad de turno) no cuentan, así que el recordatorio llega cuando el agente
+> trabaja sin registrar decisiones ni hallazgos.
 
 Decisión de diseño: el agente decide qué guardar durante el trabajo. La captura
 pasiva de aprendizajes solo procesa una sección explícita mediante reglas
 deterministas; no usa un LLM ni requiere API keys.
 
-## Contenido del Protocolo
+## Contenido del protocolo
 
 ### Save Triggers
 
@@ -226,20 +221,20 @@ After compaction, IMMEDIATELY:
 3. Only THEN continue working; do not close the session
 ```
 
-## Capas de Inyección
+## Capas de inyección
 
 | Capa | Dónde se inyecta | Requiere `mem install`/archivo en el repo? | Sobrevive compactación? |
 |------|------------------|---------------------------------------------|------------------------|
 | System Prompt (OpenCode) | Vía plugin transform | Sí (o `mem setup opencode`) | ✅ Siempre |
 | Bootstrap de tools + reminder (Claude Code) | `mem hook user-prompt-submit` (1er prompt) | Sí (o `mem setup claude-code`) | ✅ Se reinyecta por sesión |
 | Recordatorio de guardado (transversal) | `mem hook user-prompt-submit` (siguientes) / `mem hook nudge` (OpenCode y otros) | Sí (o `mem setup <agente>`) | ✅ Por turno, con debounce |
-| Contexto previo a compactar | `mem hook compaction-context` — OpenCode: `experimental.session.compacting` | Sí (o `mem setup opencode`) | Lo consume el compresor |
-| Persistencia del resumen | `mem hook compact-summary` — Claude Code: `PostCompact`; OpenCode: `session.compacted` | Sí (o `mem setup <agente>`) | ✅ No cierra la sesión |
-| Recuperación post-compactación | `mem hook post-compact` — Claude Code: `SessionStart` matcher `compact`; OpenCode: recuperación pendiente tras `session.compacted` | Sí (o `mem setup <agente>`) | ✅ Se entrega después de compactar |
-| `initialize.instructions` (MCP nativo) | `mem mcp` (`ServerOptions.Instructions`) | **No** — cualquier scope/agente | ✅ Una vez por conexión |
-| Descripciones de tools (MCP nativo) | `mem mcp` (`Tool.Description`) | **No** — cualquier scope/agente | ✅ Siempre visibles |
-| `get_context` embebido (MCP nativo) | `mem mcp` (tool + recurso `mem://context`) | **No** — cualquier scope/agente | ✅ Cada llamada |
-| Baseline universal | Contexto de sesión (`get_context`, hook de arranque) como documento fijado | **No** — plantilla embebida de respaldo | ✅ Una vez por sesión |
+| Contexto previo a compactar | `mem hook compaction-context` (OpenCode: `experimental.session.compacting`) | Sí (o `mem setup opencode`) | Lo consume el compresor |
+| Persistencia del resumen | `mem hook compact-summary` (Claude Code: `PostCompact`; OpenCode: `session.compacted`) | Sí (o `mem setup <agente>`) | ✅ No cierra la sesión |
+| Recuperación post-compactación | `mem hook post-compact` (Claude Code: `SessionStart` matcher `compact`; OpenCode: recuperación pendiente tras `session.compacted`) | Sí (o `mem setup <agente>`) | ✅ Se entrega después de compactar |
+| `initialize.instructions` (MCP nativo) | `mem mcp` (`ServerOptions.Instructions`) | No; cualquier scope o agente | ✅ Una vez por conexión |
+| Descripciones de tools (MCP nativo) | `mem mcp` (`Tool.Description`) | No; cualquier scope o agente | ✅ Siempre visibles |
+| `get_context` embebido (MCP nativo) | `mem mcp` (tool + recurso `mem://context`) | No; cualquier scope o agente | ✅ Cada llamada |
+| Baseline universal | Contexto de sesión (`get_context`, hook de arranque) como documento fijado | No; hay una plantilla embebida de respaldo | ✅ Una vez por sesión |
 
 ## Medición del costo
 

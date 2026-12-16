@@ -1,6 +1,6 @@
 # Arquitectura de gomemory
 
-En v2.56.0, los comandos HCD que modifican una unidad calculan la huella del código una vez en lugar de dos, y `mem hcd` acepta `--client pi`. [Verificación HCD y sus límites](HCD-VERIFICATION.md).
+Descripción vigente para gomemory v2.73.2. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
 
 ## Historial ligero y detección de duplicados
 
@@ -15,7 +15,7 @@ Desde `specs/005-global-mcp-store`, "por proyecto" describe el
 por su git-root), no una instalación física dentro del repo: el servidor MCP
 se registra **una sola vez por máquina** para los agentes que lo soportan
 (Claude Code, Codex, OpenCode y Antigravity CLI), y el store de datos vive en un directorio global del
-usuario, creado solo al primer uso — sin `mem install` ni archivos nuevos en
+usuario, creado solo al primer uso, sin `mem install` ni archivos nuevos en
 el árbol del proyecto.
 
 ```
@@ -69,7 +69,7 @@ Dispatcher central. Enruta subcomandos a handlers según `os.Args[1]`.
 | `session` | `adapters/primary/cli/cmd_session.go` | Gestiona sesiones de trabajo (start/end/list) |
 | `install` | `adapters/primary/cli/cmd_install.go` | Instala el binario y la integración por proyecto; inicializa reglas y constitución en memoria y retira artefactos antiguos |
 | `wrap` | `adapters/primary/cli/cmd_wrap.go` | Ejecuta comando y pregunta si guardar al terminar |
-| `mcp` | `adapters/primary/cli/cmd_mcp.go` | Servidor MCP sobre stdio con 32 tools base, 4 tools opcionales de Octopus AAR y 2 recursos. Acepta `--root <dir>` |
+| `mcp` | `adapters/primary/cli/cmd_mcp.go` | Servidor MCP sobre stdio con 33 tools base, 4 tools opcionales de Octopus AAR y 2 recursos. Acepta `--root <dir>` |
 | `setup` | `adapters/primary/cli/cmd_setup.go` | Instala el plugin + hooks de un agente (`opencode`, `claude-code`) |
 | `setup-mcp` / `mcp-setup` | `adapters/primary/cli/cmd_mcp_setup.go` | Configura MCP para opencode, Claude, Cursor y/o Codex |
 | `hook` | `adapters/primary/cli/cmd_hook.go` | Entrypoint portable del ciclo de sesión, compactación, turnos, subagentes y modo plan |
@@ -79,7 +79,7 @@ Dispatcher central. Enruta subcomandos a handlers según `os.Args[1]`.
 | `compact` | `adapters/primary/cli/cmd_compact.go` | `VACUUM` del almacén global del proyecto (recupera espacio, no borra nada) |
 | `gc` | `adapters/primary/cli/cmd_gc.go` | Garbage collection por antigüedad a demanda (90 días por defecto) |
 | `uninstall` | `adapters/primary/cli/cmd_uninstall.go` | Revierte la instalación del proyecto y limpia los artefactos antiguos que todavía encuentre |
-| `pack` | `adapters/primary/cli/cmd_pack.go`, `cmd_pack_compression.go` | `build`/`show`/`compress`/`stats` — arma un paquete de contexto acotado a una tarea y a un presupuesto de tokens (ver sección 16); `retrieve`/`savings`/`tune`/`purge` operan sobre la compresión nativa y su almacén de originales |
+| `pack` | `adapters/primary/cli/cmd_pack.go`, `cmd_pack_compression.go` | `build`/`show`/`compress`/`stats` arman un paquete de contexto acotado a una tarea y a un presupuesto de tokens (ver sección 16); `retrieve`/`savings`/`tune`/`purge` operan sobre la compresión nativa y su almacén de originales |
 | `migrate` | `adapters/primary/cli/cmd_migrate.go` | Mueve una base legada `.memory/mem.db` al almacén global |
 | `forget` / `get` | `adapters/primary/cli/cmd_forget.go`, `cmd_get.go` | Borra una memoria por ID (irreversible) / muestra su detalle completo |
 | `plan-context` | `adapters/primary/cli/cmd_plan_context.go` | Método de descomposición atómica más historial, para modo plan |
@@ -120,14 +120,14 @@ Los comandos grandes viven en paquetes de slice bajo `cli/`. `review` y `socrati
 Interfaz de terminal con [Bubbletea](https://github.com/charmbracelet/bubbletea) + [Lipgloss](https://github.com/charmbracelet/lipgloss) + [Bubbles](https://github.com/charmbracelet/bubbles). El modelo actual tiene 14 estados de pantalla para listado, detalle, captura, mantenimiento, configuración, importación, optimización, uso y documentos fijados.
 
 **Estados (screens):**
-- `screenList` — listado de memorias agrupadas por tipo, con cursor de navegación y búsqueda en vivo (filtro por título/tipo/contenido)
-- `screenDetail` — vista detalle de una memoria seleccionada
-- `screenSave` — formulario multi-campo (título, tipo, contenido, archivo) con validación
-- `screenMaintenance` / `screenMaintenanceConfirm` — acciones de mantenimiento (purge/gc, §14) con confirmación explícita
-- `screenConfig` — pantalla de configuración: auto-approve, modo plan atómico, Octopus AAR, aviso opcional de compactación, documentos fijados, estado de cada proveedor externo, reindexado de todos los grafos y ajustes de huella
-- `screenEditSetting` — una sola pantalla reutilizada por los ajustes numéricos de huella de contexto (`budget`/`compact_threshold`/`dedup_window_days`)
-- `screenImport` — importar un bundle JSON portable (`mem import`) desde la TUI
-- `screenOptimize` / `screenOptimizeDetail` / `screenOptimizeConfirm` / `screenOptimizeAllConfirm` — detección de memorias casi-duplicadas (`usecases.DetectProjectDuplicates`) con revisión por grupo y borrado confirmado, uno por uno o en bloque
+- `screenList`: listado de memorias agrupadas por tipo, con cursor de navegación y búsqueda en vivo (filtro por título/tipo/contenido)
+- `screenDetail`: vista detalle de una memoria seleccionada
+- `screenSave`: formulario multi-campo (título, tipo, contenido, archivo) con validación
+- `screenMaintenance` / `screenMaintenanceConfirm`: acciones de mantenimiento (purge/gc, §14) con confirmación explícita
+- `screenConfig`: pantalla de configuración: auto-approve, modo plan atómico, Octopus AAR, aviso opcional de compactación, documentos fijados, estado de cada proveedor externo, reindexado de todos los grafos y ajustes de huella
+- `screenEditSetting`: una sola pantalla reutilizada por los ajustes numéricos de huella de contexto (`budget`/`compact_threshold`/`dedup_window_days`)
+- `screenImport`: importar un bundle JSON portable (`mem import`) desde la TUI
+- `screenOptimize` / `screenOptimizeDetail` / `screenOptimizeConfirm` / `screenOptimizeAllConfirm`: detección de memorias casi-duplicadas (`usecases.DetectProjectDuplicates`) con revisión por grupo y borrado confirmado, uno por uno o en bloque
 
 **Arquitectura del modelo (agrupada por concern, no exhaustiva campo a campo):**
 
@@ -165,7 +165,7 @@ model
 | `q` / `Ctrl+C` | Salir |
 
 Cada pantalla adicional (Mantenimiento, Configuración, Optimizar, Importar,
-Editar ajuste, Uso, Socratica) tiene sus propios atajos contextuales — no repetidos aquí; ver
+Editar ajuste, Uso, Socratica) tiene sus propios atajos contextuales, que no se repiten aquí; ver
 sus respectivas `*View()` en `tui.go` para el detalle exacto.
 
 **Visual:**
@@ -180,7 +180,7 @@ Capa de persistencia sobre SQLite usando [`modernc.org/sqlite`](https://gitlab.c
 
 Desde `specs/005-global-mcp-store`, el `mem.db` de cada proyecto ya
 no vive dentro del repo (`<root>/.memory/mem.db`) sino en un **store global
-del usuario**, indexado por la identidad del proyecto — ver
+del usuario**, indexado por la identidad del proyecto (ver
 `globalstore.go` más abajo. `.memory/` dentro del repo se conserva solo para
 archivos auxiliares que no forman parte del dato persistente en sí
 (marcador de sesión de hooks, `context.md` generado por `mem context
@@ -198,7 +198,7 @@ adapters/secondary/persistence/
 │
 ├── globalstore.go
 │   ├── FindProjectRoot()  ← git root subiendo desde el cwd; sin .git, usa el cwd absoluto
-│   ├── ProjectKey(root)   ← slug + sha256[:8] de la ruta absoluta — identidad de proyecto, ya no filepath.Base(root)
+│   ├── ProjectKey(root)   ← slug + sha256[:8] de la ruta absoluta: identidad de proyecto, ya no filepath.Base(root)
 │   ├── DataHome()         ← $GOMEMORY_DATA_HOME > $XDG_DATA_HOME/gomemory > ~/.local/share/gomemory (Linux/macOS); %LOCALAPPDATA%\gomemory (Windows)
 │   ├── GlobalProjectDir/GlobalDbPath(key) ← rutas dentro del store global: $DataHome/projects/<key>/
 │   ├── migrateLegacyIfPresent(root, key)  ← ruta perezosa (nunca sobrescribe), llamada desde EnsureDir
@@ -282,7 +282,7 @@ _Orden: masa = centralidad en el grafo de memorias sembrado en {semillas}; no mi
 
 Los agentes reciben el contexto desde el servidor MCP y los hooks de ciclo de vida. `.memory/context.md` solo existe cuando una persona ejecuta `mem context --write`.
 
-**Consolidación sináptica ("siempre sinapsis").** Cada memoria que se guarda forma automáticamente una **sinapsis** (arista `related`) con el "ancla" de su sesión: la memoria sustantiva (no checkpoint) más reciente registrada antes en la misma sesión. Esto ocurre en `formSynapse()`, dentro del choke point `InsertMemory` — el mismo punto donde se hereda la provenance — así que es **determinista, sin tokens del agente y transversal** a todas las vías de guardado (MCP `save_memory`, hooks, CLI, TUI, OpenCode). El criterio teje el hilo de decisiones de una sesión y enlaza cada checkpoint con la decisión que lo gobierna, sin generar ruido checkpoint↔checkpoint; es idempotente (no duplica una arista existente, vía `INSERT OR IGNORE` con unique index) y best-effort (una sinapsis fallida nunca hace fallar el guardado). Optimizado con **caché de ancla por sesión** (`lastAnchorCache`): el ID del último ancla se guarda en memoria y se reutiliza en las inserciones siguientes, evitando la query de lookup repetida. El grafo resultante se re-inyecta en cada `get_context` bajo la sección **🔗 Sinapsis**, de modo que las decisiones enlazadas no se olvidan entre sesiones. Desactivable con `synapse_disabled: true` en `.memory/settings.json` o desde la TUI (tecla `c` → "Sinapsis automática").
+**Consolidación sináptica ("siempre sinapsis").** Cada memoria que se guarda forma automáticamente una **sinapsis** (arista `related`) con el "ancla" de su sesión: la memoria sustantiva (no checkpoint) más reciente registrada antes en la misma sesión. Esto ocurre en `formSynapse()`, dentro del choke point `InsertMemory` (el mismo punto donde se hereda la provenance), así que es **determinista, sin tokens del agente y transversal** a todas las vías de guardado (MCP `save_memory`, hooks, CLI, TUI, OpenCode). El criterio teje el hilo de decisiones de una sesión y enlaza cada checkpoint con la decisión que lo gobierna, sin generar ruido checkpoint↔checkpoint; es idempotente (no duplica una arista existente, vía `INSERT OR IGNORE` con unique index) y best-effort (una sinapsis fallida nunca hace fallar el guardado). Optimizado con **caché de ancla por sesión** (`lastAnchorCache`): el ID del último ancla se guarda en memoria y se reutiliza en las inserciones siguientes, evitando la query de lookup repetida. El grafo resultante se re-inyecta en cada `get_context` bajo la sección **🔗 Sinapsis**, de modo que las decisiones enlazadas no se olvidan entre sesiones. Desactivable con `synapse_disabled: true` en `.memory/settings.json` o desde la TUI (tecla `c` → "Sinapsis automática").
 
 **Gate, anclas y masa (feature 031, 2026-09-13).**
 
@@ -318,7 +318,7 @@ Tunables en `.memory/settings.json`: `budget`, `compact_threshold`, `compact_age
 
 - **Puerto provider-agnóstico** `application/ports/code_graph_provider.go` (`CodeGraphProvider`): `Name()`, `Snapshot()` y `MaybeRefresh()`. El núcleo no menciona ningún proveedor concreto.
 - **Adaptador**: `adapters/secondary/codegraph/codegraphcli/` usa el CLI de CodeGraph para consultar su estado (`status --json`), inicializar proyectos nuevos (`init --yes`), sincronizar cambios pendientes (`sync`) e indexar el repositorio (`index --quiet`). Es el único proveedor externo: `ReadSettings` descarta cualquier otro nombre de un `settings.json` heredado.
-- **No-bloqueo (patrón engram):** el hot path (`Build`) solo **lee** snapshots cacheados bajo `.memory/` — uno por proveedor, con nombre derivado de su identidad — instantáneos, nunca invoca al proveedor en línea. Si un snapshot está viejo (TTL 60s), `MaybeRefresh()` lanza un proceso **detached** (`mem code-refresh`, fast-path en `main.go` sin abrir la BD; detach vía `setsid` en `proc_unix.go` / no-op en `proc_windows.go`) que sondea con timeout corto (~2s) y reescribe el snapshot de forma atómica para la **próxima** llamada. Enriquecimiento eventual.
+- **No-bloqueo (patrón engram):** el hot path (`Build`) solo **lee** snapshots cacheados bajo `.memory/` (uno por proveedor, con nombre derivado de su identidad), instantáneos, nunca invoca al proveedor en línea. Si un snapshot está viejo (TTL 60s), `MaybeRefresh()` lanza un proceso **detached** (`mem code-refresh`, fast-path en `main.go` sin abrir la BD; detach vía `setsid` en `proc_unix.go` / no-op en `proc_windows.go`) que sondea con timeout corto (~2s) y reescribe el snapshot de forma atómica para la **próxima** llamada. Enriquecimiento eventual.
 - **Refresco fuera del camino de hooks.** Los hooks y `get_context` leen snapshots y pueden pedir un refresco desacoplado; no esperan a que termine una indexación. En CodeGraph, el refresco consulta `status --json` y ejecuta `sync` si hay cambios pendientes. Un lock del sistema operativo por proyecto serializa esos refrescos entre procesos.
 - **Indexado explícito.** `mem index` sí solicita el indexado completo de cada proveedor configurado, en orden. `--skip-graph` limita la operación al grafo propio. Si un proveedor falla o no está instalado, informa el resultado y continúa con los demás.
 - **Enchufable por settings:** `code_graph_disabled` y `code_graph_providers` controlan el brazo extensor; `code_graph_command` conserva compatibilidad con la configuración anterior. Sin proveedor/binario/snapshot disponible, se degrada sin bloquear el flujo normal.
@@ -334,7 +334,7 @@ candidato más sujeto a presupuesto, el mismo resumen compacto (`formatCodeArchi
 extraído de `writeCodeProviderSection` para no duplicar el formato entre los dos
 consumidores) del primer proveedor disponible (`FirstAvailable`). `ContextRequest` ganó
 `IncludeCodeGraph`/`CodeProviders`; `--no-code-graph` (CLI) y `no_code_graph` (tool MCP
-`pack_build`) lo desactivan por invocación — default activado en ambos, cero cambio de
+`pack_build`) lo desactivan por invocación; está activado por defecto en ambos, sin cambio de
 comportamiento sin proveedor configurado.
 
 **Indexado de todos los proveedores (v2.28.0).** `mem index` actualiza primero el
@@ -373,14 +373,14 @@ La tercera capacidad sigue vigente:
 
 - **Múltiples proveedores con fallback automático (Historia 3).**
   `build_context.go` ya iteraba `[]ports.CodeGraphProvider` mostrando una
-  sección por cada uno disponible — no hizo falta un adaptador Composite
+  sección por cada uno disponible; no hizo falta un adaptador Composite
   nuevo, solo alimentar esa lista desde `settings.code_graph_providers`
   (`infrastructure/container.go:buildCodeProviders`, con fallback al legado
   `code_graph_command` como lista de 1). Para el consumidor que necesita una
   única fuente (el candidato de arquitectura de `mem pack`),
   `usecases.FirstAvailable` devuelve el primero con `Snapshot().Available=true`. Bug encontrado y
   corregido durante la implementación: el snapshot cacheado era un archivo
-  único por `.memory/` — con 2+ proveedores, el último en refrescar pisaba
+  único por `.memory/`: con 2+ proveedores, el último en refrescar pisaba
   los datos del anterior. Fix: `snapshotPath()` deriva el nombre de archivo
   de la identidad del proveedor (hash de `binOverride`), preservando el
   nombre legado cuando no hay override (retrocompatible). Toggle:
@@ -390,7 +390,7 @@ La tercera capacidad sigue vigente:
 
 Extensión spec-kit bundleada `.specify/extensions/gomemory-context/`
 (calcada de `agent-context`, ver `specs/011-gomemory-spec-context/`): su
-hook `before_specify` (mandatorio, `optional: false` — a diferencia de
+hook `before_specify` (obligatorio, `optional: false`, a diferencia de
 `agent-context`, cuyos hooks son todos opcionales) llama a `mem context`
 para que cada `spec.md` nuevo se redacte con el historial del proyecto sin
 barrer `specs/` a mano. `before_plan`/`before_clarify` reutilizan el mismo
@@ -403,27 +403,27 @@ por `mem settings`, para no acoplar el hook a la CLI), y si algo falta o
 falla, termina en `0` sin salida. Toggle propio (visible en la TUI y en
 `mem settings --speckit-context=true|false`, default activado): a
 diferencia de los demás toggles de esta sección, no lo consume ningún
-flujo de arranque de gomemory (`infrastructure/container.go`) — solo lo
+flujo de arranque de gomemory (`infrastructure/container.go`); solo lo
 lee el script externo, así que su costo es cero cuando no hay spec-kit
 instalado.
 
 #### Distribución del brazo extensor vía `mem install` (feature 012)
 
 La feature 011 quedó verificada en vivo, pero instalada a mano con la CLI
-de terceros `specify` — solo existía dentro de `go_memory` y solo para
+de terceros `specify`; solo existía dentro de `go_memory` y solo para
 Claude Code. `mem install` (`adapters/primary/cli/cmd_install.go`, paso
 "4c", justo después de copiar la constitución) ahora la distribuye a
 cualquier proyecto destino, sin depender de esa CLI:
 `setup.InstallSpeckitExtension(target, TemplatesFS)`
 (`adapters/primary/setup/speckit_extension.go`) es un no-op silencioso si
-el proyecto no tiene `.specify/` (Historia 3 — nunca impone spec-kit a
+el proyecto no tiene `.specify/` (Historia 3: nunca impone spec-kit a
 quien no lo usa), y si lo tiene, copia tres árboles embebidos
 (`infrastructure/templates/gomemory-context/{extension,claude,opencode}/`,
 cubiertos por el `go:embed all:templates` ya existente, sin directiva
 nueva) a `.specify/extensions/gomemory-context/`,
 `.claude/skills/speckit-gomemory-context-update/` y
 `.opencode/commands/`, reutilizando `InstallPlugin` (el mismo helper del
-plugin de OpenCode) tres veces — mismo criterio de escritura ya verificado
+plugin de OpenCode) tres veces, con el mismo criterio de escritura ya verificado
 en producción: solo reescribe un archivo si su contenido difiere del
 embebido (Historia 4), y nunca toca nada si el destino ya coincide
 (idempotente). Los dos artefactos por agente (`SKILL.md` para Claude Code,
@@ -431,7 +431,7 @@ embebido (Historia 4), y nunca toca nada si el destino ya coincide
 tiempo de instalación: son fixtures reales, regenerados una vez contra la
 CLI `specify` en proyectos de prueba aislados
 (`specs/012-gomemory-context-distribution/contracts/`) y embebidos tal
-cual — evita reimplementar en Go la lógica de traducción de un proyecto de
+cual, para no reimplementar en Go la lógica de traducción de un proyecto de
 terceros. Alcance: solo Claude Code y OpenCode, los dos únicos agentes que
 `mem install` ya configura por completo (plugin + hooks); Cursor y Codex solo
 reciben `mcp.json` y quedan fuera de esta iteración.
@@ -484,7 +484,7 @@ Servidor MCP (Model Context Protocol) sobre transporte stdio. Usa la SDK oficial
 | `get_symbol` | name, include_body | Definicion con callers y callees directos; con CodeGraph incluye metodos y un salto por interfaz; `include_body` anade el cuerpo numerado (HCD-096) |
 | `list_dependencies` | name, direction, kind, depth | Recorre dependencias por profundidad |
 
-**Herramientas de optimización de contexto (6, features 015 y 033 — ver sección 16 más abajo):**
+**Herramientas de optimización de contexto (6, features 015 y 033; ver sección 16):**
 
 | Tool | Input | Descripción |
 |---|---|---|
@@ -584,33 +584,33 @@ mem setup-mcp --scope project [--target dir] [--agents opencode,claude,cursor,co
 mem setup-mcp --scope global [--agents claude,codex,opencode,all]
 ```
 
-**`--scope project`** (default, compatibilidad con el flujo por-proyecto anterior) — soporta 4 agentes:
+**`--scope project`** (default, compatibilidad con el flujo por-proyecto anterior) soporta 4 agentes:
 
 | Agente | Archivo destino | Configuración |
 |---|---|---|
 | `opencode` | `opencode.json` | `mcp.gomemory = { command, args: ["mcp"] }` |
-| `claude` | `.mcp.json` (proyecto) | `mcpServers.gomemory` — servidor MCP sobre stdio |
+| `claude` | `.mcp.json` (proyecto) | `mcpServers.gomemory`, servidor MCP sobre stdio |
 | `cursor` | `.cursor/mcp.json` | `mcpServers.gomemory` |
 | `codex` | `~/.codex/config.toml` (global, una tabla por proyecto) | `[mcp_servers."gomemory_<proyecto>"]` con `command`, `args`, `cwd` |
 
-**`--scope global`** (recomendado, `specs/005-global-mcp-store`) — solo agentes con mecanismo de registro a nivel de usuario:
+**`--scope global`** (recomendado, `specs/005-global-mcp-store`) admite solo agentes con mecanismo de registro a nivel de usuario:
 
 | Agente | Mecanismo | Detalle |
 |---|---|---|
-| `claude` | `claude mcp add -s user gomemory mem mcp` | Se delega la escritura al CLI oficial de Claude Code — gomemory nunca edita `~/.claude.json` a mano, solo lo **lee** para detectar colisiones de nombre (FR-008: si `gomemory` ya existe apuntando a otro comando, se detiene y pide resolución manual en vez de sobrescribir) |
-| `codex` | `~/.codex/config.toml`, tabla única `[mcp_servers.gomemory]` | Sin `cwd` ni sufijo por proyecto — el server ya resuelve el proyecto por git-root del cwd real en cada invocación |
+| `claude` | `claude mcp add -s user gomemory mem mcp` | Se delega la escritura al CLI oficial de Claude Code. gomemory nunca edita `~/.claude.json` a mano, solo lo **lee** para detectar colisiones de nombre (FR-008: si `gomemory` ya existe apuntando a otro comando, se detiene y pide resolución manual en vez de sobrescribir) |
+| `codex` | `~/.codex/config.toml`, tabla única `[mcp_servers.gomemory]` | Sin `cwd` ni sufijo por proyecto: el server ya resuelve el proyecto por git-root del cwd real en cada invocación |
 | `opencode` | `~/.config/opencode/opencode.json`, clave `mcp.gomemory` (mismo esquema que el scope project) + plugin en `~/.config/opencode/plugins/gomemory.ts` | Confirmado empíricamente con `opencode debug config`: OpenCode mergea el `opencode.json` de usuario con el del proyecto activo, así que una sola entrada global aplica a todos los proyectos. Reemplaza la limitación documentada antes en `specs/005-global-mcp-store/tasks.md` T027 (no se pudo verificar sin el CLI de OpenCode instalado) |
 | `cursor` | No soportado | `runGlobalScopeSetup` imprime el mensaje explícito y remite a `--scope project --target <dir>` |
 
-Cada función de setup es idempotente: detecta si la configuración ya existe y la salta o actualiza. `setupCodex`/`setupCodexGlobal` nunca reescriben el archivo completo — solo hacen `append` de su propia tabla TOML, para no arriesgar corromper otras entradas ya presentes en `~/.codex/config.toml`.
+Cada función de setup es idempotente: detecta si la configuración ya existe y la salta o actualiza. `setupCodex`/`setupCodexGlobal` nunca reescriben el archivo completo; solo hacen `append` de su propia tabla TOML, para no arriesgar corromper otras entradas ya presentes en `~/.codex/config.toml`.
 
 El flag `--agents all` configura todos los agentes soportados por el scope elegido en un solo comando.
 
 ### El flag `--root` de `mem mcp`: por qué existe
 
-`mem mcp` resuelve el proyecto vía `ProjectRepo.FindRoot()` → `FindProjectRoot()` (git root subiendo desde el `cwd`, o el `cwd` mismo si no hay `.git` — ver `globalstore.go`). Cuando un agente lanza el servidor MCP, **no garantiza qué `cwd` usará** para el subproceso. Por eso `mem mcp --root <dir>` permite forzar la raíz explícitamente.
+`mem mcp` resuelve el proyecto vía `ProjectRepo.FindRoot()` → `FindProjectRoot()` (git root subiendo desde el `cwd`, o el `cwd` mismo si no hay `.git`; ver `globalstore.go`). Cuando un agente lanza el servidor MCP, **no garantiza qué `cwd` usará** para el subproceso. Por eso `mem mcp --root <dir>` permite forzar la raíz explícitamente.
 
-**Importante (fix de `specs/005-global-mcp-store`):** antes, `--root` solo afectaba el string `project` usado para filtrar consultas — la conexión real a la base de datos la decidía `infrastructure/main.go` resolviendo `root` por `cwd` ANTES de que `CmdMCP` llegara a parsear su propio `--root`, un desajuste real si ambos diferían. Ahora `resolveRootForCommand(cmd, args)` en `main.go` reconoce el comando `mcp` como caso especial: si trae `--root`, ese valor se usa para construir el `Container` (y por tanto la conexión a la BD) desde el principio. `CmdMCP` ya no reparsea `--root` — usa `deps.Root`/`deps.Project`, ya resueltos de forma consistente.
+**Importante (fix de `specs/005-global-mcp-store`):** antes, `--root` solo afectaba el string `project` usado para filtrar consultas, y la conexión real a la base de datos la decidía `infrastructure/main.go` resolviendo `root` por `cwd` ANTES de que `CmdMCP` llegara a parsear su propio `--root`, un desajuste real si ambos diferían. Ahora `resolveRootForCommand(cmd, args)` en `main.go` reconoce el comando `mcp` como caso especial: si trae `--root`, ese valor se usa para construir el `Container` (y por tanto la conexión a la BD) desde el principio. `CmdMCP` ya no reparsea `--root`: usa `deps.Root`/`deps.Project`, ya resueltos de forma consistente.
 
 ### 11. Hooks portables (`adapters/primary/cli/cmd_hook.go`)
 
@@ -738,7 +738,7 @@ Operaciones destructivas que exigen confirmación humana y **no se exponen vía 
 |---|---|
 | `mem purge` | Borra memorias del proyecto actual por defecto; `--all` (todos los proyectos), `--type`, `--older-than-days`, `--yes`. Al borrar una memoria limpia también sus relaciones (`mem compare`) |
 | `mem compact` | `VACUUM` y vaciado del WAL del almacén del proyecto: recupera el espacio y retira el texto de borrados previos. Nunca elimina memorias; reporta tamaño de base y WAL antes/después, y avisa si el WAL sigue retenido |
-| `mem gc` | Garbage collection por antigüedad a demanda (90 días por defecto), reutilizando la lógica de `purge`. Solo corre cuando el usuario lo pide — nunca en segundo plano |
+| `mem gc` | Garbage collection por antigüedad a demanda (90 días por defecto), reutilizando la lógica de `purge`. Solo corre cuando el usuario lo pide, nunca en segundo plano |
 
 También disponibles desde la TUI (tecla `m`), salvo la desinstalación.
 
@@ -760,20 +760,20 @@ mem pack stats   < paquete.json     # solo el bloque de estadísticas de reducci
 mem pack compress < texto.txt       # comprime un texto suelto, sin retrieval ni presupuesto
 ```
 
-`pack show`, `pack stats` y `pack compress` son *stateless*: no recuerdan nada entre invocaciones. Leen su entrada de un archivo o de stdin (`-`) — el mismo JSON que `pack build --json` produce.
+`pack show`, `pack stats` y `pack compress` son *stateless*: no recuerdan nada entre invocaciones. Leen su entrada de un archivo o de stdin (`-`): el mismo JSON que `pack build --json` produce.
 
 **Qué hace `BuildContextPack` (`application/usecases/build_context_pack.go`), en orden:**
 
 1. Busca memorias candidatas para `--task` con `MemoryRepo.Search`, acotado a `--max-items` (default interno 20 si no se pasa).
-2. Elimina duplicados reusando `DetectDuplicateGroups` — el mismo detector que ya usa `judge_memories` — pero limitado al subconjunto de candidatos de esta consulta, no a todo el proyecto.
+2. Elimina duplicados reusando `DetectDuplicateGroups` (el mismo detector que usa `judge_memories`), pero limitado al subconjunto de candidatos de esta consulta, no a todo el proyecto.
 3. Clasifica cada item en crítico / relevante / opcional.
 4. Comprime lo no crítico con compresión estructural determinista (`adapters/secondary/compression/`, sin LLM): nunca toca código, URLs, rutas ni mensajes de error. `--no-compress` la apaga.
-5. Arma el paquete sin exceder `--max-tokens`. Si el contenido crítico por sí solo ya excede el presupuesto, devuelve `domain.ErrCriticalContextOverflow` en vez de un paquete parcial — nunca descarta contenido crítico en silencio.
-6. Si el proyecto usa Spec Kit y hay una feature activa (`.specify/feature.json`), suma requisitos/decisiones/tareas de **esa** feature — nunca mezcla otras. `--no-speckit` lo desactiva.
+5. Arma el paquete sin exceder `--max-tokens`. Si el contenido crítico por sí solo ya excede el presupuesto, devuelve `domain.ErrCriticalContextOverflow` en vez de un paquete parcial; nunca descarta contenido crítico en silencio.
+6. Si el proyecto usa Spec Kit y hay una feature activa (`.specify/feature.json`), suma requisitos/decisiones/tareas de esa feature y no mezcla otras. `--no-speckit` lo desactiva.
 
 Salida: Markdown con los items del paquete y un bloque de estadísticas (tokens antes/después, % de reducción, cuántos items quedaron en cada categoría). `--json` emite el `ContextPack` completo, el mismo formato que `pack show`/`pack stats` esperan como entrada.
 
-**Tools MCP (6, incluidas en las 32 tools base):**
+**Tools MCP (6, incluidas en las 33 tools base):**
 
 | Tool | Input | Descripción |
 |---|---|---|
@@ -784,7 +784,7 @@ Salida: Markdown con los items del paquete y un bloque de estadísticas (tokens 
 | `pack_retrieve` | ref | Devuelve íntegro, byte a byte, el original de una marca `⟦mem⟧ … ref=X` |
 | `pack_savings` | — | Informe de ahorro por compresor, recuperación, degradaciones, ajustes adaptativos y almacén de originales |
 
-**Nota honesta sobre settings:** `.memory/settings.json` ya tiene 5 claves reservadas para esta feature (`context_default_budget`, `context_min_relevance`, `context_max_items`, `context_compression_disabled`, `context_dedup_disabled`, con defaults `4000` / `0.65` / `20` / `false` / `false`). Hoy **no** se leen desde `cmd_pack.go` ni desde el handler MCP — verificado en el código, no en el spec: `--max-tokens` y `--min-relevance` son siempre explícitos por invocación, y el tope de 20 candidatos sin `--max-items` viene de una constante separada (`defaultCandidateLimit`) que solo *coincide* en valor con `context_max_items`, no está enlazada a él. Quedan como el contrato para una CLI/TUI de configuración futura (`mem settings --context-*`), todavía sin construir.
+**Settings:** `.memory/settings.json` ya tiene 5 claves reservadas para esta feature (`context_default_budget`, `context_min_relevance`, `context_max_items`, `context_compression_disabled`, `context_dedup_disabled`, con defaults `4000` / `0.65` / `20` / `false` / `false`). Hoy **no** se leen desde `cmd_pack.go` ni desde el handler MCP. Está verificado en el código, no en el spec: `--max-tokens` y `--min-relevance` son siempre explícitos por invocación, y el tope de 20 candidatos sin `--max-items` viene de una constante separada (`defaultCandidateLimit`) que solo *coincide* en valor con `context_max_items`, no está enlazada a él. Quedan como el contrato para una CLI/TUI de configuración futura (`mem settings --context-*`), todavía sin construir.
 
 Aditivo: no cambia el comportamiento de `get_context`/`search_memories`/`mem context` si no se invoca `mem pack`/`pack_build` explícitamente.
 
@@ -871,19 +871,19 @@ documentales presentes en el repositorio destino.
 
 El modo plan atómico (feature 013) se apoyaba enteramente en texto de protocolo: el agente *podía*
 seguirlo, pero nada lo obligaba. La feature 019 añade una capa determinista encima, definida como un
-**contrato neutral de agente** — nunca en el formato de uno concreto (`specs/019-deterministic-plan-trigger/contracts/agent-integration.md`,
+contrato neutral de agente, nunca en el formato de uno concreto (`specs/019-deterministic-plan-trigger/contracts/agent-integration.md`,
 publicado también en [`docs/AGENT-INTEGRATION.md`](./AGENT-INTEGRATION.md)).
 
 ### Dos hooks nuevos
 
 | Hook | Evento (Claude Code) | Momento | Mejor esfuerzo / determinista |
 | :--- | :--- | :--- | :--- |
-| `mem hook plan-guard` | `PreToolUse(ExitPlanMode)` | Antes de presentar el plan | **Determinista** — puede devolver el plan |
-| `mem hook plan-entered` | `PostToolUse(EnterPlanMode)` | Al entrar en modo plan | Mejor esfuerzo — inyecta método + historial |
+| `mem hook plan-guard` | `PreToolUse(ExitPlanMode)` | Antes de presentar el plan | Determinista: puede devolver el plan |
+| `mem hook plan-entered` | `PostToolUse(EnterPlanMode)` | Al entrar en modo plan | Mejor esfuerzo: inyecta método + historial |
 
 `plan-guard` evalúa la forma del plan con `domain.EvaluatePlanShape` (función pura: `ShapeOK` /
 `ShapeMissing` / `ShapeNotApplicable`, sesgada a permitir) y consulta el estado de episodio
-(`adapters/primary/cli/plan_episode.go`, un marcador de archivo bajo `.memory/`, sin SQL — el
+(`adapters/primary/cli/plan_episode.go`, un marcador de archivo bajo `.memory/`, sin SQL; el
 presupuesto es < 50ms). `plan-entered` ajusta el documento al presupuesto del canal con
 `domain.AdjustPlanDocumentToBudget` (método completo siempre, historial recortado con lo que quede,
 puntero a `get_plan_context()` si algo se omitió).
@@ -891,17 +891,17 @@ puntero a `get_plan_context()` si algo se omitió).
 ### Traductor de dialectos (`adapters/primary/cli/hook_dialect.go`)
 
 El motor de decisión no sabe nada de agentes concretos. `hook_dialect.go` traduce el mismo veredicto a
-cuatro formas — `neutral` (default: código de salida + stderr), `json`, `claude`
-(`hookSpecificOutput.permissionDecision`), `text` — detectando el dialecto por la forma del payload o
-forzándolo con `--emit`. Esta separación es deliberada: si el dialecto de Claude Code se filtrara al
-paquete `domain`, el siguiente agente heredaría su forma — la misma asimetría que esta feature vino a
+cuatro formas: `neutral` (default: código de salida + stderr), `json`, `claude`
+(`hookSpecificOutput.permissionDecision`) y `text`. El dialecto se detecta por la forma del payload o
+se fuerza con `--emit`. Esta separación es deliberada: si el dialecto de Claude Code se filtrara al
+paquete `domain`, el siguiente agente heredaría su forma, la misma asimetría que esta feature vino a
 corregir.
 
 ### Registro único de capacidades (`domain/agents.go`)
 
 `domain.KnownAgents` es la única fuente sobre qué agente soporta qué: nivel 1 (`AgentLevelGuard`),
 nivel 2 (`AgentLevelEntry`), nivel 3 (`AgentLevelTextFloor`, obligatorio). OpenCode no declara el
-nivel 1 (su ciclo no ofrece un punto de decisión antes de presentar el plan) — esa ausencia se declara
+nivel 1 (su ciclo no ofrece un punto de decisión antes de presentar el plan); esa ausencia se declara
 explícitamente vía `AgentCapability.GuardUnavailableReason`, nunca se omite en silencio. Un agente
 ausente del registro no queda sin soporte: si invoca el contrato neutral, obtiene la garantía igual.
 
@@ -916,7 +916,7 @@ lectura**: el inspector los detecta (hooks `cbm-*` en `~/.claude/settings.json`)
 los escribe ni los corrige; si el brazo extensor no está instalado, sus canales se omiten del reporte
 sin ningún aviso.
 
-## Socratica — refinamiento de prompts con aprobación (feature 039)
+## Socratica: refinamiento de prompts con aprobación (feature 039)
 
 Guía de uso: [socratica.md](socratica.md). La habilidad canónica es `infrastructure/templates/socratica/SKILL.md` (copia publicada en `skills/socratica/`, igualdad byte a byte comprobada por contrato).
 
@@ -928,7 +928,7 @@ Guía de uso: [socratica.md](socratica.md). La habilidad canónica es `infrastru
 - **Selección local**: `SocraticHarnessCatalog` informa disponibilidad; cada flujo fija `Flow.Client` para preguntas, reescritura y ejecución. El registro conserva el nombre histórico `FirstAvailable`, pero enruta por cliente sin reemplazo automático. El esquema canónico se adapta en el límite del harness: Claude omite `$schema`; Codex requiere las propiedades opcionales como anulables. OpenCode V2 usa un directorio temporal con un agente que deniega todas las herramientas y un parser de eventos JSON. Su generación real está pendiente de aceptación por un error 403 del proveedor local.
 - **Recuperación**: `SocraticFailureExplainer` traduce los rechazos del proveedor y distingue reintentos útiles. `ChangeHarness` conserva el original e impide reemplazar otro pendiente. `Assist` abre el harness para refinar conversacionalmente sin llamar a `Execute` ni aprobar o confirmar el despacho de la tarea; la TUI entrega la terminal mediante `tea.Exec`.
 
-## Octopus AAR — Enrutador Adaptativo de Agentes (feature 027)
+## Octopus AAR: enrutador adaptativo de agentes (feature 027)
 
 Módulo **opt-in** que decide si una unidad de trabajo se ejecuta en el agente
 principal o se delega a un subagente. Nace apagado: se enciende en la TUI, en
@@ -973,7 +973,7 @@ política tiene que ser una función pura para poder verificarse con tablas de
 casos y ser reproducible ante entradas idénticas (SC-006). El reparto es
 estricto:
 
-- **el caso de uso mide** — cuenta contexto, contrato y salida esperada con el
+- el caso de uso mide: cuenta contexto, contrato y salida esperada con el
   contador, y deposita las cifras en `WorkUnit`;
 - **el dominio hace aritmética** sobre esas cifras y sobre constantes con nombre.
 
@@ -1000,8 +1000,8 @@ presupuesto → reserva de validación → tope de agentes → desempate → inl
 `BuildContextPack` (feature 015) **prioriza** por relevancia; **no excluye**. Su
 `MinRelevance` degrada un candidato a `PriorityOptional`, y los tipos `Decision`,
 `Architecture` y `Bugfix` entran siempre como `PriorityCritical`. Eso es correcto
-para `get_context` —donde el techo es el presupuesto y más contexto del proyecto
-ayuda— y es lo contrario de lo que necesita una unidad delegada.
+para `get_context`, donde el techo es el presupuesto y más contexto del proyecto
+ayuda, y es lo contrario de lo que necesita una unidad delegada.
 
 Por eso `octopus_pack_contract.go` añade `excluirLoNoRelacionado()`, que filtra
 por solapamiento léxico entre el objetivo de la unidad y el contenido del item,
@@ -1014,7 +1014,7 @@ reutilizando `tokenize()` + `jaccardSimilarity()` de `detect_duplicates.go`.
 
 Con `octopus_enabled` ausente o `false`:
 
-- las 4 tools MCP **no se registran** — su esquema viaja al agente en cada
+- las 4 tools MCP no se registran: su esquema viaja al agente en cada
   arranque de sesión, así que registrarlas apagadas pagaría justo el costo de
   contexto que la funcionalidad promete ahorrar;
 - el bloque de protocolo, el bootstrap de ToolSearch y las listas de
@@ -1022,8 +1022,8 @@ Con `octopus_enabled` ausente o `false`:
 - no se escribe ninguna fila en `octopus_executions`;
 - `mem octopus` responde que está desactivado y termina con código distinto de cero.
 
-`domain.MCPAllTools()` conserva su significado —la superficie con el módulo
-apagado— y `domain.MCPToolsFor(enabled)` sirve el caso encendido.
+`domain.MCPAllTools()` conserva su significado (la superficie con el módulo
+apagado) y `domain.MCPToolsFor(enabled)` sirve el caso encendido.
 
 ### Privacidad como forma del esquema
 
@@ -1037,7 +1037,7 @@ Eso convierte INV-AAR-013 en una propiedad verificable con `.schema`, en vez de
 una promesa de quien escribe el código. `tests/contract/octopus_schema_test.go`
 falla en cuanto alguien añada una columna de contenido.
 
-## Expand — supertools (feature 040)
+## Expand: supertools (feature 040)
 
 Guía de uso: [expand.md](expand.md). `mem hook expand <evento>` atiende cinco
 eventos (inicio de sesión, prompt, antes y después de una herramienta, fin de
@@ -1179,7 +1179,7 @@ revisión que la produjo.
 | Tabla | Columnas clave | Notas |
 |---|---|---|
 | `reviews` | `review_id` (prefijo `acr_`), `target_digest`, `max_fix_rounds`, `auto_fix_severities`, `round`, `status`, `verdict` | Una fila por revisión; `status`/`verdict` son la única fuente del estado terminal |
-| `reviewer_results` | `review_id` FK, `reviewer` (A/B), `round`, `status` | `UNIQUE(review_id, reviewer, round)` — garantiza idempotencia de reenvío |
+| `reviewer_results` | `review_id` FK, `reviewer` (A/B), `round`, `status` | `UNIQUE(review_id, reviewer, round)` hace idempotente el reenvío |
 | `findings` | `reviewer_result_id` FK, `local_id`, `severity`, `claim`, `evidence` | `UNIQUE(reviewer_result_id, local_id)`; `claim`/`evidence` pasan por `RedactSecrets`/`RedactPrivate` antes de persistir |
 | `consensus_findings` | `review_id` FK, `consensus_local_id`, `status` (CONFIRMED/SUSPECT/CONTRADICTION/INFO), `rejudgment_state`, `round_fingerprint` | `claim` redactado; `severity` se DERIVA de las fuentes y `rejudgment_state` se deriva de `rejudgments` — ninguno se acepta del llamador (feature 028) |
 | `fix_rounds` | `review_id` FK, `round`, `base_target_digest`, `fixed_target_digest`, `addressed_consensus_ids`, `verification` | `UNIQUE(review_id, round)`; `verification` redactado |
@@ -1196,15 +1196,15 @@ que se contrasta con cada resultado recibido).
 los casos de uso, donde se comprobaban mientras se recorría la entrada y por tanto
 ninguna podía ver el conjunto:
 
-- `domain/consensus_coverage.go` — la clasificación de consenso debe cubrir
+- `domain/consensus_coverage.go`: la clasificación de consenso debe cubrir
   **exactamente una vez** cada hallazgo de la ronda, la severidad se deriva como el
   máximo de sus fuentes, y una huella determinista distingue el reenvío idempotente
   de un intento de reemplazo.
-- `domain/rejudgment.go` — `AggregateReJudgment` resuelve del lado conservador:
+- `domain/rejudgment.go`: `AggregateReJudgment` resuelve del lado conservador:
   cualquier `REGRESSED` manda, `RESOLVED` exige a los dos revisores, todo lo demás
   queda `UNRESOLVED`.
-- `domain/review_policy.go` — precedencia explícito → proyecto → defecto del dominio.
-- `Review.TransitionTo` / `EnsureMutable` — la máquina de estados ya existía en
+- `domain/review_policy.go`: precedencia explícito → proyecto → defecto del dominio.
+- `Review.TransitionTo` / `EnsureMutable`: la máquina de estados ya existía en
   `CanTransitionTo` y era correcta, pero **ningún caso de uso la llamaba**: todos
   asignaban `Status` a pelo, así que una revisión `APPROVED` aceptaba resultados,
   consenso y correcciones nuevas sin protestar.
@@ -1213,11 +1213,11 @@ ninguna podía ver el conjunto:
 abre `BEGIN IMMEDIATE`: el `BEGIN` diferido de `database/sql` toma el bloqueo de
 escritura en el primer `INSERT`, y en WAL el perdedor recibe `SQLITE_BUSY_SNAPSHOT`,
 que `busy_timeout` no reintenta. Dentro de la transacción se revalidan **ambas**
-precondiciones que el caso de uso leyó fuera —el recuento de rondas y el target
-vigente—, porque una transacción no protege lo que se leyó antes de abrirla.
+precondiciones que el caso de uso leyó fuera (el recuento de rondas y el target
+vigente), porque una transacción no protege lo que se leyó antes de abrirla.
 
-Dominio puro en `domain/{review,finding,consensus,verdict,fix,review_learning}.go`
-— `domain.DeriveVerdict()` y `domain.AuthorizeFix()` son funciones sin I/O,
+Dominio puro en `domain/{review,finding,consensus,verdict,fix,review_learning}.go`:
+`domain.DeriveVerdict()` y `domain.AuthorizeFix()` son funciones sin I/O,
 testeadas por tabla. Puertos en `application/ports/{review,consensus}_repository.go`,
 casos de uso en `application/usecases/{start_review,submit_reviewer_result,
 build_consensus,record_fix,rejudge_review,finalize_review,
@@ -1229,7 +1229,7 @@ promote_review_memory}.go`. Siete tools MCP en
 `history`, `show`).
 
 Principio de diseño (spec `specs/027-adversarial-consensus-review`): gomemory
-no ejecuta modelos ni juzga equivalencia semántica de hallazgos — el agente
+no ejecuta modelos ni juzga equivalencia semántica de hallazgos; el agente
 orquestador propone la clasificación de consenso, gomemory valida
 estructuralmente (ambos hallazgos deben venir de revisores distintos del mismo
 target congelado) y es el único punto de escritura del ledger. Mismo patrón que
@@ -1328,7 +1328,7 @@ Zero dependencias en runtime para el usuario final. El binario compilado es auto
 
 ## Variables de Entorno
 
-No requiere variables de entorno para operación normal — la identidad del
+No requiere variables de entorno para operación normal: la identidad del
 proyecto se deriva del git root (o el cwd si no hay `.git`) y el store de
 datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 
@@ -1336,13 +1336,13 @@ datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 |---|---|
 | `GOMEMORY_NO_UPDATE_CHECK` | `1` desactiva la consulta de versión nueva y su aviso en todo el usuario, sin llamadas de red (feature 034). Las suites de `tests/` la fijan para no consultar la API real |
 | `GOMEMORY_RELEASE_API_BASE`, `GOMEMORY_RELEASE_DOWNLOAD_BASE` | Bases de la API y de las descargas de releases (espejos, pruebas) |
-| `GOMEMORY_DATA_HOME` | Override explícito del directorio de datos de gomemory (por defecto `$XDG_DATA_HOME/gomemory` o `~/.local/share/gomemory` en Linux/macOS, `%LOCALAPPDATA%\gomemory` en Windows). Pensado para usuarios avanzados y para sandboxear tests sin tocar el `$HOME` real — ver `TestMain` en `adapters/secondary/persistence`, `application/usecases`, `tests/contract` y `tests/integration` |
+| `GOMEMORY_DATA_HOME` | Override explícito del directorio de datos de gomemory (por defecto `$XDG_DATA_HOME/gomemory` o `~/.local/share/gomemory` en Linux/macOS, `%LOCALAPPDATA%\gomemory` en Windows). Pensado para usuarios avanzados y para sandboxear tests sin tocar el `$HOME` real (ver `TestMain` en `adapters/secondary/persistence`, `application/usecases`, `tests/contract` y `tests/integration` |
 
 ## Decisiones Técnicas
 
 1. **SQLite sin CGO**: `modernc.org/sqlite` evita depender de gcc/libsqlite3. Binario portátil.
 
-2. **Identidad de proyecto por git-root + hash, no por nombre de carpeta**: `FindProjectRoot()` sube directorios hasta encontrar `.git` (o usa el cwd si no hay), permitiendo ejecutar `mem` desde cualquier subdirectorio. `ProjectKey()` deriva la clave del store global de esa ruta absoluta (slug + `sha256[:8]`), así que dos proyectos con el mismo nombre de carpeta en rutas distintas nunca comparten memoria — a diferencia del antiguo `filepath.Base(root)`.
+2. **Identidad de proyecto por git-root + hash, no por nombre de carpeta**: `FindProjectRoot()` sube directorios hasta encontrar `.git` (o usa el cwd si no hay), permitiendo ejecutar `mem` desde cualquier subdirectorio. `ProjectKey()` deriva la clave del store global de esa ruta absoluta (slug + `sha256[:8]`), así que dos proyectos con el mismo nombre de carpeta en rutas distintas nunca comparten memoria, a diferencia del antiguo `filepath.Base(root)`.
 
 3. **WAL mode**: `_pragma=journal_mode(WAL)` permite lectores concurrentes sin bloqueo. Busy timeout de 5s.
 
@@ -1352,7 +1352,7 @@ datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 
 6. **Multi-agente MCP**: `setup-mcp` configura opencode, Claude, Cursor y Codex desde un solo comando. Cada función de setup es idempotente. El `cwd` real del proceso que lanza `mem mcp` no es confiable entre agentes, así que la raíz del proyecto se pasa explícita vía `--root` en `args` (ver sección "El flag `--root`").
 
-7. **Doble vía de integración**: MCP nativo (`initialize.instructions` + descripciones de tools + `get_context` embebido en `cmd_mcp.go` — funciona en cualquier agente/scope, sin archivos en el repo) + plugin/hooks (ciclo de vida completo para OpenCode/Claude Code). gomemory no escribe archivos de instrucciones: eran una segunda copia del bloque que el MCP ya entrega. Ver `docs/MEMORY-PROTOCOL.md`.
+7. **Doble vía de integración**: MCP nativo (`initialize.instructions` + descripciones de tools + `get_context` embebido en `cmd_mcp.go`; funciona en cualquier agente/scope, sin archivos en el repo) + plugin/hooks (ciclo de vida completo para OpenCode/Claude Code). gomemory no escribe archivos de instrucciones: eran una segunda copia del bloque que el MCP ya entrega. Ver `docs/MEMORY-PROTOCOL.md`.
 
 8. **AlphaScreen en TUI**: Bubbletea usa pantalla alternativa (`tea.WithAltScreen()`) para no ensuciar el historial.
 
@@ -1376,9 +1376,9 @@ datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 
     **Contexto**: la alternativa era detectar el modo plan desde el entorno, con un hook por agente (`PreToolUse`/`EnterPlanMode` en Claude Code, un evento del plugin en OpenCode). Se descartó: solo cubre los agentes con integración dedicada, y en varios el cambio a modo plan es un estado de la interfaz que ningún hook observa.
 
-    **Compromisos aceptados**: la fiabilidad pasa a depender de que el agente obedezca la instrucción, no de una garantía del entorno — el mismo trato que ya rige para el resto del protocolo de memoria. A cambio, la cobertura es universal: cualquier agente que lea el protocolo y alcance gomemory queda cubierto sin escribir código para él (verificado: Cursor recibe el disparador sin una sola línea específica).
+    **Compromisos aceptados**: la fiabilidad pasa a depender de que el agente obedezca la instrucción, no de una garantía del entorno, el mismo trato que ya rige para el resto del protocolo de memoria. A cambio, la cobertura es universal: cualquier agente que lea el protocolo y alcance gomemory queda cubierto sin escribir código para él (verificado: Cursor recibe el disparador sin una sola línea específica).
 
-    **Una sola llamada, no dos**: `get_plan_context()` devuelve método + contexto juntos. El método completo (~4 KB) **no** va en el bloque de protocolo porque ese bloque vive en el prompt de sistema de todos los turnos, y la feature 008 se hizo para reducir esa huella; el bloque solo lleva el disparador (~7 líneas). La parte de contexto reutiliza `ContextBuilder.Build()`, heredando el techo de `budget` — reconstruirla por separado lo habría roto en silencio.
+    **Una sola llamada, no dos**: `get_plan_context()` devuelve método + contexto juntos. El método completo (~4 KB) **no** va en el bloque de protocolo porque ese bloque vive en el prompt de sistema de todos los turnos, y la feature 008 se hizo para reducir esa huella; el bloque solo lleva el disparador (~7 líneas). La parte de contexto reutiliza `ContextBuilder.Build()`, heredando el techo de `budget`; reconstruirla por separado lo habría roto en silencio.
 
     **Dos ramas de degradación distintas**: sin historial se emite solo el método (la ausencia de memoria es una circunstancia); con `atomic_plan_disabled` no se emite nada (el apagado sí es una preferencia). El código de salida es siempre 0: nada puede interrumpir un modo plan.
 
@@ -1392,7 +1392,7 @@ datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 ~/.local/share/gomemory/            (o $GOMEMORY_DATA_HOME / %LOCALAPPDATA%\gomemory)
 └── projects/
     └── <slug>-<hash>/              ← ProjectKey(root): slug legible + sha256[:8] de la ruta absoluta
-        └── mem.db                  ← SQLite (WAL mode) — el único dato persistente por proyecto
+        └── mem.db                  ← SQLite (WAL mode): el único dato persistente por proyecto
 
 proyecto/
 ├── .memory/                        ← SOLO archivos auxiliares (gitignorado), ya NO contiene mem.db
@@ -1430,12 +1430,12 @@ servidor en `~/.codex/config.toml`.
 
 `gomemory` sigue una arquitectura hexagonal (puertos y adaptadores) con 4 capas:
 
-1. **`domain/`** — Capa más interna. Define tipos, validación y errores de dominio. Zero dependencias del proyecto.
-2. **`application/`** — Casos de uso y puertos (interfaces). Solo importa `domain/`. Define contratos vía `ports/*.go`.
-3. **`adapters/`** — Implementaciones concretas:
-   - `primary/` — Adaptadores driving (CLI, TUI, MCP, setup). Reciben input del exterior.
-   - `secondary/` — Adaptadores driven (persistence SQLite). Implementan los ports.
-4. **`infrastructure/`** — Composition root. `main.go` + `container.go` cablean todas las dependencias.
+1. `domain/`: capa más interna. Define tipos, validación y errores de dominio. Zero dependencias del proyecto.
+2. `application/`: casos de uso y puertos (interfaces). Solo importa `domain/`. Define contratos vía `ports/*.go`.
+3. `adapters/`: implementaciones concretas.
+   - `primary/`: adaptadores driving (CLI, TUI, MCP, setup). Reciben input del exterior.
+   - `secondary/`: adaptadores driven (persistence SQLite). Implementan los ports.
+4. `infrastructure/`: composition root. `main.go` + `container.go` cablean todas las dependencias.
 
 **Reglas de dependencia:**
 - `domain` → nada del proyecto
