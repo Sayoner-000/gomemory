@@ -62,7 +62,14 @@ func TestHCDSkillsShareRulesAndCoverMVPCommands(t *testing.T) {
 		}
 		body := string(data)
 		bodies = append(bodies, body)
-		for _, rule := range append(common, literalRules...) {
+		required := []string{"Aplica las **Reglas comunes** de `hcd`", "si no están en contexto, carga esa sección", "mem hcd show --json --client <agente>"}
+		if entry.Name() == "hcd" {
+			if len(literalRules) != len(common) {
+				t.Fatalf("contrato incompleto: %d reglas", len(literalRules))
+			}
+			required = append(common, literalRules...)
+		}
+		for _, rule := range required {
 			if !strings.Contains(body, rule) {
 				t.Errorf("%s lacks common rule %q", path, rule)
 			}

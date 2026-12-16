@@ -7,7 +7,7 @@ description: "Entrada de HCD: elige el carril (Vía rápida o ceremonia completa
 
 ## Reglas comunes
 
-1. **Motor primero.** Al empezar, ejecuta `mem hcd show --json --client <agente>` (o `./mem` si `mem` no está en el PATH). El paso (`stage`) y la siguiente skill (`next_action`) salen del motor, nunca de la memoria de la conversación.
+1. **Motor primero.** Reutiliza la respuesta vigente del motor (`stage`, `next_action`) de la misma unidad, proyecto y cliente en una sesión continua. Ejecuta `mem hcd show --json --client <agente>` (o `./mem` si no está en el PATH) al iniciar o retomar, tras editar el documento o código sin respuesta posterior del motor, si hay cambios externos, concurrencia, datos incompletos o dudas. No deduzcas el estado de la conversación ni repitas `show` al cambiar de skill.
 2. **Sin motor no hay avance.** Si el motor no existe o responde `internal`, informa la limitación y detente. No edites `hcd/` para simular un estado.
 3. **Las mutaciones van por el motor.** Redactas el documento de la unidad (`doc_path`), pero las aclaraciones, aprobaciones, evidencias y cierres solo se registran con `mem hcd clarify`, `approve`, `verify`, `close` o `cancel`. No marques casillas ni escribas en la sección Evidencia a mano.
 4. **Preguntar antes que suponer.** Ante una ambigüedad que cambie comportamiento, contrato, datos, seguridad o alcance, abre una aclaración con `mem hcd clarify --ask` y pregunta con 2 a 4 opciones y una recomendación justificada. No elijas la interpretación más probable.
@@ -20,14 +20,14 @@ description: "Entrada de HCD: elige el carril (Vía rápida o ceremonia completa
 ## 1. Elige el carril y dilo en una línea
 
 - **Responder sin unidad**: la persona pide información (explicar, comparar, auditar, revisar). No crees unidad ni escribas archivos.
-- **Vía rápida** (`--lane fast`, por defecto para cualquier cambio ordinario): `define → tasks → implement → verify → close`, sin `approve` ni `slice`; la única aprobación es la del cierre.
+- **Vía rápida** (`--lane fast`, por defecto para cualquier cambio ordinario): `define → tasks → implement → verify → close`, sin `approve` ni `slice`; la única aprobación es la del cierre. Trabaja en tres bloques sin saltar estados: definición y tareas, implementación y verificación, análisis y cierre. Encadena los pasos mientras `next_action` lo permita, sin pedir confirmaciones intermedias salvo decisiones pendientes.
 - **Ceremonia completa** (`--lane full`): `define → clarify → approve → slice → tasks → implement → verify → close`. Elígela si hay **varias decisiones abiertas que se afectan entre sí**, riesgo alto (datos, seguridad, contratos públicos) o si la persona la pide. **El tamaño nunca elige el carril.**
 
 Anuncia el carril y el motivo, por ejemplo: «Carril: Vía rápida — fix con reproducción clara, sin decisiones abiertas». Si la persona pide el otro carril, cámbialo.
 
 ## 2. Inicia o retoma
 
-- **Sin argumentos**: `mem hcd show --json`. Si responde `not_found`, pregunta qué se quiere hacer.
+- **Sin argumentos**: aplica la regla 1. Si responde `not_found`, pregunta qué se quiere hacer.
 - **Con id**: `mem hcd show <id> --json`.
 - **Pedido nuevo**: propone tipo y título, confírmalos y ejecuta `mem hcd start --kind <fix|feature|evolution|technical> --lane <fast|full> --title "…" --why "<motivo del carril>" --intent "…" --json --client <agente>`.
   - `fix` corrige un fallo observado; `feature` añade un comportamiento; `evolution` cambia uno existente; `technical` mejora una propiedad técnica medible.

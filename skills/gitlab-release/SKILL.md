@@ -26,25 +26,26 @@ Usa `gh` para GitHub (también Enterprise Server) y `glab` para GitLab (también
 
 En cuanto identifiques remoto y ramas, y antes del primer push, ejecuta automáticamente estas consultas **de solo lectura** con el cliente autenticado. Lánzalas en paralelo cuando no dependan entre sí. No le pidas a la persona que averigüe lo que puede responder la API.
 
-- **GitHub:** con `gh api --hostname "$host"`, consulta `repos/$repo/actions/workflows` (todas las páginas), `repos/$repo/actions/permissions`, `repos/$repo/rules/branches/$base` y la protección clásica de la rama (incluidos sus checks requeridos). Contrasta los disparadores de los workflows en las revisiones pertinentes. Consulta `repos/$repo/commits/$sha/check-runs` y `repos/$repo/commits/$sha/status` para el SHA remoto de la base y, si ya existe, el SHA del PR que corresponda. Incluye checks externos o requeridos por reglas heredadas; los eventos se toman de su configuración, no de los nombres de los checks.
+- **GitHub:** con `gh api --hostname "$host"`, consulta siempre `repos/$repo/actions/workflows` (todas las páginas), `repos/$repo/actions/permissions`, `repos/$repo/rules/branches/$base` y la protección clásica de la rama con sus checks requeridos. Contrasta los eventos de los workflows en las revisiones pertinentes, las reglas heredadas y los controles externos. No deduzcas eventos del nombre de un check.
+  - **Por revisión:** consulta `repos/$repo/commits/$sha/check-runs` y `repos/$repo/commits/$sha/status` del PR cuando exista. Solo si la base condiciona la decisión, la política exige su verde o falta aclarar la configuración, consulta también ambos para su SHA remoto. Nunca omitas la identificación de la base ni el CI del merge.
 - **GitLab:** con `glab api --hostname "$host"`, consulta `projects/$project_id` (en particular `ci_config_path` y la política de merge), las reglas de ramas protegidas, los pipelines efectivos de la revisión y `projects/$project_id/external_status_checks` cuando aplique. Resuelve el archivo de CI configurado, sus includes y las políticas de grupo o externas antes de interpretar `workflow:rules`. Usa IDs numéricos o rutas codificadas para la API; no consultes otro host por omisión.
 
-Anota en el resumen host, proyecto, ramas, fuentes consultadas y qué controla cada evento: PR/MR, push a la rama de trabajo, push de integración y tag. Clasifica el resultado: **CI configurado**, **sin CI confirmado** o **indeterminado**. Un listado vacío, un error de permisos o visibilidad incompleta no prueban ausencia. Si es indeterminado, prepara el cambio sin dar por verde la integración; no fusiones ni publiques hasta resolverlo. Antes de esperar o fusionar, revalida la política y los SHA que hayan cambiado; conserva las consultas válidas y no repitas las que no afecten a la decisión.
+Conserva en la evidencia host, proyecto, ramas, fuentes y controles por evento (PR/MR, push de trabajo, integración y tag). **Resumen por excepciones:** informa destino, revisión, resultado y siguiente decisión; detalla discrepancias, bloqueos y autorizaciones, no cada consulta. Clasifica el resultado: **CI configurado**, **sin CI confirmado** o **indeterminado**. Un listado vacío, un error de permisos o visibilidad incompleta no prueban ausencia. Si es indeterminado, prepara el cambio sin dar por verde la integración; no fusiones ni publiques hasta resolverlo. Antes de esperar o fusionar, revalida la política y los SHA que hayan cambiado; conserva las consultas válidas y no repitas las que no afecten a la decisión.
 
 ## 0. Optimiza los recursos de CI en cada commit y push
 
 Cada `push`, PR/MR y tag consume minutos de runners y tiempo de espera. Reduce ejecuciones innecesarias sin debilitar las puertas:
 
-1. **Valida en local antes de empujar:** ejecuta compilación, linter y las pruebas del alcance antes de hacer `git push`. No uses el CI como compilador remoto.
+1. **Valida en local antes de empujar:** ejecuta compilación, linter y las pruebas del alcance antes de hacer `git push`. No uses el CI como compilador remoto. Una comprobación local verde de HCD u otra etapa cuenta si acredita el mismo contenido, el mismo entorno, comando, configuración, dependencias y alcance. Ejecuta solo lo que falte o haya perdido vigencia. Si no puedes demostrar equivalencia, repite el control. Esto no sustituye el CI remoto, la revalidación sin Git ni las pruebas de CI Skip o del artefacto publicado.
 2. **Empuja por hitos completos, no por micro-ediciones:** agrupa el código, la preparación de versión, el `CHANGELOG` y la documentación en local, y haz un único push cuando el PR/MR esté listo para revisión.
 3. **Agrupa correcciones tras feedback o fallo de CI:** si hay que corregir algo en un PR/MR abierto, reúne todos los arreglos en local, verifica y haz un solo push de actualización.
 4. **No dispares releases en cambios intermedios:** un cambio que no se va a publicar no sube versión ni crea tag. En repos con `develop`, acumula trabajo en `develop` y promueve a `main` solo cuando corresponda publicar.
 5. **Reutiliza evidencia válida:** si un SHA ya tiene los checks exigidos en verde y no cambió ninguna punta relevante, no relances pipelines ni fuerces commits vacíos.
 6. **Paraleliza los controles independientes:** al diseñar u optimizar el workflow, ejecuta en paralelo los controles de CI que no dependan entre sí. Conserva las dependencias reales, los controles obligatorios y sus umbrales. Cada proyecto define qué controles exige y los declara en su workflow y sus reglas de protección. Si un único check obligatorio agrupa varios controles, solo debe aprobar si todos sus controles terminan con éxito. Un fallo, una cancelación, una omisión o un resultado ausente bloquean el merge. Configura el agregador para que evalúe esos estados aunque una dependencia no termine con éxito; no dejes que quede omitido en esos casos.
 
-## 1. Cierra la unidad de cambio
+## 1. Delimita la entrega
 
-Si el repositorio usa HCD, consulta `mem hcd show` antes de commitear. Si hay una unidad activa, completa sus comprobaciones y pide a la persona el cierre de la revisión vigente. Registra el cierre con su autorización. Si no puedes cerrarla o no puedes comprobar el estado, detente y explica qué falta.
+Identifica qué cambios cubre la unidad y qué metadatos pertenecen a la publicación. Si están dentro del alcance de una unidad activa, prepáralos antes de solicitar su cierre. Si ya está cerrada, su aprobación no cubre cambios posteriores: valida esos cambios por separado según las reglas del proyecto.
 
 ## 2. Prepara la versión antes del primer push
 
@@ -57,6 +58,8 @@ Si el repositorio mantiene guías HTML y MD versionadas en `docs/`, actualiza la
 Si el PR o MR ya está abierto, añade la preparación en esa misma rama antes de fusionarlo (en un solo push tras validar en local). El nuevo SHA necesita pasar los controles. Si el cambio ya se fusionó sin preparar la versión, intégrala en el próximo PR o MR publicable; no etiquetes un commit con la versión desfasada.
 
 ## 3. Envía el cambio por su rama
+
+**Cierre antes del commit.** Tanto al integrar como al publicar, si el proyecto usa HCD, reutiliza el cierre vigente solo si el motor acaba de confirmarlo para esa unidad y revisión, sin cambios ni otra intervención. En otro caso consulta `mem hcd show` en el proyecto correcto. Si hay unidad activa, completa las comprobaciones y registra su cierre con aprobación explícita sobre la revisión vigente. Si no puedes confirmar el estado o cerrar la unidad, detente.
 
 No commitees ni empujes cambios directamente a `main`, `develop` ni a ninguna rama protegida. Revisa `git status`, `git diff` y `git diff --cached`. Si hay conflictos, credenciales expuestas o cambios ajenos al alcance, detente. Prepara únicamente los archivos del cambio y valida en local antes del push.
 

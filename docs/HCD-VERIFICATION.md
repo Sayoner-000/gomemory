@@ -2,6 +2,12 @@
 
 Desde v2.55.3, las skills `hcd-implement` y `hcd-verify` separan la comprobación de la tarea actual de la revalidación final. El motor conserva sus reglas de vigencia y cierre.
 
+## Cuándo consultar el estado
+
+Si acabas de ejecutar `mem hcd verify`, sigue el `next_action` de su respuesta. No hace falta ejecutar `show` solo porque cambies de paso. Consulta `mem hcd show --json` al retomar la sesión, si hay cambios externos, si editaste archivos después de la última respuesta o si faltan datos.
+
+Antes de pedir el cierre, comprueba que el último `mem hcd analyze` corresponde a la misma unidad, revisión, huella de código y normas. Si algo cambió o no tienes ese análisis, ejecútalo de nuevo. Una lista vacía de hallazgos en la respuesta de otro comando no basta. El motor comprueba los bloqueos al cerrar.
+
 ## Durante la implementación
 
 Ejecuta el test focalizado mediante `mem hcd verify`: primero el rojo, después el cambio y el verde. El comando ejecuta la prueba y registra su resultado; no hace falta correrla antes con otra herramienta ni repetirla por MCP. Atiende cualquier fallo real antes de seguir.

@@ -169,8 +169,9 @@ verified delivery that you approve. Each unit is one Markdown document in
 current step, accepts a task only after its check passed, requires a failing
 run before a fix and binds approvals to the exact revision you saw.
 
-There is a fast track for ordinary work and a full ceremony for changes with
-open, interdependent decisions or high risk. Start with `/hcd` in Claude Code
+The fast track groups ordinary work into three steps: define the tasks, run
+the changes through their checks, then review the evidence and approve closure.
+Use the full process for high-risk changes or decisions that depend on each other. Start with `/hcd` in Claude Code
 or OpenCode, or `$hcd` in Codex. The
 [SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.73.html) (Spanish) walks through
 it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
