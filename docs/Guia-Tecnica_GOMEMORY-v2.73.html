@@ -444,7 +444,7 @@
 <body>
 
 <nav class="printbar" aria-label="Documento">
-  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgt1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgt1)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>técnica</em></b><small>gomemory 2.69.0</small></a>
+  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgt1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgt1)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>técnica</em></b><small>gomemory 2.73.2</small></a>
   <div class="toc">
     <a href="#cap-1"><span>1</span>Visión general</a>
     <a href="#cap-2"><span>2</span>Arquitectura</a>
@@ -501,7 +501,7 @@
     <div class="cover-meta">
       <p><strong>Propósito</strong>Referencia técnica para mantener y extender gomemory con las mismas garantías</p>
       <p><strong>Basada en</strong>El árbol de código actual, sus tests de contrato y el binario compilado, contrastados con <code>docs/</code></p>
-      <p><strong>Estado</strong>Publicada con el tag <code>v2.55.1</code> (2026-11-21): cierra cuatro hallazgos de auditoría sobre el renombre HCD con validación de privacidad en rutas descubiertas y persistencia, recuperación durable de reapuntes en SQLite (esquema v14), guardado exclusivo de metadatos para evitar carreras con cancelaciones y renombre atómico no-replace por plataforma en <code>MoveDoc</code>. Sobre la v2.55.0: añade <code>mem hcd rename</code>, <code>hcd_rename</code>, reconciliación en <code>mem hcd show</code> (HCD-058) y <code>§3.1 Principios SOLID</code> en la Constitución Técnica 2.2.0. Sobre la v2.54.x: incorpora <code>native-read-over-shell</code>, cobertura de <code>graph-before-grep</code> por ruta, esquemas MCP para clientes estrictos y reglas v3.</p>
+      <p><strong>Estado</strong>Edición 27, al día con gomemory <code>v2.73.2</code> (2026-12-15). Los cambios de cada versión desde la v2.56.0 están en el <a href="#historial-versiones">historial de versiones</a> del final de la guía, y el resto en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
       <p><strong>Guía gemela</strong>Guía SDD (uso del harness con Spec Kit)</p>
     </div>
   </div>
@@ -988,16 +988,40 @@ mem uninstall . --yes</pre></div>
   Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
 })();
 </script>
-<aside style="margin:2rem"><p>v2.73.0: HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, estado pasivo en <code>data.git</code>), importa planes atómicos aprobados con <code>mem hcd start --from-plan</code>, limita Splash a una ronda completa más <code>--recheck</code> y añade <code>mem hcd impact</code> junto con <code>data.impact</code> y <code>IMPORT-CYCLES</code> en <code>analyze</code> (HCD-107, HCD-108).</p></aside>
-<aside style="margin:2rem"><p>v2.72.0: la CLI interactiva y <code>get_context</code> anuncian nuevas releases desde una caché compartida, sin instalar nada automáticamente. El <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a> explica cómo verificar la versión del binario de un tag.</p></aside>
-<aside style="margin:2rem"><p>v2.71.3: las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux exige que pasen los tres trabajos. Consulta el <a href="release_gomemory_notes.md">procedimiento de publicación</a>.</p></aside>
-<aside style="margin:2rem"><p>v2.71.1: en agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca desactualizados los hooks de agy incompletos y las instrucciones MCP siguen el idioma del proyecto.</p></aside>
-<aside style="margin:2rem"><p>v2.71.0: el protocolo (primer prompt, <code>get_context</code> e instrucciones MCP) y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. En agy, <code>/plan</code> entrega el método de plan, la aprobación del artefacto trae la comprobación HCD, el primer prompt ya no incluye <code>ToolSearch</code> y el recordatorio de guardado también llega en los turnos autónomos y tras <code>ask_question</code>. La entrada a plan se registra con el agente que la hizo. Ver el capítulo 7.</p></aside>
-<aside style="margin:2rem"><p>v2.70.1: la identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release. El CI corre solo en PR y en <code>main</code>.</p></aside>
-<aside style="margin:2rem"><p>v2.70.0: <code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y vuelven al grafo Go propio con aviso cuando no lo está. <code>get_symbol</code> acepta <code>include_body</code>. Ver el capítulo 11.</p></aside>
-<aside style="margin:2rem"><p>v2.69.0: <code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. Pi usa esa salida como fuente al sincronizar la skill.</p></aside>
-<aside style="margin:2rem"><p>v2.68.0: la instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Si hay una copia sin marca válida, la deja intacta; la desinstalación comprueba la procedencia antes de retirar el cuerpo y la marca.</p></aside>
-<aside style="margin:2rem"><p>v2.56.0: los comandos HCD que modifican una unidad calculan la huella del código una sola vez; <code>verify</code> la vuelve a calcular después de ejecutar la comprobación. <code>--client pi</code> ya es un cliente válido. <a href="HCD-VERIFICATION.md">Detalles y límites</a>. No requiere migrar datos.</p></aside>
+<section id="historial-versiones" aria-labelledby="historial-versiones-t" style="margin:2rem auto;max-width:72rem;padding:0 1rem;line-height:1.55">
+<h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
+<p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
+<dl style="margin:0">
+<dt><strong>v2.73.2</strong> · 2026-12-15</dt>
+<dd>La skill de entrada <code>hcd</code> reúne las reglas comunes. Los pasos reutilizan la última respuesta del motor mientras siga vigente y vuelven a consultar el estado al retomar una unidad o si alguien modifica el trabajo. La vía rápida agrupa el trabajo en tres bloques (definición y tareas, implementación y pruebas, análisis y cierre) con los mismos requisitos de evidencia y aprobación. <code>gitlab-release</code> prepara los metadatos de la versión antes de cerrar la unidad que los incluye, reutiliza las pruebas locales equivalentes y consulta los checks de la rama base solo cuando afectan a la integración (HCD-110).</dd>
+<dt><strong>v2.73.1</strong> · 2026-12-14</dt>
+<dd>Las consultas a CodeGraph son de solo lectura: un índice desfasado se informa con <code>stale=true</code> y un aviso, sin sincronizarlo. <code>mem hcd verify</code> limita a 8 MiB la salida de la comprobación y falla cerrado si la supera (HCD-109).</dd>
+<dt><strong>v2.73.0</strong> · 2026-12-14</dt>
+<dd>HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, con el estado del árbol como dato pasivo en <code>data.git</code>) y delega ramas, commits, PR y releases en <code>gitlab-release</code>. <code>mem hcd start --from-plan</code> importa un plan atómico aprobado sin volver a descomponerlo. Splash admite una ronda completa por unidad más revalidaciones con <code>--recheck</code>. <code>mem hcd impact</code> mide pruebas afectadas, impacto por símbolo y ciclos de importación, y <code>analyze</code> lo adjunta en <code>data.impact</code> con el hallazgo informativo <code>IMPORT-CYCLES</code> (HCD-107, HCD-108).</dd>
+<dt><strong>v2.72.0</strong> · 2026-12-12</dt>
+<dd>La CLI interactiva y <code>get_context</code> anuncian nuevas versiones estables con la pista <code>mem update</code>, desde una caché compartida y sin instalar nada (HCD-105). <code>scripts/verify-release-version.sh</code> comprueba el SHA-256 y la versión que declara el binario de un tag en macOS arm64 y Linux amd64/arm64 (HCD-102). Consulta el <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a>.</dd>
+<dt><strong>v2.71.3</strong> · 2026-12-12</dt>
+<dd>Las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos (HCD-104).</dd>
+<dt><strong>v2.71.2</strong> · 2026-12-12</dt>
+<dd><code>gitlab-release</code> consulta la política de CI antes del primer push e integra sin publicar por defecto. Si se pide una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin recompilarlos (HCD-103).</dd>
+<dt><strong>v2.71.1</strong> · 2026-12-11</dt>
+<dd>En agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca como desactualizados los hooks de agy incompletos, y las instrucciones MCP siguen el idioma del proyecto (HCD-101).</dd>
+<dt><strong>v2.71.0</strong> · 2026-12-10</dt>
+<dd>El protocolo y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. Sin unidad activa, el agente propone tipo, carril y título y espera tu respuesta; puedes seguir sin unidad. En agy, <code>/plan</code> entrega el método de plan, aprobar el artefacto del plan trae esa comprobación y el recordatorio de guardado llega también en los turnos autónomos y tras <code>ask_question</code>. <code>mem hcd</code> acepta <code>--client agy</code> y <code>mem doctor</code> acepta la serie 1.5 de agy (<a href="evidence/hcd100/agy-1.5.28.md">evidencia</a>; HCD-099, HCD-100).</dd>
+<dt><strong>v2.70.1</strong> · 2026-12-08</dt>
+<dd>La identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release, así que <code>mem.exe</code> ya no queda fuera del inventario en Windows. El CI corre solo en PR y en <code>main</code> (HCD-097, HCD-098).</dd>
+<dt><strong>v2.70.0</strong> · 2026-12-08</dt>
+<dd><code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y, si no lo está, responden desde el grafo Go propio con un aviso. <code>get_symbol</code> acepta <code>include_body</code> (HCD-096).</dd>
+<dt><strong>v2.69.0</strong> · 2026-12-08</dt>
+<dd><code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. La versión, las guías vigentes y sus enlaces se preparan en el mismo PR o MR del cambio, y el <a href="release_gomemory_notes.md">procedimiento de publicación</a> conserva las comprobaciones de CI y la verificación de los binarios.</dd>
+<dt><strong>v2.68.0</strong> · 2026-12-07</dt>
+<dd>La instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Una copia sin marca válida se deja intacta, y la desinstalación comprueba la procedencia antes de retirarla (HCD-095).</dd>
+<dt><strong>v2.67.0 a v2.67.2</strong> · 2026-12-07</dt>
+<dd>HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>) y, al cerrar, sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git (HCD-089 a HCD-093). Desde v2.73.0 estos avisos solo aparecen con <code>hcd_git_flow=per-unit</code>.</dd>
+<dt><strong>v2.56.0</strong> · 2026-11-23</dt>
+<dd>Los comandos HCD que modifican una unidad calculan la huella del código una sola vez, y <code>verify</code> la recalcula después de ejecutar la comprobación. <code>--client pi</code> es un cliente válido. No requiere migrar datos. <a href="HCD-VERIFICATION.md">Detalles y límites</a>.</dd>
+</dl>
+</section>
 <aside><p>Los pasos de HCD consultan las reglas de la guía <code>hcd</code>. Antes del cierre, comprueba que el análisis corresponde a la unidad, la revisión y las huellas de código y normas vigentes. <a href="HCD-VERIFICATION.md">Cuándo repetir una comprobación</a>.</p></aside>
 </body>
 </html>

@@ -1,11 +1,9 @@
 # Integración de un agente cualquiera con el modo plan atómico
 
-Este es **el** contrato del modo plan atómico de gomemory. Los formatos propios de cada agente
-(Claude Code, OpenCode y los que vengan) son traducciones de lo que está aquí, nunca su definición.
-Si un agente puede cumplir lo que sigue, obtiene la garantía completa **sin que gomemory necesite
-conocerlo de antemano**.
-
-Está escrito para que alguien lo implemente sin leer el código de gomemory.
+Este documento define el contrato del modo plan atómico de gomemory. Los formatos de cada agente
+(Claude Code, OpenCode y los que se añadan) traducen este contrato. Un agente que cumpla lo que
+sigue obtiene la garantía completa aunque gomemory no lo conozca de antemano, y puede implementarlo
+sin leer el código de gomemory.
 
 ## Los tres niveles
 
@@ -13,11 +11,11 @@ Un agente pide lo que puede sostener. Ninguno es obligatorio salvo el tercero.
 
 | Nivel | Qué debe poder hacer el agente | Qué obtiene |
 |---|---|---|
-| **1 — Garantía de forma** | Invocar un comando **antes** de mostrar el plan a la persona, y respetar la decisión que recibe | Un plan sin forma de árbol no llega a la persona |
-| **2 — Contexto al planificar** | Inyectar texto en el contexto del modelo al entrar en modo plan | Método de descomposición e historial disponibles antes de redactar |
-| **3 — Piso textual** | Recibir las instrucciones que el servidor MCP entrega al conectarse, o leer un archivo de instrucciones de nivel usuario | Protocolo, recordatorio por turno y envoltorio nativo |
+| 1. Garantía de forma | Invocar un comando antes de mostrar el plan a la persona y respetar la decisión que recibe | Un plan sin forma de árbol no llega a la persona |
+| 2. Contexto al planificar | Inyectar texto en el contexto del modelo al entrar en modo plan | Método de descomposición e historial disponibles antes de redactar |
+| 3. Piso textual | Recibir las instrucciones que el servidor MCP entrega al conectarse, o leer un archivo de instrucciones de nivel usuario | Protocolo, recordatorio por turno y envoltorio nativo |
 
-## Nivel 1 — Garantía de forma
+## Nivel 1: garantía de forma
 
 ### Invocación
 
@@ -26,8 +24,8 @@ mem hook plan-guard                   # dialecto detectado automáticamente
 mem hook plan-guard --emit=neutral    # dialecto forzado
 ```
 
-**Momento**: inmediatamente antes de presentar el plan a la persona, y después de que el agente lo
-haya redactado por completo.
+Se invoca justo antes de presentar el plan a la persona, cuando el agente ya lo ha redactado por
+completo.
 
 ### Entrada (stdin)
 
@@ -41,35 +39,35 @@ También se acepta texto plano por stdin: si el contenido no es JSON, se toma í
 Un agente que ya tenga su propia envoltura puede enviarla: si contiene el plan en un campo conocido,
 se reconoce (ver «Dialectos»).
 
-### Salida — dialecto `neutral` (el que manda por defecto)
+### Salida en el dialecto `neutral` (por defecto)
 
 | Decisión | Código de salida | stdout | stderr |
 |---|---|---|---|
-| **Permitir** | `0` | vacío | vacío |
-| **Devolver el plan** | `≠ 0` | vacío | motivo legible, para dárselo al modelo |
+| Permitir | `0` | vacío | vacío |
+| Devolver el plan | `≠ 0` | vacío | motivo legible, para dárselo al modelo |
 
-Eso es todo lo que un agente necesita implementar: *si el código de salida no es cero, no muestres el
-plan; entrégale al modelo lo que vino por stderr y pídele que lo presente otra vez.*
+El agente solo tiene que implementar esto: si el código de salida no es cero, no muestra el plan,
+entrega al modelo lo que llegó por stderr y le pide que lo presente otra vez.
 
-### Salida — dialecto `json`
+### Salida en el dialecto `json`
 
 ```json
 { "decision": "deny", "reason": "…" }
 ```
 
-y `{ "decision": "allow" }` para permitir. Código de salida `0` en ambos casos: aquí la decisión
-viaja en la salida, no en el código.
+y `{ "decision": "allow" }` para permitir. El código de salida es `0` en ambos casos, porque la
+decisión viaja en la salida.
 
 ### Garantías que el agente puede dar por hechas
 
-1. **Nunca bloquea por un fallo propio.** Payload ilegible, estado corrupto, memoria no inicializada,
-   error interno → permitir.
-2. **Como máximo una devolución por episodio de plan.** La persona no puede quedar atrapada en un
-   bucle.
-3. **Nunca sobre solicitudes triviales.** Un plan de un solo paso pasa siempre.
-4. **Rápido.** No consulta la base de datos: presupuesto por debajo de 50 ms.
-5. **Apagable por la persona** (`plan_guard_disabled` en la configuración), y apagado equivale a
-   permitir siempre.
+1. Nunca bloquea por un fallo propio. Ante un payload ilegible, un estado corrupto, una memoria no
+   inicializada o un error interno, permite.
+2. Devuelve el plan como máximo una vez por episodio, así que la persona no puede quedar atrapada en
+   un bucle.
+3. No actúa sobre solicitudes triviales: un plan de un solo paso pasa siempre.
+4. No consulta la base de datos y responde en menos de 50 ms.
+5. La persona puede apagarlo con `plan_guard_disabled` en la configuración; apagado, permite
+   siempre.
 
 ### Cierre del episodio
 
@@ -77,29 +75,28 @@ viaja en la salida, no en el código.
 mem hook plan-approved    # con {"plan":"…"} por stdin
 ```
 
-Se invoca cuando la persona **aprueba** el plan. Cumple dos funciones: guarda la decisión en la
-memoria del proyecto y cierra el episodio, de modo que el siguiente plan vuelve a poder evaluarse. Un
-agente que implemente el nivel 1 debería implementar también esta llamada; si no lo hace, el sistema
-degrada hacia permitir.
+Se invoca cuando la persona aprueba el plan. Guarda la decisión en la memoria del proyecto y cierra
+el episodio, de modo que el siguiente plan vuelve a evaluarse. Un agente que implemente el nivel 1
+debería implementar también esta llamada; si no lo hace, el sistema degrada hacia permitir.
 
-## Nivel 2 — Contexto al planificar
+## Nivel 2: contexto al planificar
 
 ```bash
 mem hook plan-entered     # devuelve el documento en el dialecto que corresponda
 mem plan-context          # equivalente sin envoltura de hook, para inyección directa
 ```
 
-**Momento**: al entrar en modo plan, antes de que el modelo redacte.
+Se invoca al entrar en modo plan, antes de que el modelo redacte.
 
-**Salida**: el método de descomposición atómica seguido del historial del proyecto, ya **ajustado al
-presupuesto del documento** (por defecto 9500 caracteres, configurable con `--budget`). El método va
-siempre completo; el historial se recorta si hace falta y se indica cómo recuperar el resto. Nunca hay
-cortes a mitad de frase. El hook adapta esa salida al dialecto del agente.
+Devuelve el método de descomposición atómica seguido del historial del proyecto, ajustado al
+presupuesto del documento (9500 caracteres por defecto, configurable con `--budget`). El método va
+siempre completo; el historial se recorta si hace falta, con una indicación de cómo recuperar el
+resto, y nunca se corta a mitad de frase. El hook adapta la salida al dialecto del agente.
 
-**Si el agente no puede inyectar en ese momento**: no pasa nada. El nivel 3 emite un recordatorio de
-una línea en cada turno, que es lo que sostiene la cobertura mientras tanto.
+Si el agente no puede inyectar texto en ese momento, el nivel 3 cubre el hueco con un recordatorio
+de una línea en cada turno.
 
-## Nivel 3 — Piso textual (todo agente lo tiene)
+## Nivel 3: piso textual (todo agente lo tiene)
 
 | Vía | Comando | Cuándo |
 |---|---|---|
@@ -111,18 +108,17 @@ No existe una vía de archivos de instrucciones: gomemory no escribe `AGENTS.md`
 `mem setup-mcp --scope global` retira, con copia junto al archivo, los bloques completos que dejaron
 versiones anteriores; un bloque sin marcador de cierre queda intacto y se informa.
 
-El bloque que escribía en esos archivos era una segunda copia del que el servidor entrega en
-`initialize.instructions`. Mantener dos copias del mismo texto permitía que una quedara
-desactualizada respecto de la otra.
+El bloque que se escribía en esos archivos duplicaba el que el servidor entrega en
+`initialize.instructions`, y una de las dos copias podía quedar desactualizada.
 
-El piso textual lo cubre MCP: el cliente recibe el bloque al conectarse, sin instalar nada. Algunos
-clientes truncan ese texto, por eso las reglas van antes que la lista de herramientas. El baseline
-universal llega en el contexto de sesión. Por eso `mem doctor` reporta el canal de instrucciones como
+MCP cubre el piso textual: el cliente recibe el bloque al conectarse, sin instalar nada. Algunos
+clientes truncan ese texto, así que las reglas van antes que la lista de herramientas. El baseline
+universal llega en el contexto de sesión. `mem doctor` reporta el canal de instrucciones como
 «no aplica», con el motivo declarado, y solo avisa si queda un bloque heredado.
 
-`mem hook nudge` existe precisamente para agentes sin el sistema de eventos de Claude Code: escribe en
-stdout el texto del turno (recordatorio de guardado, de compactación, de modo plan) o nada. Se invoca
-al comienzo de cada turno y su salida se inyecta como contexto.
+`mem hook nudge` está pensado para agentes sin el sistema de eventos de Claude Code: escribe en
+stdout el texto del turno (recordatorio de guardado, de compactación o de modo plan) o nada. Se
+invoca al comienzo de cada turno y su salida se inyecta como contexto.
 
 ## Dialectos
 
@@ -130,21 +126,21 @@ El dialecto se detecta a partir de lo que el agente envía y se puede forzar con
 
 | Dialecto | Se detecta por | Devolver el plan se expresa como |
 |---|---|---|
-| `neutral` | nada reconocible (**default**) | código de salida ≠ 0 + motivo por stderr |
+| `neutral` | nada reconocible (por defecto) | código de salida ≠ 0 + motivo por stderr |
 | `json` | `--emit=json` | `{"decision":"deny","reason":"…"}`, código 0 |
 | `claude` | payload con la envoltura de eventos de Claude Code | `hookSpecificOutput.permissionDecision: "deny"` + motivo, código 0 |
 | `text` | `--emit=text` | motivo por stdout, código 0 |
 
-Añadir un dialecto nuevo es añadir una traducción de salida: el motor de decisión no cambia.
+Un dialecto nuevo solo añade una traducción de salida; el motor de decisión no cambia.
 
-## Declararse en el registro (opcional pero recomendable)
+## Declararse en el registro (opcional)
 
-Un agente **no** necesita estar en el registro de capacidades para usar el contrato: si invoca los
-comandos, funciona. Declararse sirve para dos cosas: que la instalación le escriba el piso textual en
-las rutas correctas, y que `mem doctor` lo enumere con su estado real en lugar de omitirlo. Lo que se
-declara: nombre, dialecto, niveles soportados y ámbitos.
+Un agente puede usar el contrato sin estar en el registro de capacidades: basta con que invoque los
+comandos. Si se declara, la instalación le escribe el piso textual en las rutas correctas y
+`mem doctor` lo enumera con su estado real. Se declaran el nombre, el dialecto, los niveles
+soportados y los ámbitos.
 
-## Ejemplo mínimo: agente ficticio en 12 líneas
+## Ejemplo mínimo con un agente ficticio
 
 ```bash
 #!/usr/bin/env bash
@@ -166,7 +162,7 @@ exit 0
 
 Ese script es la base del test de agnosticismo del proyecto
 (`tests/integration/foreign_agent_test.go`): un cliente que imita a un agente desconocido obtiene la
-garantía completa sin una sola línea modificada en gomemory.
+garantía completa sin cambios en gomemory.
 
 ## Antigravity CLI (`agy`)
 
