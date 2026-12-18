@@ -230,8 +230,7 @@ func InstallExistingSkillsForAgents(planMethod, constitutionBody string) ([]stri
 	var written []string
 
 	if strings.TrimSpace(planMethod) != "" {
-		p, err := InstallAgentSkill("atomic-decomposition",
-			atomicPlanSkillFrontmatter+strings.TrimSpace(planMethod)+"\n", "codex", "opencode", "agy")
+		p, err := InstallAgentSkill("atomic-decomposition", atomicPlanSkillBody(planMethod), "codex", "opencode", "agy")
 		written = append(written, p...)
 		if err != nil {
 			return written, err
@@ -246,8 +245,7 @@ func InstallExistingSkillsForAgents(planMethod, constitutionBody string) ([]stri
 	// mejor soportado— no tendría. Esa asimetría la introduciría este mismo
 	// cambio, así que se paga aquí y no se hereda.
 	if strings.TrimSpace(constitutionBody) != "" {
-		p, err := InstallAgentSkill("constitution",
-			constitutionSkillFrontmatter+strings.TrimSpace(constitutionBody)+"\n")
+		p, err := InstallAgentSkill("constitution", constitutionSkillBody(constitutionBody))
 		written = append(written, p...)
 		if err != nil {
 			return written, err
