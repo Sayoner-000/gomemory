@@ -354,6 +354,10 @@ func CmdInstall(deps *Deps, args []string) {
 		// Igual que expand: sin esto, solo --scope global instalaba las skills HCD.
 		_, err = installHCDSkills()
 		addStep("Skills HCD", err, "repite mem install --yes")
+		// HCD-112: `mem update` refresca por aquí. Las skills que solo instala
+		// el alcance global se actualizan donde ya hay una copia íntegra.
+		err = refreshManagedGlobalSkills()
+		addStep("Skills globales gestionadas", err, "repite mem setup-mcp --scope global --agents <agentes>")
 	}
 	// Windsurf y Cline ya no se configuran (v2.38): uninstall y la limpieza de
 	// install siguen retirando lo que una versión anterior les escribió.

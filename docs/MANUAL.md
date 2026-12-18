@@ -81,6 +81,15 @@ instalador de consola (`install.sh`) ofrece esta instalación
 guiada al terminar si estás dentro de un repositorio git. `mem update` también
 pide confirmación con terminal interactiva (`--yes` para omitirla).
 
+**Skills globales tras `mem update`.** Desde la v2.74.3 (HCD-112), el refresco
+de proyecto que hace `mem update` también actualiza las skills que solo instala el
+alcance global (`gitlab-release`, `adversarial-consensus-review`,
+`defensive-qa-audit`, `data-intensive-design`, `socratica`,
+`atomic-decomposition` y `constitution`). Solo lo hace donde ya hay una copia
+íntegra con su marca `.gomemory-skill.json`; no instala skills en agentes donde
+no estaban y conserva, con un aviso, las copias editadas, sin marca o
+enlazadas. Para instalarlas donde falten, usa `mem setup-mcp --scope global`.
+
 `mem install .` sigue disponible como flujo autocontenido por proyecto. Usa el
 binario global (`mem` en el `PATH`), configura MCP, instala los plugins y hooks
 compatibles, inicializa las reglas de trabajo y la constitución en memoria, y
@@ -1844,7 +1853,7 @@ solo lo consultan y cancelan.
 
 | Dónde | Cómo |
 |---|---|
-| Dentro del agente | `/socratica <texto>`, `/socratic-q <texto>` o `/socratica-hu <texto>` (habilidad instalada en `~/.claude/skills/`, `~/.codex/skills/` y `~/.config/opencode/skills/` por `mem install` global, `mem setup-mcp --scope global` y `mem update`) |
+| Dentro del agente | `/socratica <texto>`, `/socratic-q <texto>` o `/socratica-hu <texto>` (habilidad instalada en `~/.claude/skills/`, `~/.codex/skills/` y `~/.config/opencode/skills/` por `mem install` global y `mem setup-mcp --scope global`; `mem update` actualiza las copias íntegras ya instaladas) |
 | Terminal | `mem socratica refine [--mode refine\|scrutiny] [--client <agente>] [--print] [texto\|-]` |
 | TUI | Tecla `p` en la lista principal; `r` abre el selector de harness y después el prompt |
 | MCP | Herramienta única `socratica_flow` con campo `action`; exige `approve` y después `ack` antes de ejecutar |

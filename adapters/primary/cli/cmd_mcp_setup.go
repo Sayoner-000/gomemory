@@ -915,6 +915,35 @@ func expandSkillBodies() map[string]string {
 
 // installHCDSkills escribe las skills HCD y sus comandos de OpenCode en los
 // harness presentes. Viven en el HOME, así que las instalan los dos ámbitos.
+// globalOnlySkillBodies son las skills que solo instala el alcance global
+// (runGlobalScopeSetup), con los mismos bytes que escribe ese flujo.
+func globalOnlySkillBodies() map[string]string {
+	bodies := setup.ExistingSkillBodies(PlanMethod(), setup.ConstitutionSkillBody())
+	for _, name := range []string{
+		"adversarial-consensus-review",
+		"defensive-qa-audit",
+		"data-intensive-design",
+		"gitlab-release",
+		"socratica",
+	} {
+		bodies[name] = embeddedTemplate(name + "/SKILL.md")
+	}
+	return bodies
+}
+
+// refreshManagedGlobalSkills actualiza las copias íntegras ya instaladas de
+// esas skills e informa las que conserva (HCD-112).
+func refreshManagedGlobalSkills() error {
+	r, err := setup.RefreshManagedGlobalSkills(globalOnlySkillBodies())
+	if len(r.Updated) > 0 {
+		humanf("  ✓ Skills globales actualizadas: %d archivo(s)\n", len(r.Updated))
+	}
+	for _, dir := range r.Kept {
+		humanf("  ○ %s se conserva: está editada o no tiene marca de gomemory\n", displayPath(dir))
+	}
+	return err
+}
+
 func installHCDSkills() ([]string, error) {
 	bodies, wrappers := map[string]string{}, map[string]string{}
 	for _, name := range setup.HCDSkillNames {
