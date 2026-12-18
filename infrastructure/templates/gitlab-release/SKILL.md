@@ -20,7 +20,16 @@ Identifica el remoto autorizado, la plataforma, el host, el repositorio y el mod
 - **Rama de integración:** donde entran los cambios diarios (`main` en GitHub Flow / Trunk-Based; `develop` en Git Flow).
 - **Rama de publicación:** desde donde se etiqueta y publica (`main` por defecto). Si coincide con la de integración, el flujo ocurre en un solo PR/MR. Si son distintas (`develop` → `main`), los cambios se integran primero en `develop` y se promueven por PR/MR a `main` antes de etiquetar.
 
-Usa `gh` para GitHub (también Enterprise Server) y `glab` para GitLab (también Self-Managed). Selecciona el host y el proyecto explícitamente cuando haya varios; verifica que el cliente y la API consulten el mismo remoto. Si no puedes determinar el destino o la política de publicación, pregunta.
+Usa `gh` para GitHub (también Enterprise Server). En GitLab (también Self-Managed) no dependas de `glab` ni lo propongas: Git opera por el remoto SSH con llave, y la API REST se consulta con `curl` y un token efímero emitido por esa misma llave (ver **Acceso a GitLab por SSH**). Selecciona el host y el proyecto explícitamente cuando haya varios; verifica que el cliente y la API consulten el mismo remoto. Si no puedes determinar el destino o la política de publicación, pregunta.
+
+### Acceso a GitLab por SSH
+
+1. Resuelve el alias SSH del remoto (`git remote get-url`, `~/.ssh/config`) y comprueba la llave con `ssh -T <alias>`; debe saludar al usuario esperado. El host y el puerto de la API HTTPS pueden diferir de los del SSH: tómalos del remoto, de la configuración del repositorio o de la memoria del proyecto.
+2. Cuando necesites la API (proyecto, MR, pipelines, releases), emite un token de vida mínima con `ssh <alias> personal_access_token <nombre> <scopes> 1` (GitLab ≥ 16.9). Pide solo los scopes necesarios (`read_api` para consultas, `api` para escribir). Captúralo en una variable sin imprimirlo y nunca lo escribas en archivos, commits ni registros.
+3. Llama a `https://<host>/api/v4/...` con `curl` y la cabecera `PRIVATE-TOKEN`. Si el certificado es interno, respeta la configuración existente del host (`http.<url>.sslVerify`); no desactives la verificación en otros hosts.
+4. Al terminar, revoca el token con `DELETE /api/v4/personal_access_tokens/self` y cualquier otro token efímero que hayas emitido en el intento. Comprueba el `204`.
+
+Si GitLab Shell no admite `personal_access_token`, detente y pide a la persona un token o una alternativa; no instales `glab` por tu cuenta.
 
 ### Consulta temprana de CI
 
@@ -28,7 +37,7 @@ En cuanto identifiques remoto y ramas, y antes del primer push, ejecuta automát
 
 - **GitHub:** con `gh api --hostname "$host"`, consulta siempre `repos/$repo/actions/workflows` (todas las páginas), `repos/$repo/actions/permissions`, `repos/$repo/rules/branches/$base` y la protección clásica de la rama con sus checks requeridos. Contrasta los eventos de los workflows en las revisiones pertinentes, las reglas heredadas y los controles externos. No deduzcas eventos del nombre de un check.
   - **Por revisión:** consulta `repos/$repo/commits/$sha/check-runs` y `repos/$repo/commits/$sha/status` del PR cuando exista. Solo si la base condiciona la decisión, la política exige su verde o falta aclarar la configuración, consulta también ambos para su SHA remoto. Nunca omitas la identificación de la base ni el CI del merge.
-- **GitLab:** con `glab api --hostname "$host"`, consulta `projects/$project_id` (en particular `ci_config_path` y la política de merge), las reglas de ramas protegidas, los pipelines efectivos de la revisión y `projects/$project_id/external_status_checks` cuando aplique. Resuelve el archivo de CI configurado, sus includes y las políticas de grupo o externas antes de interpretar `workflow:rules`. Usa IDs numéricos o rutas codificadas para la API; no consultes otro host por omisión.
+- **GitLab:** con `curl` contra `https://$host/api/v4` y el token efímero del acceso por SSH, consulta `projects/$project_id` (en particular `ci_config_path` y la política de merge), las reglas de ramas protegidas, los pipelines efectivos de la revisión y `projects/$project_id/external_status_checks` cuando aplique. Resuelve el archivo de CI configurado, sus includes y las políticas de grupo o externas antes de interpretar `workflow:rules`. Usa IDs numéricos o rutas codificadas para la API; no consultes otro host por omisión.
 
 Conserva en la evidencia host, proyecto, ramas, fuentes y controles por evento (PR/MR, push de trabajo, integración y tag). **Resumen por excepciones:** informa destino, revisión, resultado y siguiente decisión; detalla discrepancias, bloqueos y autorizaciones, no cada consulta. Clasifica el resultado: **CI configurado**, **sin CI confirmado** o **indeterminado**. Un listado vacío, un error de permisos o visibilidad incompleta no prueban ausencia. Si es indeterminado, prepara el cambio sin dar por verde la integración; no fusiones ni publiques hasta resolverlo. Antes de esperar o fusionar, revalida la política y los SHA que hayan cambiado; conserva las consultas válidas y no repitas las que no afecten a la decisión.
 
@@ -64,7 +73,7 @@ Si el PR o MR ya está abierto, añade la preparación en esa misma rama antes d
 
 No commitees ni empujes cambios directamente a `main`, `develop` ni a ninguna rama protegida. Revisa `git status`, `git diff` y `git diff --cached`. Si hay conflictos, credenciales expuestas o cambios ajenos al alcance, detente. Prepara únicamente los archivos del cambio y valida en local antes del push.
 
-Usa Conventional Commits: `tipo(ámbito): descripción`, con cuerpo opcional para explicar por qué. Omite trailers y menciones de atribución a herramientas o de generación del texto. Envía la rama de trabajo y abre un PR con `gh pr create` o un MR con `glab mr create` hacia la rama destino (`main` o `develop`). Confirma el proyecto, la rama base y la punta remota.
+Usa Conventional Commits: `tipo(ámbito): descripción`, con cuerpo opcional para explicar por qué. Omite trailers y menciones de atribución a herramientas o de generación del texto. Envía la rama de trabajo y abre un PR con `gh pr create` o un MR hacia la rama destino (en GitLab, con `git push -o merge_request.create -o merge_request.target=<destino>` por SSH o con `POST projects/:id/merge_requests`) (`main` o `develop`). Confirma el proyecto, la rama base y la punta remota.
 
 ## 4. Verifica los checks del PR/MR
 
@@ -73,7 +82,7 @@ Confirma qué controles exige la política efectiva del repositorio y vincula la
 Exige un pipeline adicional del push a la rama de trabajo solo si la política efectiva lo exige. Si está configurado para no ejecutarse, no esperes a que aparezca. Si sí es obligatorio, comprueba por separado el pipeline del SHA de la punta remota y espera ambos controles en paralelo sin perder sus códigos de salida.
 
 - **GitHub:** si GitHub lista los checks requeridos, usa `gh pr checks <PR> --required --watch --fail-fast`. Al terminar, confirma el éxito de cada check esperado en la revisión vigente. Para una ejecución obligatoria identificada por ID, usa `gh run watch <id> --exit-status` sin tubería. Aplica cualquier control adicional documentado por el repositorio; no des por válido un conjunto vacío de checks.
-- **GitLab:** usa `glab` o `glab api` en el host correcto para identificar el pipeline exigido por su proyecto, ID, origen, SHA y relación con el MR. Si `workflow:rules` deja solo el pipeline del MR, espera solo ese.
+- **GitLab:** usa la API REST (`projects/:id/pipelines`, `merge_requests/:iid/pipelines`) en el host correcto para identificar el pipeline exigido por su proyecto, ID, origen, SHA y relación con el MR. Si `workflow:rules` deja solo el pipeline del MR, espera solo ese.
 
 Si falla un control obligatorio, investiga antes de reintentar. Corrige en local, agrupa los cambios en un solo push y verifica la revisión nueva. No subas límites ni excluyas pruebas para obtener un verde.
 
@@ -110,6 +119,8 @@ Verifica el SHA remoto de la rama de publicación que incluye la versión, el ve
 git tag -a "$tag" "$sha" -m "Release $tag"
 git push "$remote" "refs/tags/$tag"
 ```
+
+Si el workflow del tag no crea la release y el repositorio publica releases (por ejemplo, el README enlaza a `/-/releases/$tag`), créala sobre ese tag con la sección del `CHANGELOG` como notas. En GitHub usa `gh release create`. En GitLab usa `POST projects/:id/releases` con `tag_name`, `name` y `description`, y el token efímero del acceso por SSH. Comprueba que la release apunte al SHA autorizado y revoca el token.
 
 ### Verifica los bytes publicados
 
