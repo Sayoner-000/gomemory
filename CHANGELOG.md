@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.2] - 2026-12-17
+
+### Changed
+
+- La skill `gitlab-release` opera GitLab por el remoto SSH con llave. Para la API REST emite un token de vida mínima con `ssh <alias> personal_access_token`, lo usa con `curl` sin imprimirlo y lo revoca al terminar; ya no depende de `glab` ni lo propone. Tras el tag, crea el objeto Release (`gh release create` o `POST projects/:id/releases`) cuando el workflow no lo genera.
+
 ## [v2.74.1] - 2026-12-16
 
 ### Changed
