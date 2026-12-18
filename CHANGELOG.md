@@ -7,6 +7,12 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.3] - 2026-12-17
+
+### Fixed
+
+- `mem update` actualiza también las skills que solo instala el alcance global (`gitlab-release`, `adversarial-consensus-review`, `defensive-qa-audit`, `data-intensive-design`, `socratica`, `atomic-decomposition` y `constitution`). Antes quedaban en la versión anterior hasta ejecutar `mem setup-mcp --scope global`. Solo se actualizan las copias íntegras según su marca de procedencia: no se crean copias nuevas y se conservan, con aviso, las editadas, sin marca o enlazadas (HCD-112).
+
 ## [v2.74.2] - 2026-12-17
 
 ### Changed
