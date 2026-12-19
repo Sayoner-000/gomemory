@@ -64,8 +64,8 @@ type screenAdapter struct {
 }
 
 func (a screenAdapter) Update(m model, msg tea.KeyMsg) (tea.Model, tea.Cmd) { return a.update(m, msg) }
-func (a screenAdapter) View(m model) string                                { return a.view(m) }
-func (a screenAdapter) FullFrame() bool                                    { return a.fullFrame }
+func (a screenAdapter) View(m model) string                                 { return a.view(m) }
+func (a screenAdapter) FullFrame() bool                                     { return a.fullFrame }
 
 var screenRegistry = map[screen]screenModel{
 	screenList:               screenAdapter{update: (model).updateList, view: (model).listView, fullFrame: true},

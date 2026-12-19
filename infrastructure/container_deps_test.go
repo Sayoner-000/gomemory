@@ -30,8 +30,11 @@ func TestContainerToDeps_PreservesEmbeddedDeps(t *testing.T) {
 	if d.ReleasePort == nil || d.UpdateCheckRepo == nil {
 		t.Fatalf("puertos de release nil en ToDeps")
 	}
-	if d.TUIProvider == nil || len(d.TUIProviders) == 0 {
-		t.Fatalf("proveedores TUI no poblados en ToDeps")
+	if len(d.TUIProviders) != len(c.CodeProviders) {
+		t.Fatalf("TUIProviders desalineado: got %d want %d", len(d.TUIProviders), len(c.CodeProviders))
+	}
+	if (d.TUIProvider != nil) != (len(c.CodeProviders) > 0) {
+		t.Fatalf("TUIProvider inconsistente con CodeProviders (%d)", len(c.CodeProviders))
 	}
 	// La copia devuelta por ToDeps no debe mutar c.Deps si se sobrescribe.
 	d.Root = "/mutated"
