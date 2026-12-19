@@ -7,6 +7,19 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.4] - 2026-12-19
+
+### Changed
+
+- Refactorización estructural interna en cinco unidades (HCD-113 a HCD-117) sin cambios en el comportamiento observable: transacción atómica en `ReviewRepository.CreateReview` junto a `writeInheritedTx`, eliminación de globales en `persistence/memory.go` mediante `MemoryOptions`, descomposición de `cmd_hook.go` con `hookContext` por invocación, segmentación de `clikit.Deps` con vistas estrechas y embebido en `infrastructure.Container`, descomposición de la TUI por pantallas con registro tabular (`screenModel`/`screenRegistry`), y división de archivos extensos retirando dos cruces directos `primary -> secondary`.
+
+### Fixed
+
+- `Container.RunTUI` cablea `Usage.HCD` al abrir la TUI con `mem` sin argumentos, en paridad con `cli.LaunchTUI`.
+- El primer turno de `hookUserPromptSubmit` respeta el dialecto `--emit` en lugar de imprimir siempre el sobre JSON de Claude Code.
+- Alternar Octopus AAR desde la configuración de la TUI activa `statusTimer` para mostrar el aviso de confirmación.
+- `NewContainer` cierra `instinctGlobal` si falla la lectura temprana de plantillas embebidas, y `reindexTouchedGoFiles` valida rutas locales con `filepath.IsLocal` para descartar recorridos relativos (`..`) fuera del proyecto.
+
 ## [v2.74.3] - 2026-12-17
 
 ### Fixed
