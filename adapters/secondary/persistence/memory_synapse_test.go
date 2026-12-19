@@ -14,8 +14,6 @@ import (
 // que el segundo checkpoint se enlazaba al primero en vez de a la decisión.
 func TestFormSynapse_CheckpointNoSeVuelveAncla(t *testing.T) {
 	db := openTestDB(t)
-	SetSynapseEnabled(true)
-	t.Cleanup(func() { SetSynapseEnabled(true) })
 
 	sess, err := StartSession(db, "proj")
 	if err != nil {
@@ -64,8 +62,6 @@ func TestFormSynapse_CheckpointNoSeVuelveAncla(t *testing.T) {
 // a la caché de anclas hace fallar este test.
 func TestFormSynapse_InsercionesConcurrentes(t *testing.T) {
 	db := openTestDB(t)
-	SetSynapseEnabled(true)
-	t.Cleanup(func() { SetSynapseEnabled(true) })
 
 	sess, err := StartSession(db, "proj")
 	if err != nil {
@@ -93,8 +89,6 @@ func TestFormSynapse_InsercionesConcurrentes(t *testing.T) {
 // ese ancla y dejar fuera la memoria más reciente de la sesión.
 func TestFormSynapse_CacheNoRetrocede(t *testing.T) {
 	db := openTestDB(t)
-	SetSynapseEnabled(true)
-	t.Cleanup(func() { SetSynapseEnabled(true) })
 
 	sess, err := StartSession(db, "proj")
 	if err != nil {
@@ -129,8 +123,6 @@ func TestFormSynapse_CacheNoRetrocede(t *testing.T) {
 // índice, INSERT OR IGNORE no evita nada. formSynapse no debe depender de él.
 func TestFormSynapse_NoDuplicaSinIndiceUnico(t *testing.T) {
 	db := openTestDB(t)
-	SetSynapseEnabled(true)
-	t.Cleanup(func() { SetSynapseEnabled(true) })
 	if _, err := db.Exec(`DROP INDEX idx_relations_pair`); err != nil {
 		t.Fatalf("quitar índice: %v", err)
 	}

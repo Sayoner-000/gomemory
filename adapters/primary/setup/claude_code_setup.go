@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"mem/adapters/primary/console"
-	"mem/adapters/secondary/persistence"
 	"mem/domain"
 	"mem/version"
 )
@@ -230,6 +229,27 @@ var staleAllowPrefixes = []string{
 	"mcp__plugin_engram_engram__",
 }
 
+// readClaudeProjectFlags lee solo los dos interruptores opt-in de
+// .memory/settings.json que gobiernan permisos y hooks de Claude Code, sin
+// acoplar el paquete setup al adaptador de persistencia.
+func readClaudeProjectFlags(root string) (octopusEnabled, toolOutputCompression bool) {
+	if root == "" {
+		return false, false
+	}
+	data, err := os.ReadFile(filepath.Join(root, ".memory", "settings.json"))
+	if err != nil {
+		return false, false
+	}
+	var flags struct {
+		OctopusEnabled        bool `json:"octopus_enabled"`
+		ToolOutputCompression bool `json:"tool_output_compression"`
+	}
+	if json.Unmarshal(data, &flags) != nil {
+		return false, false
+	}
+	return flags.OctopusEnabled, flags.ToolOutputCompression
+}
+
 // writeClaudePermissions asegura que .claude/settings.json pre-apruebe las
 // tools MCP seguras de gomemory (permissions.allow) y habilite el server sin
 // el prompt de confianza de .mcp.json (enabledMcpjsonServers). Sin esto, cada
@@ -268,7 +288,7 @@ func writeClaudePermissions(root string) error {
 		seen[s] = true
 		allow = append(allow, s)
 	}
-	octopusEnabled := persistence.ReadSettings(root).OctopusEnabled
+	octopusEnabled, _ := readClaudeProjectFlags(root)
 	for _, tool := range claudeAutoAllowToolsFor(octopusEnabled) {
 		if seen[tool] {
 			continue
@@ -450,7 +470,8 @@ func writeClaudeHooksSkipping(root string, ref AgentRef, skip map[string]bool) e
 		hooks = map[string]interface{}{}
 	}
 
-	for event, regs := range claudeHookEventsFor(persistence.ReadSettings(root).ToolOutputCompression) {
+	_, toolOutputCompression := readClaudeProjectFlags(root)
+	for event, regs := range claudeHookEventsFor(toolOutputCompression) {
 		kept := filterOutGomemoryHooks(hooks[event])
 		for _, r := range regs {
 			if skip[hookSubKey(r.sub)] {

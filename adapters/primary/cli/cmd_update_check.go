@@ -2,34 +2,45 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 
 	"mem/adapters/secondary/persistence"
-	"mem/adapters/secondary/release"
 	"mem/application/ports"
 	"mem/domain"
 )
 
-// releaseQueryTimeout acota cada consulta a la API de releases (§8).
-const releaseQueryTimeout = 5 * time.Second
-
 const passiveUpdateFlag = "--if-stale"
 
-// NewReleasePort construye el adaptador de releases con las bases
-// configurables por entorno (GOMEMORY_RELEASE_API_BASE/_DOWNLOAD_BASE). Lo usa
-// el composition root al cablear Deps.
-func NewReleasePort() ports.ReleasePort {
-	return release.New(releaseAPIBase, releaseDownloadBase, releaseRepo, releaseQueryTimeout)
+var defaultReleasePort func() ports.ReleasePort
+
+// SetDefaultReleasePort inyecta desde el composition root el adaptador por
+// defecto del puerto de releases (para llamadas donde Deps no lo trae).
+func SetDefaultReleasePort(fn func() ports.ReleasePort) {
+	defaultReleasePort = fn
+}
+
+type unavailableReleasePort struct{}
+
+func (unavailableReleasePort) Latest(context.Context, string) (string, string, bool, error) {
+	return "", "", false, errors.New("release port no configurado")
+}
+
+func (unavailableReleasePort) Checksum(context.Context, string, string) (string, error) {
+	return "", errors.New("release port no configurado")
 }
 
 func releasePortOf(deps *Deps) ports.ReleasePort {
 	if deps != nil && deps.ReleasePort != nil {
 		return deps.ReleasePort
 	}
-	return NewReleasePort()
+	if defaultReleasePort != nil {
+		return defaultReleasePort()
+	}
+	return unavailableReleasePort{}
 }
 
 func updateCheckRepoOf(deps *Deps) ports.UpdateCheckRepository {

@@ -22,7 +22,7 @@ func TestFindDuplicateTx_ErrorDeConsulta_NoSeTrataComoSinDuplicado(t *testing.T)
 		t.Fatalf("rename: %v", err)
 	}
 
-	_, _, err = findDuplicateTx(tx, &domain.Memory{Project: "p", Type: domain.Learning, Title: "t"}, "t", "c")
+	_, _, err = findDuplicateTx(tx, &domain.Memory{Project: "p", Type: domain.Learning, Title: "t"}, "t", "c", DefaultDedupWindowDays)
 	if err == nil {
 		t.Fatal("expected dedup lookup error")
 	}

@@ -38,84 +38,14 @@ import (
 )
 
 type Container struct {
-	Instincts *usecases.Instincts
-	// InstinctGlobalErr es el motivo por el que instincts.db no abrió; nil
-	// si el store global está disponible. mem doctor lo informa.
-	InstinctGlobalErr error
-	instinctGlobal    *persistence.InstinctGlobalStore
-	Socratica         *usecases.SocraticaFlow
-	HCD               *usecases.HCD
-	HistoryIndex      *usecases.IndexHistory
-	HistoryQuery      *usecases.HistoryQuery
-	Root              string
-	Project           string
-	db                *sql.DB
-	channel           string
+	cli.Deps
+
+	instinctGlobal *persistence.InstinctGlobalStore
+	db             *sql.DB
+	channel        string
 	// settings es la lectura única de settings.json hecha en NewContainer; el
 	// resto del Container la reutiliza para no ver dos versiones del archivo.
 	settings persistence.Settings
-
-	MemoryRepo      ports.MemoryRepository
-	SessionRepo     ports.SessionRepository
-	RelationRepo    ports.RelationRepository
-	ReviewRepo      ports.ReviewRepository
-	ConsensusRepo   ports.ConsensusRepository
-	SettingsRepo    ports.SettingsRepository
-	ProjectRepo     ports.ProjectRepository
-	ContextBuilder  ports.ContextBuilder
-	DeliveryLog     ports.DeliveryLog
-	ChannelActivity ports.ChannelActivityLog
-	MaintenanceRepo ports.MaintenanceRepository
-	CodeGraphRepo   ports.CodeGraphRepository
-	// EditContext da el contexto de la ruta editada (HCD-028).
-	EditContext ports.EditContextSource
-	// RevisionDiff da el delta git de una revisión enlazada (HCD-032).
-	RevisionDiff ports.RevisionDiff
-	// RevisionFiles lee el alcance en una revisión para medir el ahorro (HCD-035).
-	RevisionFiles ports.RevisionFiles
-	// Conversation y HostBinding: la conversación de agente del proceso y su
-	// enlace con el host (HCD-036).
-	Conversation  ports.ConversationResolver
-	HostBinding   ports.HostBinding
-	CodeProviders []ports.CodeGraphProvider
-	CodeRelations ports.CodeRelations
-	Compressor    ports.Compressor
-	TokenCounter  ports.TokenCounter
-	// CompressionLevel: nivel efectivo de compresión (feature 033).
-	CompressionLevel ports.CompressionLevel
-	// OriginalStore guarda los originales que el motor nativo omite, para
-	// pack_retrieve / mem pack retrieve (feature 033).
-	OriginalStore           ports.OriginalStoreRepository
-	AutomaticOriginalGrants ports.AutomaticOriginalGrantsRepository
-	// DeliveredBlocks: registro por bloques de lo entregado en la sesión.
-	DeliveredBlocks ports.DeliveredBlocksRepository
-	// CompressionStats/CompressionTuning: estadísticas y ajuste adaptativo.
-	CompressionStats  ports.CompressionStatsRepository
-	CompressionTuning ports.CompressionTuningRepository
-	// CompressionAdaptiveThreshold: umbral del ajuste (0 = de fábrica).
-	CompressionAdaptiveThreshold float64
-	SpecKitReader                ports.SpecKitReader
-	// UsageRepo/UsageRecorder (feature 020): opcionales — admiten nil sin que
-	// ningún emisor se entere. La etiqueta de canal viaja SOLO en la
-	// construcción de UsageRecorder (research.md §1); este es el ÚNICO lugar
-	// del proyecto donde se nombra un canal.
-	UsageRepo     ports.UsageRepository
-	OctopusRepo   ports.OctopusRepository
-	UsageRecorder ports.UsageRecorder
-
-	// SessionSummaries/SessionMemories/CompactContextBuilder (feature 030):
-	// ver cli.Deps para el porqué de cada uno.
-	SessionSummaries      ports.SessionSummaryUpdater
-	SessionMemories       ports.SessionMemoryLister
-	CompactContextBuilder ports.ContextBuilder
-	// Sanitizer (spec 037, US2): saneamiento histórico del proyecto actual.
-	Sanitizer ports.PrivacySanitizer
-
-	// Estado de expand en archivos (feature 040, research R16).
-	ExpandQueue ports.ObservationQueueRepository
-	ShieldState ports.ShieldStateRepository
-	RuleSource  ports.RuleSourcePort
-	AgentConfig ports.AgentConfigReaderPort
 }
 
 // NewContainer construye el composition root. channel es la etiqueta del
@@ -135,22 +65,19 @@ func NewContainer(root, channel string) (*Container, error) {
 
 	project := persistence.ProjectKey(root)
 
-	memRepo := persistence.NewMemoryRepository(db)
+	memRepo := persistence.NewMemoryRepositoryWithOptions(db, persistence.MemoryOptions{
+		DedupWindowDays: settings.DedupWindowDays,
+		SynapseEnabled:  !settings.SynapseDisabled,
+	})
 	// Cada conversación de agente tiene su sesión, sus entregas y su estado por
 	// turno (HCD-036): el proceso la resuelve por hook, enlace del host o canal.
 	conversation, hostBinding := conversationFor(channel, project)
-	var sessRepo ports.SessionRepository = persistence.NewSessionRepository(db).(*persistence.SessionRepository).WithConversation(conversation)
+	var sessRepo ports.SessionRepository = persistence.NewSessionRepository(db).WithConversation(conversation)
 	relRepo := persistence.NewRelationRepository(db)
 	reviewRepo := persistence.NewReviewRepository(db)
 	consensusRepo := persistence.NewConsensusRepository(db)
 	codeGraphRepo := persistence.NewCodeGraphRepository(db)
 
-	// Dedup en la fuente (feature 008): la ventana de identidad se toma de settings
-	// (singleton de proceso). <=0 desactiva el dedup por identidad.
-	persistence.SetDedupWindowDays(settings.DedupWindowDays)
-	// Sinapsis (aristas de co-activación): ON por defecto; se desactiva con
-	// synapse_disabled en settings.json para reducir queries por save.
-	persistence.SetSynapseEnabled(!settings.SynapseDisabled)
 	instinctRepo := persistence.NewInstinctRepository(db, project)
 	// El store global de instincts es auxiliar: si no abre, el contenedor
 	// sigue sin él (H-04). La interfaz se asigna solo con un store real para
@@ -164,6 +91,9 @@ func NewContainer(root, channel string) (*Container, error) {
 	contextBuilder := usecases.New(memRepo, sessRepo, relRepo, root, project)
 	unitTemplate, err := templatesFS.ReadFile("templates/hcd/unit/unit.md")
 	if err != nil {
+		if instinctGlobal != nil {
+			_ = instinctGlobal.Close()
+		}
 		_ = db.Close()
 		return nil, err
 	}
@@ -174,21 +104,15 @@ func NewContainer(root, channel string) (*Container, error) {
 	historyRepo := persistence.NewDecisionHistoryRepository(db)
 	hcdUC.ConfigureDecisions(historyRepo, project)
 	// Historial de decisiones (HCD-046): backfill y consulta de las fichas.
-	var historyIndex *usecases.IndexHistory
-	if memories, ok := memRepo.(ports.HistoryMemories); ok {
-		historyIndex = &usecases.IndexHistory{Units: hcdUC, Audits: hcdfiles.Workspace{Root: root}, Memories: memories, History: historyRepo, Project: project}
-	}
-	historyQuery := &usecases.HistoryQuery{Reader: historyRepo, Project: project}
+	historyIndex := &usecases.IndexHistory{Units: hcdUC, Audits: hcdfiles.Workspace{Root: root}, Memories: memRepo, History: historyRepo, Project: project}
 	// El historial se pone al día al consultarlo (HCD-082): solo crea y
 	// actualiza fichas; retirar memorias de pasos sigue en mem hcd index --apply.
-	if historyIndex != nil {
-		historyQuery.Refresher = historyIndex
-	}
-	if topics, ok := memRepo.(ports.MemoryTopicQuerier); ok {
-		constitutionDefault, _ := templatesFS.ReadFile("templates/speckit-constitution-gen.md")
-		playbookDefault, _ := templatesFS.ReadFile("templates/hcd/hcd-playbook.md")
-		hcdUC.ConfigureNorms(topics, project, string(constitutionDefault), string(playbookDefault))
-	}
+	historyQuery := &usecases.HistoryQuery{Reader: historyRepo, Project: project, Refresher: historyIndex}
+	constitutionDefault, _ := templatesFS.ReadFile("templates/speckit-constitution-gen.md")
+	playbookDefault, _ := templatesFS.ReadFile("templates/hcd/hcd-playbook.md")
+	hcdUC.ConfigureNorms(memRepo, project, string(constitutionDefault), string(playbookDefault))
+	contextBuilder.SummaryLister = memRepo
+	contextBuilder.FullLister = memRepo
 	contextBuilder.HCD = hcdUC
 	contextBuilder.Instincts = instinctRepo
 	if instinctGlobalErr == nil {
@@ -198,13 +122,7 @@ func NewContainer(root, channel string) (*Container, error) {
 	contextBuilder.Catalog = cli.GetCatalog()
 	contextBuilder.Graph = codeGraphRepo
 	contextBuilder.Files = codeGraphRepo
-	// Resolución por clave de tópico (feature 021): habilita la sección de
-	// reglas fijadas. Se obtiene por aserción de tipo para no ensanchar
-	// ports.MemoryRepository con una capacidad que solo necesitan el contexto y
-	// los documentos fijados.
-	if topics, ok := memRepo.(ports.MemoryTopicQuerier); ok {
-		contextBuilder.Topics = topics
-	}
+	contextBuilder.Topics = memRepo
 	// Respaldo del baseline universal para proyectos sin su semilla: una
 	// plantilla ausente solo omite la sección.
 	if data, err := templatesFS.ReadFile("templates/universal-agent-instructions.md"); err == nil {
@@ -267,7 +185,7 @@ func NewContainer(root, channel string) (*Container, error) {
 	// ensanchar SessionRepository/MemoryRepository por una capacidad que solo
 	// necesita esta feature.
 	sessionSummaries, _ := sessRepo.(ports.SessionSummaryUpdater)
-	sessionMemories, _ := memRepo.(ports.SessionMemoryLister)
+	var sessionMemories ports.SessionMemoryLister = memRepo
 
 	// Motor nativo de compresión (feature 033). Sustituye a la compresión
 	// estructural como ports.Compressor: con los niveles none y structural
@@ -289,59 +207,63 @@ func NewContainer(root, channel string) (*Container, error) {
 	}
 
 	c := &Container{
-		HCD:               hcdUC,
-		HistoryIndex:      historyIndex,
-		HistoryQuery:      historyQuery,
-		Instincts:         instinctUC,
-		InstinctGlobalErr: instinctGlobalErr,
-		instinctGlobal:    instinctGlobal,
-		Root:              root,
-		Project:           project,
-		db:                db,
-		channel:           channel,
-		settings:          settings,
-
-		MemoryRepo:                   memRepo,
-		SessionRepo:                  sessRepo,
-		RelationRepo:                 relRepo,
-		ReviewRepo:                   reviewRepo,
-		ConsensusRepo:                consensusRepo,
-		SettingsRepo:                 persistence.NewSettingsRepository(),
-		ExpandQueue:                  expandstate.NewQueue(filepath.Join(root, persistence.MemDir)),
-		ShieldState:                  expandstate.NewShieldState(filepath.Join(root, persistence.MemDir)),
-		RuleSource:                   rulesfs.New(),
-		AgentConfig:                  agentconfig.New(agentHome(), root),
-		ProjectRepo:                  persistence.NewProjectRepository(),
-		ContextBuilder:               contextBuilder,
-		DeliveryLog:                  persistence.NewDeliveryLogRepository(db, project).WithConversation(conversation),
-		Conversation:                 conversation,
-		HostBinding:                  hostBinding,
-		ChannelActivity:              persistence.NewChannelActivityRepository(db, project),
-		MaintenanceRepo:              persistence.NewMaintenanceRepository(db, persistence.DbPath(root)),
-		CodeGraphRepo:                codeGraphRepo,
-		EditContext:                  persistence.NewEditContextRepository(db),
-		RevisionDiff:                 gitdiff.New(root),
-		RevisionFiles:                gitdiff.New(root),
-		CodeProviders:                codeProviders,
-		CodeRelations:                firstCodeRelations(codeProviders),
-		Compressor:                   engine,
-		OriginalStore:                originalStore,
-		AutomaticOriginalGrants:      persistence.NewAutomaticOriginalGrantsRepository(db),
-		DeliveredBlocks:              persistence.NewDeliveredBlocksRepository(db, project, clock.SystemClock{}).WithConversation(conversation),
-		CompressionStats:             compressionStats,
-		CompressionTuning:            compressionTuning,
-		CompressionAdaptiveThreshold: float64(settings.CompressionAdaptiveThresholdPct) / 100,
-		CompressionLevel: ports.CompressionLevelFromSetting(
-			domain.ParseCompressionLevel(settings.ContextCompressionLevel, settings.ContextCompressionDisabled)),
-		TokenCounter:  tokenCounter,
-		SpecKitReader: speckit.Reader{},
-		UsageRepo:     usageRepo,
-		OctopusRepo:   octopusRepo,
-		UsageRecorder: usageRecorder,
-
-		SessionSummaries:      sessionSummaries,
-		SessionMemories:       sessionMemories,
-		CompactContextBuilder: &compactContextBuilder,
+		Deps: cli.Deps{
+			HCD:                          hcdUC,
+			HistoryIndex:                 historyIndex,
+			HistoryQuery:                 historyQuery,
+			SocraticaExec:                launcher.NewExec(nil, nil, nil),
+			SocraticaPrint:               func(w io.Writer, raw bool) ports.AgentLauncher { return launcher.NewPrint(w, raw) },
+			ReleasePort:                  newReleasePort(),
+			UpdateCheckRepo:              persistence.UpdateCheckRepository{},
+			Instincts:                    instinctUC,
+			InstinctGlobalErr:            instinctGlobalErr,
+			Root:                         root,
+			Project:                      project,
+			MemoryRepo:                   memRepo,
+			SessionRepo:                  sessRepo,
+			RelationRepo:                 relRepo,
+			ReviewRepo:                   reviewRepo,
+			ConsensusRepo:                consensusRepo,
+			SettingsRepo:                 persistence.NewSettingsRepository(),
+			ExpandQueue:                  expandstate.NewQueue(filepath.Join(root, persistence.MemDir)),
+			ShieldState:                  expandstate.NewShieldState(filepath.Join(root, persistence.MemDir)),
+			RuleSource:                   rulesfs.New(),
+			AgentConfig:                  agentconfig.New(agentHome(), root),
+			ProjectRepo:                  persistence.NewProjectRepository(),
+			ContextBuilder:               contextBuilder,
+			DeliveryLog:                  persistence.NewDeliveryLogRepository(db, project).WithConversation(conversation),
+			Conversation:                 conversation,
+			HostBinding:                  hostBinding,
+			ChannelActivity:              persistence.NewChannelActivityRepository(db, project),
+			MaintenanceRepo:              persistence.NewMaintenanceRepository(db, persistence.DbPath(root)),
+			CodeGraphRepo:                codeGraphRepo,
+			EditContext:                  persistence.NewEditContextRepository(db),
+			RevisionDiff:                 gitdiff.New(root),
+			RevisionFiles:                gitdiff.New(root),
+			CodeProviders:                codeProviders,
+			CodeRelations:                firstCodeRelations(codeProviders),
+			Compressor:                   engine,
+			OriginalStore:                originalStore,
+			AutomaticOriginalGrants:      persistence.NewAutomaticOriginalGrantsRepository(db),
+			DeliveredBlocks:              persistence.NewDeliveredBlocksRepository(db, project, clock.SystemClock{}).WithConversation(conversation),
+			CompressionStats:             compressionStats,
+			CompressionTuning:            compressionTuning,
+			CompressionAdaptiveThreshold: float64(settings.CompressionAdaptiveThresholdPct) / 100,
+			CompressionLevel: ports.CompressionLevelFromSetting(
+				domain.ParseCompressionLevel(settings.ContextCompressionLevel, settings.ContextCompressionDisabled)),
+			TokenCounter:          tokenCounter,
+			SpecKitReader:         speckit.Reader{},
+			UsageRepo:             usageRepo,
+			OctopusRepo:           octopusRepo,
+			UsageRecorder:         usageRecorder,
+			SessionSummaries:      sessionSummaries,
+			SessionMemories:       sessionMemories,
+			CompactContextBuilder: &compactContextBuilder,
+		},
+		instinctGlobal: instinctGlobal,
+		db:             db,
+		channel:        channel,
+		settings:       settings,
 	}
 	queryTimeout := domain.DefaultQueryTimeout
 	if socraticaErr == nil {
@@ -483,63 +405,10 @@ func socraticaGenerators(s domain.SocraticaSettings, settingsErr error) ports.So
 }
 
 func (c *Container) ToDeps() *cli.Deps {
-	return &cli.Deps{
-		Socratica:                    c.Socratica,
-		HCD:                          c.HCD,
-		HistoryIndex:                 c.HistoryIndex,
-		HistoryQuery:                 c.HistoryQuery,
-		SocraticaExec:                launcher.NewExec(nil, nil, nil),
-		SocraticaPrint:               func(w io.Writer, raw bool) ports.AgentLauncher { return launcher.NewPrint(w, raw) },
-		ReleasePort:                  cli.NewReleasePort(),
-		UpdateCheckRepo:              persistence.UpdateCheckRepository{},
-		Root:                         c.Root,
-		Project:                      c.Project,
-		MemoryRepo:                   c.MemoryRepo,
-		SessionRepo:                  c.SessionRepo,
-		RelationRepo:                 c.RelationRepo,
-		ReviewRepo:                   c.ReviewRepo,
-		ConsensusRepo:                c.ConsensusRepo,
-		SettingsRepo:                 c.SettingsRepo,
-		ProjectRepo:                  c.ProjectRepo,
-		ContextBuilder:               c.ContextBuilder,
-		DeliveryLog:                  c.DeliveryLog,
-		ChannelActivity:              c.ChannelActivity,
-		MaintenanceRepo:              c.MaintenanceRepo,
-		CodeGraphRepo:                c.CodeGraphRepo,
-		EditContext:                  c.EditContext,
-		RevisionDiff:                 c.RevisionDiff,
-		RevisionFiles:                c.RevisionFiles,
-		Conversation:                 c.Conversation,
-		HostBinding:                  c.HostBinding,
-		CodeProviders:                c.CodeProviders,
-		CodeRelations:                c.CodeRelations,
-		TUIProvider:                  c.tuiProvider(),
-		TUIProviders:                 c.tuiProviders(),
-		Compressor:                   c.Compressor,
-		TokenCounter:                 c.TokenCounter,
-		SpecKitReader:                c.SpecKitReader,
-		CompressionLevel:             c.CompressionLevel,
-		OriginalStore:                c.OriginalStore,
-		AutomaticOriginalGrants:      c.AutomaticOriginalGrants,
-		DeliveredBlocks:              c.DeliveredBlocks,
-		CompressionStats:             c.CompressionStats,
-		CompressionTuning:            c.CompressionTuning,
-		CompressionAdaptiveThreshold: c.CompressionAdaptiveThreshold,
-		UsageRepo:                    c.UsageRepo,
-		OctopusRepo:                  c.OctopusRepo,
-		UsageRecorder:                c.UsageRecorder,
-
-		SessionSummaries:      c.SessionSummaries,
-		SessionMemories:       c.SessionMemories,
-		CompactContextBuilder: c.CompactContextBuilder,
-		Sanitizer:             c.Sanitizer,
-		ExpandQueue:           c.ExpandQueue,
-		ShieldState:           c.ShieldState,
-		RuleSource:            c.RuleSource,
-		AgentConfig:           c.AgentConfig,
-		Instincts:             c.Instincts,
-		InstinctGlobalErr:     c.InstinctGlobalErr,
-	}
+	d := c.Deps
+	d.TUIProvider = c.tuiProvider()
+	d.TUIProviders = c.tuiProviders()
+	return &d
 }
 
 // tuiProvider construye el proveedor de grafo externo para la TUI. Se construye
@@ -594,16 +463,34 @@ func buildCodeProviders(root string, settings persistence.Settings) []ports.Code
 	return codegraph.NewProviders(root, memDir, settings.CodeGraphProviders)
 }
 
+func (c *Container) tuiConfig() tui.Config {
+	var hcdStarter tui.HCDStarter
+	if c.HCD != nil {
+		hcdStarter = c.HCD
+	}
+	return tui.Config{
+		MemoryRepo:      c.MemoryRepo,
+		RelationRepo:    c.RelationRepo,
+		SettingsRepo:    c.SettingsRepo,
+		MaintenanceRepo: c.MaintenanceRepo,
+		CodeProvider:    c.tuiProvider(),
+		Root:            c.Root,
+		Project:         c.Project,
+		Usage: tui.UsageDeps{
+			Socratica:     tui.SocraticaDeps{Flow: c.Socratica, Launcher: launcher.NewExec(nil, nil, nil)},
+			CodeProviders: c.tuiProviders(),
+			SessionRepo:   c.SessionRepo,
+			UsageRepo:     c.UsageRepo,
+			TokenCounter:  c.TokenCounter,
+			Compressor:    c.Compressor,
+			SpecKitReader: c.SpecKitReader,
+			HCD:           hcdStarter,
+		},
+	}
+}
+
 func (c *Container) RunTUI() error {
-	return tui.Run(c.MemoryRepo, c.RelationRepo, c.SettingsRepo, c.MaintenanceRepo, c.tuiProvider(), c.Root, c.Project, tui.UsageDeps{
-		Socratica:     tui.SocraticaDeps{Flow: c.Socratica, Launcher: launcher.NewExec(nil, nil, nil)},
-		CodeProviders: c.tuiProviders(),
-		SessionRepo:   c.SessionRepo,
-		UsageRepo:     c.UsageRepo,
-		TokenCounter:  c.TokenCounter,
-		Compressor:    c.Compressor,
-		SpecKitReader: c.SpecKitReader,
-	})
+	return tui.Run(c.tuiConfig())
 }
 
 // newSanitizeRunID identifica una ejecución de mem sanitize --apply: fecha

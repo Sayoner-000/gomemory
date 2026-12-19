@@ -41,7 +41,7 @@ func TestHCDContextualBranchPreflight(t *testing.T) {
 		}
 		checkHCDPreflight(t, path, gate.Approved)
 	}
-	_, hook, _ := strings.Cut(readAll(t, "../../adapters/primary/cli/cmd_hook.go"), "var memoryProtocolReminder =")
+	_, hook, _ := strings.Cut(readAll(t, "../../adapters/primary/cli/hook_prompt.go"), "var memoryProtocolReminder =")
 	checkHCDPreflight(t, "memoryProtocolReminder", hook)
 }
 

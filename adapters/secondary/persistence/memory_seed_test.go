@@ -131,8 +131,6 @@ func TestGetMemoryByTopicKey_NoCruzaProyectos(t *testing.T) {
 // test fuerza justamente ese escenario: sinapsis activa Y sesión presente.
 func TestInsertSeedMemory_NoFormaSinapsis(t *testing.T) {
 	db := openTestDB(t)
-	SetSynapseEnabled(true)
-	t.Cleanup(func() { SetSynapseEnabled(true) })
 
 	sess, err := StartSession(db, "proj")
 	if err != nil {

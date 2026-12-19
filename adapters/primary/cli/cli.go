@@ -24,15 +24,24 @@ func LaunchTUI(deps *Deps) {
 	if deps.HCD != nil {
 		hcdStarter = deps.HCD
 	}
-	if err := tui.Run(deps.MemoryRepo, deps.RelationRepo, deps.SettingsRepo, deps.MaintenanceRepo, deps.TUIProvider, root, project, tui.UsageDeps{
-		HCD:           hcdStarter,
-		Socratica:     tui.SocraticaDeps{Flow: deps.Socratica, Launcher: deps.SocraticaExec},
-		CodeProviders: deps.TUIProviders,
-		SessionRepo:   deps.SessionRepo,
-		UsageRepo:     deps.UsageRepo,
-		TokenCounter:  deps.TokenCounter,
-		Compressor:    deps.Compressor,
-		SpecKitReader: deps.SpecKitReader,
+	if err := tui.Run(tui.Config{
+		MemoryRepo:      deps.MemoryRepo,
+		RelationRepo:    deps.RelationRepo,
+		SettingsRepo:    deps.SettingsRepo,
+		MaintenanceRepo: deps.MaintenanceRepo,
+		CodeProvider:    deps.TUIProvider,
+		Root:            root,
+		Project:         project,
+		Usage: tui.UsageDeps{
+			HCD:           hcdStarter,
+			Socratica:     tui.SocraticaDeps{Flow: deps.Socratica, Launcher: deps.SocraticaExec},
+			CodeProviders: deps.TUIProviders,
+			SessionRepo:   deps.SessionRepo,
+			UsageRepo:     deps.UsageRepo,
+			TokenCounter:  deps.TokenCounter,
+			Compressor:    deps.Compressor,
+			SpecKitReader: deps.SpecKitReader,
+		},
 	}); err != nil {
 		fmt.Fprintf(os.Stderr, "Error en TUI: %v\n", err)
 		os.Exit(1)
