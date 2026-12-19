@@ -169,7 +169,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-drop"></div>
-    <span class="brand-title">gomemory <span class="grad">v2.74.4</span></span>
+    <span class="brand-title">gomemory <span class="grad">v2.74.5</span></span>
   </a>
   <nav class="toc" aria-label="Secciones">
     <a href="#prologo"><span>00</span> Apertura</a>
@@ -669,6 +669,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-
 <h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl style="margin:0">
+<dt><strong>v2.74.5</strong> · 2026-12-19</dt>
+<dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
 <dt><strong>v2.74.4</strong> · 2026-12-19</dt>
 <dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
 <dt><strong>v2.74.3</strong> · 2026-12-17</dt>

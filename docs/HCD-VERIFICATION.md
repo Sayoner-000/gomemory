@@ -64,6 +64,10 @@ mem hcd verify --stale --json --client pi -- 'go test ./...'
 
 `--stale` resuelve las tareas en estado `stale`, ejecuta el comando una vez y registra una única evidencia vigente sobre la huella actual. Rechaza combinarse con `--task` o `--expect-fail`, y devuelve error de validación si no hay tareas caducadas.
 
+## El comando tras `--` (v2.74.5)
+
+Un solo argumento tras `--` es una línea de shell y se ejecuta tal cual con `sh -c` (`cmd /C` en Windows), con pipes y redirecciones incluidos. Si el comando llega en varios argumentos, cada uno se entrecomilla para `sh` antes de unirlos, así que `mem hcd verify --task 1 -- sh -c 'exit 3'` registra el rojo que corresponde. Antes se unían con espacios, el shell los reinterpretaba y podía registrar un verde falso (HCD-119). En Windows, `cmd /C` no admite un entrecomillado fiable: un argumento vacío o con espacios o metacaracteres de `cmd` se rechaza y hay que pasar el comando como una sola cadena.
+
 ## Huella por contenido y `--stale` sin comando (v2.59.0)
 
 La huella ya no incluye `HEAD`. Identifica el contenido del árbol de trabajo: el id de blob de git de cada archivo no ignorado, sin contar `hcd/`. Los archivos sin cambios toman su id del índice y solo se hashean los modificados y los sin seguimiento, con `git hash-object --stdin-paths`, que aplica los mismos filtros que `git add`. Así el id de un archivo es el mismo antes y después de prepararlo o commitearlo, y un commit a mitad de la unidad deja la evidencia vigente. Borrar un archivo cambia la huella; commitear ese borrado, no. La huella pasa a tener la forma `tree+<12 hex>`; al actualizar, la evidencia de las unidades activas caduca una sola vez.

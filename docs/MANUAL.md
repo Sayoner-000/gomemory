@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.74.4; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.74.5; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -1380,7 +1380,7 @@ Ejecuta las correcciones que el informe ya propone, solo para lo que gestiona go
 
 Algunos problemas no tienen corrección automática y el informe los lista aparte, bajo «Sin
 corrección automática». Por ejemplo, un agy en una versión cuyo contrato de hooks nadie ha
-comprobado (las series comprobadas son la 1.4 y, desde la v2.71.0, la 1.5): reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
+comprobado (las series comprobadas son la 1.4, la 1.5 desde la v2.71.0 y la 1.6 desde la v2.74.5): reinstalar no cambia la versión, así que `--fix` no propone nada y `--json` no da
 `remedio` para ese canal (HCD-088). El canal sigue contando como problema.
 
 Si falla la comprobación del índice de búsqueda, `--fix` informa del fallo sin
@@ -2047,6 +2047,8 @@ mem hcd review --kind splash --action skip --revision <rev> --operation-id op-sk
 mem hcd approve --quote "apruebo"                # solo carril full
 mem hcd verify --task 1 --expect-fail -- 'go test ./save -run TestGuardar'   # rojo
 mem hcd verify --task 1 -- 'go test ./save -run TestGuardar'                 # verde
+# Un solo argumento tras -- es una línea de shell; varios se entrecomillan uno a uno
+# (en Windows, si alguno lleva espacios o metacaracteres, pásalo como una sola cadena).
 # Rectificar un intento de rojo cuyo comando pasó:
 mem hcd rectify-red --evidence <ID> --reason "no reproducía el fallo" --quote "corregido por el equipo"
 mem hcd analyze --json

@@ -190,6 +190,7 @@ func editAgyConfig(path string, now time.Time, edit func(map[string]any)) (bool,
 var agyVerifiedSeries = []struct{ series, evidence string }{
 	{"1.4", "docs/evidence/hcd015/agy-native.md"},
 	{"1.5", "docs/evidence/hcd100/agy-1.5.28.md"},
+	{"1.6", "docs/evidence/hcd118/agy-1.6.0.md"},
 }
 
 // isAgyVersionCompatible dice si version pertenece a una serie comprobada.
@@ -212,8 +213,13 @@ func agyVerifiedSummary() string {
 	return strings.Join(parts, ", ")
 }
 
+// agyVersionTimeout acota `agy --version` en el doctor. En caliente tarda
+// ~0,15 s, pero el primer arranque en frío superó 500 ms y dejó la versión
+// vacía (HCD-118, Q1).
+var agyVersionTimeout = 2 * time.Second
+
 func agyInstalledVersion() string {
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), agyVersionTimeout)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "agy", "--version").Output()
 	if err != nil {
