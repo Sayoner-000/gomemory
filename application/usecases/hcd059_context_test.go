@@ -20,7 +20,9 @@ func (r *hcd059Recording) Record(_ string, raw, final int) { r.raw = raw; r.fina
 
 func hcd059LegacyBuilder(b *usecases.Builder) *usecases.Builder {
 	cp := *b
-	cp.Lister = hcd059FullOnly{b.Lister, b.Lister.(ports.MemoryFullLister)}
+	cp.SummaryLister = nil
+	cp.FullLister = b.Lister.(ports.MemoryFullLister)
+	cp.Lister = hcd059FullOnly{b.Lister, cp.FullLister}
 	return &cp
 }
 
@@ -62,6 +64,8 @@ func TestHCD059ContextEquivalence(t *testing.T) {
 						legacy := hcd059LegacyBuilder(&current)
 						spy := &hcd059SummarySpy{MemoryRepository: repo}
 						current.Lister = spy
+						current.SummaryLister = spy
+						current.FullLister = spy
 						a, b := &hcd059Recording{}, &hcd059Recording{}
 						current.Counter = tokens.ApproximateTokenCounter{}
 						current.Recorder = a

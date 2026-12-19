@@ -83,3 +83,40 @@ func TestReviewInheritance_RoundTrip(t *testing.T) {
 		t.Fatal("la marca de resultados debe cambiar con el hallazgo asentado")
 	}
 }
+
+func TestCreateReview_AtomicRollbackOnInheritedError(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec(`
+		CREATE TRIGGER fail_second_inherited BEFORE INSERT ON review_inherited
+		WHEN NEW.consensus_id = 2
+		BEGIN
+			SELECT RAISE(ABORT, 'simulated inherited failure');
+		END;
+	`); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewReviewRepository(db)
+	target, err := domain.NewTarget(domain.TargetCommit, "abc123", "digest-atomic", []string{"domain/rules.go"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	review := &domain.Review{
+		ID: "acr_atomic", Project: "proj", Target: target, Status: domain.ReviewAwaitingReviewers,
+		SinceReviewID: "acr_prev",
+		Inherited: []domain.SettledFinding{
+			{ConsensusID: 1, FromReviewID: "acr_prev", Status: domain.ConsensusConfirmed, Severity: domain.SeverityHigh, Claim: "ok", Files: []string{"a.go"}},
+			{ConsensusID: 2, FromReviewID: "acr_prev", Status: domain.ConsensusSuspect, Severity: domain.SeverityMedium, Claim: "boom", Files: []string{"b.go"}},
+		},
+	}
+	if err := repo.CreateReview(review); err == nil {
+		t.Fatal("se esperaba error al insertar el segundo hallazgo heredado")
+	}
+	if got, err := repo.GetReview("proj", "acr_atomic"); err == nil && got != nil {
+		t.Fatalf("CreateReview no fue atómico: quedó una fila huérfana en reviews (%+v)", got)
+	}
+	if inh, err := repo.InheritedFindings("proj", "acr_atomic"); err != nil {
+		t.Fatal(err)
+	} else if len(inh) != 0 {
+		t.Fatalf("CreateReview no revirtió review_inherited: quedaron %d filas", len(inh))
+	}
+}

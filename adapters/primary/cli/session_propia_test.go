@@ -29,7 +29,7 @@ func TestSesionPropia(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	agente := func() (*Deps, *conversacionDeHook, *enlaceAnotado) {
 		conv, enlace := &conversacionDeHook{}, &enlaceAnotado{}
-		repo := persistence.NewSessionRepository(db).(*persistence.SessionRepository).WithConversation(conv)
+		repo := persistence.NewSessionRepository(db).WithConversation(conv)
 		return &Deps{SessionRepo: repo, Conversation: conv, HostBinding: enlace}, conv, enlace
 	}
 	depsA, convA, enlaceA := agente()

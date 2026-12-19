@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"mem/adapters/primary/cli"
 	"mem/adapters/primary/setup"
@@ -16,11 +17,30 @@ import (
 	"mem/adapters/secondary/codegraph"
 	"mem/adapters/secondary/expandstate"
 	"mem/adapters/secondary/persistence"
+	"mem/adapters/secondary/release"
 	"mem/adapters/secondary/rulesfs"
 	"mem/application/ports"
 	"mem/application/usecases"
 	"mem/domain"
 )
+
+const (
+	releaseQueryTimeout = 5 * time.Second
+	releaseRepo         = "Sayoner-000/gomemory"
+)
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func newReleasePort() ports.ReleasePort {
+	apiBase := envOr("GOMEMORY_RELEASE_API_BASE", "https://api.github.com")
+	downloadBase := envOr("GOMEMORY_RELEASE_DOWNLOAD_BASE", "https://github.com/"+releaseRepo+"/releases")
+	return release.New(apiBase, downloadBase, releaseRepo, releaseQueryTimeout)
+}
 
 // bootstrapDeps construye Deps para comandos que no requieren un proyecto
 // con memoria ya inicializada. ProjectRepo y SettingsRepo no dependen de una
@@ -29,7 +49,7 @@ func bootstrapDeps() *cli.Deps {
 	return &cli.Deps{
 		SettingsRepo:    persistence.NewSettingsRepository(),
 		ProjectRepo:     persistence.NewProjectRepository(),
-		ReleasePort:     cli.NewReleasePort(),
+		ReleasePort:     newReleasePort(),
 		UpdateCheckRepo: persistence.UpdateCheckRepository{},
 	}
 }
@@ -43,6 +63,7 @@ var templatesFS embed.FS
 func init() {
 	setup.PluginFS = pluginFS
 	cli.TemplatesFS = templatesFS
+	cli.SetDefaultReleasePort(newReleasePort)
 	// Método de planificación atómica (feature 013): se inyecta una sola vez
 	// desde la plantilla embebida — fuente única de verdad compartida por
 	// `mem plan-context`, la tool MCP get_plan_context y los envoltorios

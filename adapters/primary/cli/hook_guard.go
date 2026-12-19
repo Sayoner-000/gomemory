@@ -137,10 +137,10 @@ func markHookCompleted(root, event string, payload []byte) {
 	_ = writeFileAtomic(hookDonePath(root, event, payload), nil, 0o600)
 }
 
-func markHookCompletedForEvent(deps *Deps, event string) {
+func markHookCompletedForEvent(deps *Deps, event string, payload []byte) {
 	root, err := deps.ProjectRepo.FindRoot()
 	if err == nil {
-		markHookCompleted(root, event, readHookStdinRaw())
+		markHookCompleted(root, event, payload)
 	}
 }
 
@@ -219,10 +219,10 @@ func releaseHookLock(root, event string, payload []byte) {
 	}
 }
 
-func releaseHookLockForEvent(deps *Deps, event string) {
+func releaseHookLockForEvent(deps *Deps, event string, payload []byte) {
 	root, err := deps.ProjectRepo.FindRoot()
 	if err == nil {
-		releaseHookLock(root, event, readHookStdinRaw())
+		releaseHookLock(root, event, payload)
 	}
 }
 

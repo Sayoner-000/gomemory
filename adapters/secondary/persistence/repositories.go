@@ -9,21 +9,30 @@ import (
 )
 
 type MemoryRepository struct {
-	db *sql.DB
+	db   *sql.DB
+	opts MemoryOptions
 }
 
 func NewMemoryRepository(db *sql.DB) ports.MemoryRepository {
-	return &MemoryRepository{db: db}
+	return NewMemoryRepositoryWithOptions(db, DefaultMemoryOptions())
 }
 
+// NewMemoryRepositoryWithOptions construye un repositorio de memorias con
+// opciones explícitas por instancia (sin globales de paquete, HCD-113).
+func NewMemoryRepositoryWithOptions(db *sql.DB, opts MemoryOptions) *MemoryRepository {
+	return &MemoryRepository{db: db, opts: opts}
+}
+
+var _ ports.MemoryRepository = (*MemoryRepository)(nil)
+
 func (r *MemoryRepository) Insert(m *domain.Memory) (int64, error) {
-	return InsertMemory(r.db, m)
+	return insertMemory(r.db, m, insertOptsFrom(r.opts, false))
 }
 
 // InsertSeed implementa ports.MemorySeeder: inserción por la vía inerte, para
 // semillas y documentos fijados (feature 021).
 func (r *MemoryRepository) InsertSeed(m *domain.Memory) (int64, error) {
-	return InsertSeedMemory(r.db, m)
+	return insertMemory(r.db, m, insertOptsFrom(r.opts, true))
 }
 
 // ByTopicKey implementa ports.MemoryTopicQuerier.
@@ -86,9 +95,11 @@ type SessionRepository struct {
 	conv ports.ConversationResolver
 }
 
-func NewSessionRepository(db *sql.DB) ports.SessionRepository {
+func NewSessionRepository(db *sql.DB) *SessionRepository {
 	return &SessionRepository{db: db}
 }
+
+var _ ports.SessionRepository = (*SessionRepository)(nil)
 
 // WithConversation acota la sesión a la conversación de agente del proceso.
 func (r *SessionRepository) WithConversation(conv ports.ConversationResolver) *SessionRepository {

@@ -16,8 +16,8 @@ func TestSesionPorConversacion(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = db.Close() }()
-	a := NewSessionRepository(db).(*SessionRepository).WithConversation(conversacionFija("agente-A"))
-	b := NewSessionRepository(db).(*SessionRepository).WithConversation(conversacionFija("agente-B"))
+	a := NewSessionRepository(db).WithConversation(conversacionFija("agente-A"))
+	b := NewSessionRepository(db).WithConversation(conversacionFija("agente-B"))
 	legado := NewSessionRepository(db)
 
 	sa, err := a.Start("p")

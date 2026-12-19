@@ -21,7 +21,7 @@ func TestEntregasPorConversacion(t *testing.T) {
 	ctx := context.Background()
 	convA, convB := conversacionFija("agente-A"), conversacionFija("agente-B")
 	for _, c := range []conversacionFija{convA, convB} {
-		if _, err := NewSessionRepository(db).(*SessionRepository).WithConversation(c).Start("p"); err != nil {
+		if _, err := NewSessionRepository(db).WithConversation(c).Start("p"); err != nil {
 			t.Fatal(err)
 		}
 	}

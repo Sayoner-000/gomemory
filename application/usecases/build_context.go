@@ -90,6 +90,8 @@ type Builder struct {
 	InstinctGlobal ports.InstinctGlobalRepository
 	ExpandSettings ports.SettingsRepository
 	Lister         ports.MemoryLister
+	SummaryLister  ports.ContextMemorySummaryLister
+	FullLister     ports.MemoryFullLister
 	Session        ports.SessionQuerier
 	Relations      ports.RelationLister
 	// Graph es opcional: si está seteado (ver infrastructure/container.go) y
@@ -357,7 +359,14 @@ func (b *Builder) descarta(mems []domain.Memory) {
 }
 
 func New(lister ports.MemoryLister, session ports.SessionQuerier, relations ports.RelationLister, root, project string) *Builder {
-	return &Builder{Lister: lister, Session: session, Relations: relations, Project: project, Root: root}
+	b := &Builder{Lister: lister, Session: session, Relations: relations, Project: project, Root: root}
+	if summaries, ok := lister.(ports.ContextMemorySummaryLister); ok {
+		b.SummaryLister = summaries
+	}
+	if full, ok := lister.(ports.MemoryFullLister); ok {
+		b.FullLister = full
+	}
+	return b
 }
 
 // WithLanguage devuelve una copia superficial del Builder con el idioma
@@ -402,8 +411,8 @@ func (b *Builder) build() (string, error) {
 	}
 	allMems := mems
 	loadedSummaries := false
-	if summaries, ok := b.Lister.(ports.ContextMemorySummaryLister); ok {
-		if listed, listErr := summaries.ListContextSummaries(b.Project); listErr == nil {
+	if b.SummaryLister != nil {
+		if listed, listErr := b.SummaryLister.ListContextSummaries(b.Project); listErr == nil {
 			// Global consumers need metadata only, never recent-body content.
 			allMems = make([]domain.Memory, 0, len(listed))
 			for _, s := range listed {
@@ -412,11 +421,9 @@ func (b *Builder) build() (string, error) {
 			loadedSummaries = true
 		}
 	}
-	if !loadedSummaries {
-		if full, ok := b.Lister.(ports.MemoryFullLister); ok {
-			if listed, listErr := full.ListAll(b.Project); listErr == nil {
-				allMems = listed
-			}
+	if !loadedSummaries && b.FullLister != nil {
+		if listed, listErr := b.FullLister.ListAll(b.Project); listErr == nil {
+			allMems = listed
 		}
 	}
 

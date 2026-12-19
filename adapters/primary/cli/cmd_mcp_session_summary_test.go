@@ -8,7 +8,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"mem/adapters/secondary/persistence"
-	"mem/application/ports"
 )
 
 // connectMCPTestSession arranca el servidor MCP real sobre un transporte en
@@ -66,7 +65,7 @@ func TestSaveSessionSummary_ActualizaSinCerrarSesionActiva(t *testing.T) {
 		Root: root, Project: "proj",
 		MemoryRepo:       persistence.NewMemoryRepository(db),
 		SessionRepo:      sessRepo,
-		SessionSummaries: sessRepo.(ports.SessionSummaryUpdater),
+		SessionSummaries: sessRepo,
 	}
 
 	cs := connectMCPTestSession(t, deps, root, "proj")
@@ -115,7 +114,7 @@ func TestSaveSessionSummary_SinSesionActivaAbreUna(t *testing.T) {
 		Root: root, Project: "proj",
 		MemoryRepo:       persistence.NewMemoryRepository(db),
 		SessionRepo:      sessRepo,
-		SessionSummaries: sessRepo.(ports.SessionSummaryUpdater),
+		SessionSummaries: sessRepo,
 	}
 
 	cs := connectMCPTestSession(t, deps, root, "proj")
@@ -155,7 +154,7 @@ func TestSaveSessionSummary_VacioEsError(t *testing.T) {
 		Root: root, Project: "proj",
 		MemoryRepo:       persistence.NewMemoryRepository(db),
 		SessionRepo:      sessRepo,
-		SessionSummaries: sessRepo.(ports.SessionSummaryUpdater),
+		SessionSummaries: sessRepo,
 	}
 
 	cs := connectMCPTestSession(t, deps, root, "proj")
@@ -186,7 +185,7 @@ func TestSaveSessionSummary_DescripcionAcotada(t *testing.T) {
 		Root: root, Project: "proj",
 		MemoryRepo:       persistence.NewMemoryRepository(db),
 		SessionRepo:      sessRepo,
-		SessionSummaries: sessRepo.(ports.SessionSummaryUpdater),
+		SessionSummaries: sessRepo,
 	}
 
 	server := newMCPServer(deps, root, "proj")
@@ -243,7 +242,7 @@ func TestSessionTools_ProtegenResumen(t *testing.T) {
 		Root: root, Project: "proj",
 		MemoryRepo:       persistence.NewMemoryRepository(db),
 		SessionRepo:      sessRepo,
-		SessionSummaries: sessRepo.(ports.SessionSummaryUpdater),
+		SessionSummaries: sessRepo,
 	}
 	cs := connectMCPTestSession(t, deps, root, "proj")
 	ctx := context.Background()

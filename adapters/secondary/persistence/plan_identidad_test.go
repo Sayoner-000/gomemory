@@ -33,16 +33,15 @@ func TestPlanIdentidad_MismoTituloDistintoTopicKeyCoexisten(t *testing.T) {
 // ADM-03: con el dedup por identidad desactivado, el reenvío exacto de un plan
 // no crea una fila nueva gracias al topic_key.
 func TestPlanIdentidad_ReenvioExactoNoDuplicaSinDedup(t *testing.T) {
-	SetDedupWindowDays(-1)
-	t.Cleanup(func() { SetDedupWindowDays(DefaultDedupWindowDays) })
 	db, _ := abrirBaseDeBorrado(t)
+	repo := NewMemoryRepositoryWithOptions(db, MemoryOptions{DedupWindowDays: -1, SynapseEnabled: true})
 	m := domain.Memory{Project: "proj", Type: domain.Decision, Title: "Plan aprobado: Plan", Content: "plan", TopicKey: "plan:cccccccccccccccc"}
-	primero, err := InsertMemory(db, &m)
+	primero, err := repo.Insert(&m)
 	if err != nil {
 		t.Fatal(err)
 	}
 	reenvio := m
-	segundo, err := InsertMemory(db, &reenvio)
+	segundo, err := repo.Insert(&reenvio)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,5 +51,33 @@ func TestPlanIdentidad_ReenvioExactoNoDuplicaSinDedup(t *testing.T) {
 	}
 	if primero != segundo || n != 1 {
 		t.Fatalf("reenvío duplicado: ids %d/%d, filas %d", primero, segundo, n)
+	}
+}
+
+// HCD-113: dos instancias de MemoryRepository con opciones distintas no se
+// pisan entre sí (cero estado global de paquete).
+func TestMemoryRepository_OptionsIsolatedPerInstance(t *testing.T) {
+	db := openTestDB(t)
+	sess, err := StartSession(db, "proj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	noSynapse := NewMemoryRepositoryWithOptions(db, MemoryOptions{DedupWindowDays: 0, SynapseEnabled: false})
+	withSynapse := NewMemoryRepositoryWithOptions(db, MemoryOptions{DedupWindowDays: 0, SynapseEnabled: true})
+
+	if _, err := noSynapse.Insert(&domain.Memory{Project: "proj", SessionID: sess.ID, Type: domain.Decision, Title: "d1", Content: "c1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := noSynapse.Insert(&domain.Memory{Project: "proj", SessionID: sess.ID, Type: domain.Learning, Title: "l1", Content: "c2"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := contarRelaciones(t, db, "proj"); got != 0 {
+		t.Fatalf("instancia con SynapseEnabled=false creó %d relaciones", got)
+	}
+	if _, err := withSynapse.Insert(&domain.Memory{Project: "proj", SessionID: sess.ID, Type: domain.Learning, Title: "l2", Content: "c3"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := contarRelaciones(t, db, "proj"); got == 0 {
+		t.Fatal("instancia con SynapseEnabled=true debió crear al menos una sinapsis")
 	}
 }

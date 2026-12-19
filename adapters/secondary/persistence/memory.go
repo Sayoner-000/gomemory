@@ -36,26 +36,54 @@ func SecondsSinceLastSave(db *sql.DB, project string) (int64, bool, error) {
 	return int64(secs.Float64), true, nil
 }
 
-// insertOpts modula los CANALES LATERALES de una inserción. No toca la
-// depuración de secretos ni la deduplicación: esas son garantías del guardado,
-// no efectos opcionales (feature 021, data-model.md §3bis).
+// MemoryOptions configura los parámetros de inserción de una instancia de
+// MemoryRepository sin estado global de proceso (HCD-113).
+type MemoryOptions struct {
+	// DedupWindowDays es la ventana (días) del dedup por identidad. <=0 lo
+	// desactiva (el upsert por topic_key sigue vigente).
+	DedupWindowDays int
+	// SynapseEnabled activa la formación automática de sinapsis al guardar.
+	SynapseEnabled bool
+}
+
+// DefaultMemoryOptions devuelve la configuración por defecto segura.
+func DefaultMemoryOptions() MemoryOptions {
+	return MemoryOptions{
+		DedupWindowDays: DefaultDedupWindowDays,
+		SynapseEnabled:  true,
+	}
+}
+
+// insertOpts modula los CANALES LATERALES y opciones de una inserción. No toca la
+// depuración de secretos ni el upsert por topic_key: esas son garantías del
+// guardado, no efectos opcionales (feature 021, data-model.md §3bis).
 type insertOpts struct {
 	// inerte omite formSynapse. Lo usan la siembra, la importación y la
 	// restauración de documentos fijados: una semilla no nace del trabajo de una
 	// sesión, así que no hay co-activación que enlazar.
-	inerte bool
+	inerte          bool
+	dedupWindowDays int
+	synapseEnabled  bool
+}
+
+func insertOptsFrom(opts MemoryOptions, inerte bool) insertOpts {
+	return insertOpts{
+		inerte:          inerte,
+		dedupWindowDays: opts.DedupWindowDays,
+		synapseEnabled:  opts.SynapseEnabled && !inerte,
+	}
 }
 
 // InsertMemory guarda una memoria por la vía normal, con todos sus efectos.
 func InsertMemory(db *sql.DB, m *domain.Memory) (int64, error) {
-	return insertMemory(db, m, insertOpts{})
+	return insertMemory(db, m, insertOptsFrom(DefaultMemoryOptions(), false))
 }
 
 // InsertSeedMemory guarda una memoria por la vía INERTE: sin sinapsis
 // automática. Conserva la depuración de secretos y el upsert por clave de
 // tópico.
 func InsertSeedMemory(db *sql.DB, m *domain.Memory) (int64, error) {
-	return insertMemory(db, m, insertOpts{inerte: true})
+	return insertMemory(db, m, insertOptsFrom(DefaultMemoryOptions(), true))
 }
 
 func insertMemory(db *sql.DB, m *domain.Memory, opts insertOpts) (int64, error) {
@@ -89,7 +117,7 @@ func insertMemory(db *sql.DB, m *domain.Memory, opts insertOpts) (int64, error) 
 	// Dedup/upsert en la fuente (feature 008): consolida una memoria equivalente
 	// ya existente en vez de crear una fila nueva, para que el contexto no se
 	// infle con repeticiones. Best-effort: si no hay match, sigue el INSERT normal.
-	if existingID, ok, err := findDuplicateTx(tx, m, title, content); err != nil {
+	if existingID, ok, err := findDuplicateTx(tx, m, title, content, opts.dedupWindowDays); err != nil {
 		return 0, err
 	} else if ok {
 		// El linaje sigue al contenido: una promoción posterior reescribe la
@@ -133,7 +161,7 @@ func insertMemory(db *sql.DB, m *domain.Memory, opts insertOpts) (int64, error) 
 
 	// --- Fuera de la transacción: canal lateral best-effort ---
 	// La vía inerte lo omite por completo.
-	if !opts.inerte && synapseEnabled {
+	if !opts.inerte && opts.synapseEnabled {
 		formSynapse(db, m.Project, m.SessionID, id, m.Type)
 	}
 	return id, nil
@@ -199,22 +227,6 @@ func upsertMemorySearchTx(tx *sql.Tx, id int64, title, content string) error {
 // pruebas la sustituyen para simular un índice que falla (HCD-087).
 var writeMemorySearchTx = upsertMemorySearchTx
 
-// dedupWindowDays es la ventana (días) del dedup por identidad. Singleton de
-// proceso: el composition root lo fija desde settings (SetDedupWindowDays);
-// default seguro. <=0 desactiva el dedup por identidad (el upsert por topic_key
-// sigue vigente, es explícito).
-var dedupWindowDays = DefaultDedupWindowDays
-
-// SetDedupWindowDays ajusta la ventana de dedup por identidad (feature 008).
-func SetDedupWindowDays(n int) { dedupWindowDays = n }
-
-// synapseEnabled controla la formación automática de sinapsis (aristas de
-// co-activación en sesión). Default true; se desactiva con SynapseDisabled.
-var synapseEnabled = true
-
-// SetSynapseEnabled activa/desactiva la formación de sinapsis en InsertMemory.
-func SetSynapseEnabled(v bool) { synapseEnabled = v }
-
 // lastAnchorCache guarda el último ID de ancla por sesión para evitar la query
 // de lookup en cada inserción. Clave: "project:sessionID", valor: ID del ancla.
 // Se resetea al reiniciar el proceso (inofensivo: las sesiones son por proceso).
@@ -225,7 +237,7 @@ var (
 )
 
 // findDuplicateTx variante transaccional de findDuplicate.
-func findDuplicateTx(tx *sql.Tx, m *domain.Memory, title, content string) (int64, bool, error) {
+func findDuplicateTx(tx *sql.Tx, m *domain.Memory, title, content string, dedupWindowDays int) (int64, bool, error) {
 	if tk := strings.TrimSpace(m.TopicKey); tk != "" {
 		var id int64
 		if err := tx.QueryRow(
