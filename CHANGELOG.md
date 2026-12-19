@@ -7,6 +7,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.74.5] - 2026-12-19
+
+### Fixed
+
+- `mem hcd verify -- <args>` conserva cada argumento. Antes se unían con espacios y `sh -c` reinterpretaba `|`, `;`, comillas y espacios: `mem hcd verify -- sh -c 'exit 3'` registraba un verde falso y `-run 'A|B'` acababa en un pipe. Con un solo argumento tras `--` se sigue tratando como línea de shell; con varios, cada uno se entrecomilla para `sh`. En Windows, donde `cmd /C` no admite un entrecomillado fiable, un argumento vacío o con espacios o metacaracteres de `cmd` se rechaza con un error que pide pasar el comando como una sola cadena (HCD-119).
+- `mem doctor` da por comprobada la serie 1.6 de agy tras observar el contrato de hooks en una sesión real con agy 1.6.0 (`docs/evidence/hcd118/agy-1.6.0.md`) y deja de marcarla como «sin comprobar». El plazo de `agy --version` sube de 500 ms a 2 s, porque en un arranque en frío lo superaba y el doctor mostraba una versión vacía (HCD-118).
+
 ## [v2.74.4] - 2026-12-19
 
 ### Changed

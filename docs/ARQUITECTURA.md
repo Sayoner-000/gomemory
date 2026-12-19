@@ -281,7 +281,7 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **`NoRemedy` (HCD-088).** `domain.ActivationChannel` tiene `NoRemedy`: el canal cuenta como problema, pero ningún comando de gomemory lo corrige. `buildFixPlan` lo salta para que el plan de `--fix` converja, `CmdDoctor` no le asigna `remedio` en `--json` y `printDoctorRemedies` lo lista bajo «Sin corrección automática».
 
-**Series de agy.** `agyVerifiedSeries` (`adapters/primary/setup/agy_setup.go`) enumera las series mayor.menor cuyo contrato de hooks se observó en una sesión real, cada una con la ruta de su evidencia: la 1.4 (HCD-015) y la 1.5 (HCD-100, `docs/evidence/hcd100/agy-1.5.28.md`). `isAgyVersionCompatible` acepta los parches de esas series. `InspectAgyEntry` marca `outdated` y `NoRemedy` cualquier otra versión, con un detalle que nombra las series comprobadas. Un grupo de hooks manual sigue `outdated` sin `NoRemedy`, porque `mem install --agents agy` lo corrige.
+**Series de agy.** `agyVerifiedSeries` (`adapters/primary/setup/agy_setup.go`) enumera las series mayor.menor cuyo contrato de hooks se observó en una sesión real, cada una con la ruta de su evidencia: la 1.4 (HCD-015), la 1.5 (HCD-100, `docs/evidence/hcd100/agy-1.5.28.md`) y la 1.6 (HCD-118, `docs/evidence/hcd118/agy-1.6.0.md`). `agyInstalledVersion` espera hasta 2 s a `agy --version`, porque en un arranque en frío supera los 500 ms. `isAgyVersionCompatible` acepta los parches de esas series. `InspectAgyEntry` marca `outdated` y `NoRemedy` cualquier otra versión, con un detalle que nombra las series comprobadas. Un grupo de hooks manual sigue `outdated` sin `NoRemedy`, porque `mem install --agents agy` lo corrige.
 
 ## Índice de búsqueda de memorias reconciliable (v2.66.4)
 
