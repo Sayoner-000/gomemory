@@ -311,7 +311,7 @@
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-logo"></div>
-    <span class="brand-name">gomemory <span>v2.74.3</span></span>
+    <span class="brand-name">gomemory <span>v2.74.4</span></span>
   </a>
   <nav class="toc" aria-label="Capítulos">
     <a href="#cap-1"><span>01</span> Puntos Clave</a>
@@ -1056,6 +1056,8 @@
 <h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl style="margin:0">
+<dt><strong>v2.74.4</strong> · 2026-12-19</dt>
+<dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
 <dt><strong>v2.74.3</strong> · 2026-12-17</dt>
 <dd><code>mem update</code> actualiza también las skills de alcance global (<code>gitlab-release</code>, revisión adversarial, auditoría defensiva, diseño de datos, <code>socratica</code>, <code>atomic-decomposition</code> y <code>constitution</code>) donde ya hay una copia íntegra de gomemory. No crea copias nuevas y conserva las editadas, sin marca o enlazadas.</dd>
 <dt><strong>v2.74.2</strong> · 2026-12-17</dt>
