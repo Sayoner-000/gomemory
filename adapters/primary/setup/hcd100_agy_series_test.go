@@ -15,7 +15,8 @@ func TestHCD100AgySeries(t *testing.T) {
 			t.Errorf("%s debe ser compatible", v)
 		}
 	}
-	for _, v := range []string{"1.6.0", "2.0.1", "1.50.0", ""} {
+	// 1.6 se comprobó después, en HCD-118: la serie sin comprobar de ejemplo es 1.7.
+	for _, v := range []string{"1.7.0", "2.0.1", "1.50.0", ""} {
 		if isAgyVersionCompatible(v) {
 			t.Errorf("%s no se comprobó y sale como compatible", v)
 		}

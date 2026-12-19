@@ -240,18 +240,19 @@ func TestInspectAgyEntry_FlexibleVersion(t *testing.T) {
 func TestInspectAgyEntry_SeriesComprobadas(t *testing.T) {
 	home := t.TempDir()
 	writeAgyInstalledHooks(t, home, nil)
-	// 1.5 se comprobó en HCD-100 (docs/evidence/hcd100/agy-1.5.28.md).
-	for _, v := range []string{"1.4.12", "1.4.13", "1.5.25", "1.5.28"} {
+	// 1.5 se comprobó en HCD-100 (docs/evidence/hcd100/agy-1.5.28.md) y 1.6 en
+	// HCD-118 (docs/evidence/hcd118/agy-1.6.0.md).
+	for _, v := range []string{"1.4.12", "1.4.13", "1.5.25", "1.5.28", "1.6.0"} {
 		if ch := InspectAgyEntry(home, v); ch.State != domain.StateOK || ch.NoRemedy {
 			t.Errorf("%s debe ser compatible: %+v", v, ch)
 		}
 	}
-	for _, v := range []string{"1.6.0", "2.0.0", ""} {
+	for _, v := range []string{"1.7.0", "2.0.0", ""} {
 		ch := InspectAgyEntry(home, v)
 		if ch.State != domain.StateOutdated || !ch.NoRemedy {
 			t.Errorf("%q: debe salir outdated y sin corrección automática: %+v", v, ch)
 		}
-		if !strings.Contains(ch.Detail, "sin comprobar") || !strings.Contains(ch.Detail, "1.4") || !strings.Contains(ch.Detail, "docs/evidence/hcd015/agy-native.md") || !strings.Contains(ch.Detail, "docs/evidence/hcd100/agy-1.5.28.md") {
+		if !strings.Contains(ch.Detail, "sin comprobar") || !strings.Contains(ch.Detail, "1.4") || !strings.Contains(ch.Detail, "docs/evidence/hcd015/agy-native.md") || !strings.Contains(ch.Detail, "docs/evidence/hcd100/agy-1.5.28.md") || !strings.Contains(ch.Detail, "docs/evidence/hcd118/agy-1.6.0.md") {
 			t.Errorf("%q: el detalle debe nombrar las series comprobadas y su evidencia: %s", v, ch.Detail)
 		}
 	}
