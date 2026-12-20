@@ -60,7 +60,7 @@ func checkHCDPreflight(t *testing.T, path, prompt string) {
 func TestHCD107SkillsProtocol(t *testing.T) {
 	skills := []string{
 		"hcd", "hcd-define", "hcd-clarify", "hcd-approve", "hcd-slice",
-		"hcd-tasks", "hcd-implement", "hcd-verify", "hcd-analyze", "hcd-close",
+		"hcd-tasks", "hcd-implement", "hcd-verify", "hcd-fusion", "hcd-analyze", "hcd-close",
 	}
 	base := "../../infrastructure/templates/hcd"
 
