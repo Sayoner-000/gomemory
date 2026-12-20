@@ -7,6 +7,17 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.75.0] - 2026-12-20
+
+### Added
+
+- Paso HCD `/hcd-fusion`: revisión de mantenibilidad del diff de la unidad después del último verde y antes de `mem hcd verify --stale`. Es obligatorio en la ceremonia completa. En la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción; si no, se registra la omisión con su motivo. Cada hallazgo se convierte en una tarea nueva con `/hcd-tasks` o en un rechazo justificado, y el informe queda en la sección «## Fusión» del documento de la unidad, citando la `work_revision` vigente. `mem setup` instala la skill en Claude, Codex, OpenCode (también como comando) y agy. Las skills `hcd`, `hcd-define`, `hcd-verify` y `hcd-close` remiten al paso (HCD-120).
+- Constitución 2.3.0 con la §16.1 «Diseño mantenible» y reglas HCD-QUALITY-01 a HCD-QUALITY-07 en el Playbook (HCD-120).
+
+### Changed
+
+- Las huellas de la constitución y del Playbook por defecto cambian. Las copias sin modificar se actualizan solas; las unidades HCD activas verán `NORMS-CHANGED` y tendrán que volver a aprobar la definición.
+
 ## [v2.74.5] - 2026-12-19
 
 ### Fixed
