@@ -7,6 +7,15 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.76.0] - 2026-12-20
+
+### Added
+- Regla de vigencia de librerías: la Política Context7 de la §0 añade la «Validación abierta», que usa Context7 anónimo (MCP o CLI `ctx7`, sin clave) y el comando público del registro de cada ecosistema (`go list -m -u`, `npm view`, `pip index versions`, `mvn versions:display-dependency-updates`). Si Context7 responde 429, se usa el registro. La aplica la nueva regla del Playbook HCD-DEPS-01, que citan `/hcd-define` y `/hcd-fusion` (HCD-122).
+
+### Changed
+- Constitución técnica 2.4.0, que incluye la regla anterior. La plantilla ya no fija «Fecha de corte» ni «Última enmienda», porque esas fechas las da el historial de cada rama. Las huellas anteriores de la constitución y del Playbook pasan a `PreviousDefaultSHA256`, así que `mem update` actualiza solas las copias sin editar (HCD-121, HCD-122).
+- ADR 0001 y 0002 y `docs/architecture.md`: ya no citan las excepciones §25.1 y §25.2. El proyecto usa la constitución estándar, y ambas decisiones se mantienen como criterio técnico registrado en sus ADR (HCD-121).
+
 ## [v2.75.0] - 2026-12-20
 
 ### Added

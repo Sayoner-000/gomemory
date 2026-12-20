@@ -1,6 +1,6 @@
 # Arquitectura de gomemory
 
-Descripción vigente para gomemory v2.75.0. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
+Descripción vigente para gomemory v2.76.0. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
 
 ## Historial ligero y detección de duplicados
 
@@ -365,7 +365,7 @@ semillas de masa por hotspot, el refuerzo de prioridad de `mem pack` y la línea
 de impacto del contexto de edición. La segunda era la sincronización
 bidireccional de ADR (Historia 2): el comando `adr-sync`, `ImportADRs`,
 `exportToADR` y sus puertos. La tabla `adr_sync_records` sigue en el esquema,
-sin uso, porque la Constitución §25.1 solo admite cambios aditivos.
+sin uso, porque la migración al abrir la base solo admite cambios aditivos (ADR 0001).
 `domain.StripImpactAnnotation` se conserva: el gate de duplicados la usa para
 descontar la nota que quedó en memorias antiguas.
 
