@@ -32,7 +32,8 @@ La fusión es la última mirada antes de integrar: busca lo que las pruebas no v
    - un cast, aserción de tipo u opcional que oculta una invariante que la firma podría expresar;
    - lógica fuera de su capa canónica o que duplica una utilidad existente;
    - un cambio de estado de varios pasos que puede quedar a medias;
-   - complejidad redistribuida (dividida o movida) en vez de eliminada.
+   - complejidad redistribuida (dividida o movida) en vez de eliminada;
+   - una dependencia añadida o actualizada en un manifiesto o lockfile sin la validación de HCD-DEPS-01 citada en la unidad.
 
 ## 3. Qué sale de la revisión
 

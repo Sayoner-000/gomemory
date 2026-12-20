@@ -263,10 +263,19 @@ Evidencia: informe «## Fusión» de `/hcd-fusion`.
 Excepción: no puede relajar §16.1 de la Constitución.
 Origen: Playbook; remite a §16.1
 
+### HCD-DEPS-01. Vigencia de librerías
+Descripción: Cada dependencia que una unidad añade o actualiza en un manifiesto o lockfile se valida de forma abierta, sin clave. Se consultan Context7 de forma anónima y el comando público del registro de su ecosistema, y se cita una versión estable concreta, nunca `latest`.
+Ámbito: unidades cuyo diff toca un manifiesto o lockfile (`go.mod`, `package.json`, `pyproject.toml`, `pom.xml`, `build.gradle`, archivos de bloqueo).
+Comprobación: review
+Evidencia: en «Antecedentes e impacto», librería, versión elegida, identificador de Context7 (o «Context7 no disponible: 429») y comando de registro ejecutado; `/hcd-fusion` lo contrasta con el diff.
+Excepción: no puede relajar la Política Context7 de la §0 de la Constitución.
+Origen: Playbook; remite a §0
+
 ## Engineering Guardrails
 
 | Constitución | Regla del Playbook | Ámbito | Control |
 |---|---|---|---|
+| §0 | HCD-DEPS-01 | Vigencia de librerías | Context7 anónimo y registro abierto, citados en la unidad |
 | §3 | HCD-CLEAN-01–04, HCD-SOLID-* | Capas y límites | Guarda estructural y revisión técnica |
 | §5 | HCD-EVIDENCE-01 | Persistencia y transacciones | Pruebas de contrato e integración |
 | §6 | HCD-EVIDENCE-01 | Migraciones | Prueba de migración aditiva |
