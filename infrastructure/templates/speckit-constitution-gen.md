@@ -1,8 +1,6 @@
 # Constitución Técnica
 
-**Versión:** 2.3.0
-**Fecha de corte:** 2026-09-24
-**Última enmienda:** 2026-12-20 (§16.1: diseño mantenible)
+**Versión:** 2.4.0
 
 > Esta constitución aplica a todo proyecto nuevo. Codifica lecciones aprendidas en proyectos anteriores y define valores predeterminados técnicos, arquitectónicos, operativos y de seguridad. Un proyecto puede extender estas reglas, pero no relajarlas sin una excepción explícita, fechada y justificada en su propio `constitution.md`.
 
@@ -35,6 +33,23 @@ Context7 se usa para consultar documentación vigente y ejemplos compatibles, pe
 
 No se permite citar `latest` como versión. La referencia reproducible es una versión estable concreta, un archivo de bloqueo y, para imágenes, preferiblemente un digest.
 
+#### Validación abierta
+
+La validación no depende de credenciales: cualquiera debe poder repetirla.
+
+- Context7 se consulta sin clave, de forma anónima, por su servidor MCP o con la CLI `ctx7`. La clave solo amplía el límite de uso.
+- Si Context7 responde 429 o no está disponible, la validación sigue con el registro del ecosistema y el registro de la decisión lo declara.
+- La versión estable se contrasta con el comando público del registro del ecosistema:
+
+| Ecosistema | Comando abierto |
+|---|---|
+| Go | `go list -m -u all` o `go list -m -versions <módulo>` |
+| npm | `npm view <paquete> version` o `npm outdated` |
+| PyPI | `pip index versions <paquete>` |
+| Maven | `mvn versions:display-dependency-updates` |
+
+En proyectos que usan HCD, la regla HCD-DEPS-01 del Playbook aplica esta política a cada unidad que añade o actualiza dependencias.
+
 ### Cadencia
 
 - Renovar este catálogo al menos una vez por trimestre.
@@ -46,7 +61,7 @@ No se permite citar `latest` como versión. La referencia reproducible es una ve
 
 ## 1. Stack por lenguaje
 
-Las versiones de esta sección son la línea base estable a la fecha de corte. Los parches se actualizan mediante herramientas automáticas y siempre pasan por CI.
+Las versiones de esta sección son la línea base estable de esta versión de la constitución. Los parches se actualizan mediante herramientas automáticas y siempre pasan por CI.
 
 ### 1.1 Python y FastAPI
 

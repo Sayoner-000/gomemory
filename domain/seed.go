@@ -120,12 +120,16 @@ var PinnedDocs = []PinnedDoc{
 		Title:    "Constitución del proyecto (spec-kit)",
 		Label:    "Constitución",
 		Template: "speckit-constitution-gen.md",
-		// Constitución técnica 2.3.0 (§16.1: diseño mantenible, HCD-120). Las
-		// anteriores son la 2.2.0 (§3.1: principios SOLID), la 2.1.1 (§18: artefacto HCD único), la 2.1.0 (§18
+		// Constitución técnica 2.4.0 (validación abierta de librerías en la
+		// Política Context7, HCD-122). Las anteriores son la 2.3.1 (sin fecha de
+		// corte ni última enmienda, HCD-121), la 2.3.0 (§16.1: diseño mantenible,
+		// HCD-120), la 2.2.0 (§3.1: principios SOLID), la 2.1.1 (§18: artefacto HCD único), la 2.1.0 (§18
 		// por enfoque Spec Kit/HCD), la 2.0.0 y,
 		// por commit, 8edbddd, a873463, 77a1a11 y 4514061.
-		DefaultSHA256: "b1ba8bb4d6a2a845d7cd54174e232c63b1acc134bc4b414a8e7061542eecfd06",
+		DefaultSHA256: "c6817f49005cbfc38b3ae76a71af41153cb27f9d2646f2036f7c88dcb03af22a",
 		PreviousDefaultSHA256: []string{
+			"3f571b67a652fec11130e91abed0ae0a5840027839ddb20eb274cb59e9f11958",
+			"b1ba8bb4d6a2a845d7cd54174e232c63b1acc134bc4b414a8e7061542eecfd06",
 			"e4a52d5ce2e06a32391815f59e6ac0607b0eb38c24b93502d2e88c6ddeb3c839",
 			"6a8f82da75b80de481922392980921f1b0f9e04205755b877c7823a9e60866ef",
 			"f2444b759902f13c92ab2c65b9584fc0ad4933147b5998e305bec122654aeedc",
@@ -143,10 +147,12 @@ var PinnedDocs = []PinnedDoc{
 		Title:    "Playbook HCD del proyecto",
 		Label:    "Playbook HCD",
 		Template: "hcd/hcd-playbook.md",
-		// Playbook HCD v2 con HCD-QUALITY-01..07 (HCD-120). Las anteriores son
-		// la v2 sin reglas de calidad y la v1 de la rama 045, nunca publicada.
-		DefaultSHA256: "8bda95f63d4cb759d2fbd1571186c65dfe462ca479d1908c375bc98ab349b352",
+		// Playbook HCD v2 con HCD-DEPS-01 (HCD-122). Las anteriores son la v2
+		// con HCD-QUALITY-01..07 (HCD-120), la v2 sin reglas de calidad y la v1
+		// de la rama 045, nunca publicada.
+		DefaultSHA256: "2ba21b93b89dc8f659645d9269f6463f9daa7e42cd9237e1e46ed6d84b4475c4",
 		PreviousDefaultSHA256: []string{
+			"8bda95f63d4cb759d2fbd1571186c65dfe462ca479d1908c375bc98ab349b352",
 			"fd576035ef3f94b8c8f075998a06d9cf385b0d5433d2251f58d8fc8dc6a17cbe",
 			"a95745faa018d6114b7a85e74c9b3dcb119aa8a30a8e99ac782f38ed1f437cea",
 		},

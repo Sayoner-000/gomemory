@@ -23,7 +23,12 @@ func TestHCDFusion(t *testing.T) {
 
 	t.Run("constitucion", func(t *testing.T) {
 		body := readAll(t, base+"speckit-constitution-gen.md")
-		requireAll(t, body, "**Versión:** 2.3.0", "§16.1: diseño mantenible")
+		// HCD-121: la plantilla no fija fechas; las da el historial de cada rama.
+		for _, banned := range []string{"Fecha de corte", "Última enmienda", "fecha de corte"} {
+			if strings.Contains(body, banned) {
+				t.Errorf("la plantilla no debe contener %q", banned)
+			}
+		}
 		_, section, found := strings.Cut(body, "### 16.1 Diseño mantenible")
 		if !found {
 			t.Fatal("falta la §16.1 «Diseño mantenible»")

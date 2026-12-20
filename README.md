@@ -173,7 +173,7 @@ The fast track groups ordinary work into three steps: define the tasks, run
 the changes through their checks, then review the evidence and approve closure.
 Use the full process for high-risk changes or decisions that depend on each other. Start with `/hcd` in Claude Code
 or OpenCode, or `$hcd` in Codex. The
-[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.75.html) (Spanish) walks through
+[SDD_HCD guide](docs/Guia-SDD_HCD_GOMEMORY-v2.76.html) (Spanish) walks through
 it, and [`docs/HCD-VERIFICATION.md`](docs/HCD-VERIFICATION.md) explains how
 evidence is recorded. `mem hcd history` lists what earlier units and audits
 decided, by text or by file, and brings itself up to date when you query it.

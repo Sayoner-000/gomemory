@@ -3,7 +3,7 @@
 - **Estado**: aceptado; catálogo revisado por la ADR 0003 (2026-10-29)
 - **Fecha**: 2026-10-27
 - **Responsable**: josegomezJ3810
-- **Excepción de la constitución**: §25.2, composition root en `infrastructure/container.go` (aprobada con la Constitución 2.2.0)
+- **Relación con la constitución**: el composition root vive en `infrastructure/container.go` y no en el `infrastructure/composition.go` que nombra la §4. Es criterio técnico del proyecto; la constitución estándar no registra excepciones (2026-12-20).
 - **Referencias**: feature 045, `specs/045-hcd-protocol/`
 
 ## Contexto
@@ -12,7 +12,7 @@ La Constitución exige artefactos Spec Kit por feature (§18), mientras que HCD 
 
 ## Decisión
 
-HCD se implementará como motor interno `mem hcd`. El estado de control se guardará en tablas aditivas `hcd_*` de la SQLite del proyecto; los artefactos redactables permanecerán en Markdown bajo `hcd/`; el Playbook será un documento fijado del proyecto. La unidad activa se mantendrá en el control interno de HCD y no en archivos de contexto del agente. El cableado se realizará en `infrastructure/container.go`, sujeto a la excepción §25.2 propuesta.
+HCD se implementará como motor interno `mem hcd`. El estado de control se guardará en tablas aditivas `hcd_*` de la SQLite del proyecto; los artefactos redactables permanecerán en Markdown bajo `hcd/`; el Playbook será un documento fijado del proyecto. La unidad activa se mantendrá en el control interno de HCD y no en archivos de contexto del agente. El cableado se realizará en `infrastructure/container.go`.
 
 ## Alternativas descartadas
 
@@ -24,14 +24,13 @@ HCD se implementará como motor interno `mem hcd`. El estado de control se guard
 
 ## Composition root
 
-El composition root vigente es `infrastructure/container.go` (`NewContainer`). Mantener allí el cableado HCD conserva el grafo de dependencias en un único lugar y evita una reorganización ajena al alcance de 045. Esta decisión respalda la excepción §25.2 propuesta, que requiere aprobación y registro en la Constitución antes de aplicarse.
+El composition root vigente es `infrastructure/container.go` (`NewContainer`). Mantener allí el cableado HCD conserva el grafo de dependencias en un único lugar y evita una reorganización ajena al alcance de 045. La regla de fondo de la §4 se cumple: un único composition root construye el grafo completo y entrega las dependencias por constructor. Solo difiere el nombre del archivo; renombrarlo en un cambio aparte sigue disponible.
 
 ## Consecuencias
 
-- Las tablas HCD serán aditivas, versionadas y migradas al abrir la base según la excepción §25.1.
+- Las tablas HCD serán aditivas, versionadas y migradas al abrir la base según la ADR 0001.
 - Las mutaciones usarán `HCDUnitOfWork`; los artefactos se escribirán atómicamente bajo `hcd/`.
 - La Constitución y el Playbook conservarán precedencia normativa sobre las reglas de unidades.
-- La excepción §25.2 no se considera vigente hasta su aprobación formal.
 
 ## Revisión v2 (2026-10-29)
 

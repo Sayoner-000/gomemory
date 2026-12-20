@@ -3,7 +3,7 @@
 - **Estado**: aceptado
 - **Fecha**: 2026-10-23
 - **Responsable**: josegomezJ3810
-- **Excepción de la constitución**: §6 Migraciones (registrada en `.specify/memory/constitution.md`, §25.1)
+- **Relación con la constitución**: se aparta de la §6 Migraciones por criterio técnico del proyecto. La constitución estándar no registra excepciones (2026-12-20); esta ADR es el registro de la decisión y de sus controles.
 - **Referencias**: spec 009 (HU4, esquema solo aditivo); spec 041 (`specs/041-migracion-transaccional/`)
 
 ## Contexto
@@ -38,3 +38,4 @@ Cada base se migra al abrirla (`persistence.Open`):
   - golden del catálogo (FR-008 y FR-019);
   - pruebas desde una base vacía y desde esquemas anteriores (`TestMigrate_*`, `TestMigracion028EsAditivaSobreEsquemaPrevio`, `TestMigrateCompression_BaseVaciaYAnterior`).
 - **Revisión**: el 2027-01-23, con la renovación trimestral del catálogo (§0), o antes si gomemory pasa a tener un despliegue central.
+- **Constitución estándar (2026-12-20)**: el proyecto usa la constitución por defecto, sin la sección de excepciones del proyecto en la que figuraba esta decisión. La decisión y sus controles compensatorios siguen vigentes como criterio técnico registrado en esta ADR.
