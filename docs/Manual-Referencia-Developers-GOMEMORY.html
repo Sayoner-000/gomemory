@@ -311,7 +311,7 @@
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-logo"></div>
-    <span class="brand-name">gomemory <span>v2.74.5</span></span>
+    <span class="brand-name">gomemory <span>v2.75.0</span></span>
   </a>
   <nav class="toc" aria-label="Capítulos">
     <a href="#cap-1"><span>01</span> Puntos Clave</a>
@@ -1056,6 +1056,8 @@
 <h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl style="margin:0">
+<dt><strong>v2.75.0</strong> · 2026-12-20</dt>
+<dd>Nuevo paso <code>/hcd-fusion</code>: revisión de mantenibilidad del diff de la unidad después del último verde y antes de <code>mem hcd verify --stale</code>. Es obligatorio en la ceremonia completa; en la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción, y en otro caso se registra la omisión con su motivo. La constitución pasa a 2.3.0 con la §16.1 «Diseño mantenible» y el Playbook añade las reglas HCD-QUALITY-01 a 07 (HCD-120).</dd>
 <dt><strong>v2.74.5</strong> · 2026-12-19</dt>
 <dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
 <dt><strong>v2.74.4</strong> · 2026-12-19</dt>

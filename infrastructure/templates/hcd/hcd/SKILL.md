@@ -22,6 +22,7 @@ description: "Entrada de HCD: elige el carril (Vía rápida o ceremonia completa
 - **Responder sin unidad**: la persona pide información (explicar, comparar, auditar, revisar). No crees unidad ni escribas archivos.
 - **Vía rápida** (`--lane fast`, por defecto para cualquier cambio ordinario): `define → tasks → implement → verify → close`, sin `approve` ni `slice`; la única aprobación es la del cierre. Trabaja en tres bloques sin saltar estados: definición y tareas, implementación y verificación, análisis y cierre. Encadena los pasos mientras `next_action` lo permita, sin pedir confirmaciones intermedias salvo decisiones pendientes.
 - **Ceremonia completa** (`--lane full`): `define → clarify → approve → slice → tasks → implement → verify → close`. Elígela si hay **varias decisiones abiertas que se afectan entre sí**, riesgo alto (datos, seguridad, contratos públicos) o si la persona la pide. **El tamaño nunca elige el carril.**
+- **Fusión antes de cerrar** (ambos carriles): con todas las tareas en verde y antes de `mem hcd verify --stale`, `/hcd-fusion` revisa la mantenibilidad del diff de la unidad (§16.1 de la Constitución). Es obligatoria en ceremonia completa; en Vía rápida solo con sus señales medibles.
 
 Anuncia el carril y el motivo, por ejemplo: «Carril: Vía rápida — fix con reproducción clara, sin decisiones abiertas». Si la persona pide el otro carril, cámbialo.
 

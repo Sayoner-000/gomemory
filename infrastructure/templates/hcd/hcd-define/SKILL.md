@@ -9,6 +9,7 @@ Aplica las **Reglas comunes** de `hcd`; si no están en contexto, carga esa secc
 
 1. Abre `doc_path` y completa solo los `pending_checks` restantes (si la unidad viene de un plan aprobado con `--from-plan`, conserva la intención, el alcance y el checklist importados sin volver a descomponer):
    - **Intención** y **Alcance** (`Incluido:` y `Excluido:`).
+   - **Hogar canónico** (opcional, solo `feature` y `evolution`): propón en el Alcance una línea `Hogar canónico: <capa, paquete o archivo>` que diga dónde vive la lógica nueva y qué utilidades existentes reutiliza (§16.1). El motor no la exige; `/hcd-fusion` la contrasta con el diff.
    - **¿Qué pasa si no lo hacemos?** y **Alternativa más barata**: si la respuesta honesta es «nada» o hay una alternativa más barata, dilo a la persona antes de seguir.
    - **Reproducción** (solo `fix`): el comando o los pasos que hoy fallan.
    - **Historias** (solo carril `full`): `### US1. título`, una línea «Como…, quiero…, para…» y criterios `- C-01: Dado…, cuando…, entonces…`. Cada historia necesita al menos un criterio observable.

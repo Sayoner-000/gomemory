@@ -6,18 +6,12 @@ import (
 	"testing"
 )
 
-func TestInstallHCDSkillsOnlyExistingAgentsAndIdempotent(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
-	for _, root := range []string{".codex", ".config/opencode"} {
-		if e := os.MkdirAll(filepath.Join(home, root), 0755); e != nil {
-			t.Fatal(e)
-		}
-	}
-	bodies, wrappers := map[string]string{}, map[string]string{}
-	names := []string{"hcd", "hcd-define", "hcd-clarify", "hcd-approve", "hcd-slice", "hcd-tasks", "hcd-implement", "hcd-verify", "hcd-analyze", "hcd-close"}
-	for _, name := range names {
+// hcdTemplates lee de las plantillas embebidas el SKILL.md y el comando de
+// OpenCode de cada skill registrada en HCDSkillNames.
+func hcdTemplates(t *testing.T) (names []string, bodies, wrappers map[string]string) {
+	t.Helper()
+	bodies, wrappers = map[string]string{}, map[string]string{}
+	for _, name := range HCDSkillNames {
 		data, e := os.ReadFile(filepath.Join("../../../infrastructure/templates/hcd", name, "SKILL.md"))
 		if e != nil {
 			t.Fatal(e)
@@ -29,6 +23,53 @@ func TestInstallHCDSkillsOnlyExistingAgentsAndIdempotent(t *testing.T) {
 		}
 		wrappers[name+".md"] = string(data)
 	}
+	return HCDSkillNames, bodies, wrappers
+}
+
+// HCD-120 (C-03): hcd-fusion se instala en los cuatro agentes soportados y
+// OpenCode recibe su comando, igual que las demás skills HCD.
+func TestHCDFusionInstalledInAllAgents(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	for _, dir := range []string{".claude", ".codex", filepath.Join(".config", "opencode"), filepath.Join(".gemini", "config")} {
+		if e := os.MkdirAll(filepath.Join(home, dir), 0755); e != nil {
+			t.Fatal(e)
+		}
+	}
+	_, bodies, wrappers := hcdTemplates(t)
+	if _, ok := bodies["hcd-fusion"]; !ok {
+		t.Fatal("hcd-fusion no está registrada en HCDSkillNames")
+	}
+	if _, e := InstallHCDSkills(bodies, wrappers); e != nil {
+		t.Fatal(e)
+	}
+	for _, dest := range []string{
+		filepath.Join(home, ".claude", "skills", "hcd-fusion", "SKILL.md"),
+		filepath.Join(home, ".codex", "skills", "hcd-fusion", "SKILL.md"),
+		filepath.Join(home, ".config", "opencode", "skills", "hcd-fusion", "SKILL.md"),
+		filepath.Join(home, ".gemini", "config", "skills", "hcd-fusion", "SKILL.md"),
+	} {
+		if data, e := os.ReadFile(dest); e != nil || string(data) != bodies["hcd-fusion"] {
+			t.Errorf("%s: no instalada o distinta (%v)", dest, e)
+		}
+	}
+	cmd := filepath.Join(home, ".config", "opencode", "commands", "hcd-fusion.md")
+	if data, e := os.ReadFile(cmd); e != nil || string(data) != wrappers["hcd-fusion.md"] {
+		t.Errorf("%s: comando no instalado o distinto (%v)", cmd, e)
+	}
+}
+
+func TestInstallHCDSkillsOnlyExistingAgentsAndIdempotent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	for _, root := range []string{".codex", ".config/opencode"} {
+		if e := os.MkdirAll(filepath.Join(home, root), 0755); e != nil {
+			t.Fatal(e)
+		}
+	}
+	names, bodies, wrappers := hcdTemplates(t)
 	written, e := InstallHCDSkills(bodies, wrappers)
 	if e != nil || len(written) != len(names)*3 {
 		t.Fatalf("written=%d e=%v", len(written), e)
@@ -96,22 +137,9 @@ func TestHCD057InstalledSkills(t *testing.T) {
 		}
 	}
 
-	bodies, wrappers := map[string]string{}, map[string]string{}
-	names := []string{"hcd", "hcd-define", "hcd-clarify", "hcd-approve", "hcd-slice", "hcd-tasks", "hcd-implement", "hcd-verify", "hcd-analyze", "hcd-close"}
-	for _, name := range names {
-		data, err := os.ReadFile(filepath.Join("../../../infrastructure/templates/hcd", name, "SKILL.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		bodies[name] = string(data)
-		data, err = os.ReadFile(filepath.Join("../../../infrastructure/templates/hcd/commands", name+".md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		wrappers[name+".md"] = string(data)
-	}
+	names, bodies, wrappers := hcdTemplates(t)
 
-	// 1. Instalación inicial: debe escribir a los 4 agentes (10 skills * 4 agentes = 40 archivos SKILL.md + 10 comandos OpenCode = 50)
+	// 1. Instalación inicial: cada skill en los 4 agentes más su comando OpenCode.
 	written, err := InstallHCDSkills(bodies, wrappers)
 	if err != nil {
 		t.Fatalf("InstallHCDSkills failed: %v", err)

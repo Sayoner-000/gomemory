@@ -1,8 +1,8 @@
 # Constitución Técnica
 
-**Versión:** 2.2.0
+**Versión:** 2.3.0
 **Fecha de corte:** 2026-09-24
-**Última enmienda:** 2026-11-11 (§3.1: principios SOLID)
+**Última enmienda:** 2026-12-20 (§16.1: diseño mantenible)
 
 > Esta constitución aplica a todo proyecto nuevo. Codifica lecciones aprendidas en proyectos anteriores y define valores predeterminados técnicos, arquitectónicos, operativos y de seguridad. Un proyecto puede extender estas reglas, pero no relajarlas sin una excepción explícita, fechada y justificada en su propio `constitution.md`.
 
@@ -544,6 +544,18 @@ Reglas:
 - Go: gofmt/gofumpt; no se impone ancho manual incompatible con el formatter.
 - Conventional Commits es recomendado.
 - Comentarios explican el porqué, no repiten el código.
+
+### 16.1 Diseño mantenible
+
+Un cambio que pasa las pruebas puede degradar el código. Estas reglas se aplican al diseñar y se revisan sobre el diff antes de cerrar la unidad (`/hcd-fusion`).
+
+1. **Tamaño de archivo.** Ningún archivo de código de producción supera 1000 líneas. Un cambio que lo haría cruzar el umbral divide primero el archivo por responsabilidad.
+2. **Sin condicionales ad hoc en flujos compartidos.** Un caso particular no se resuelve con un `if` especial dentro de un flujo común; se modela como variante explícita (tipo, estrategia o dato) en su capa.
+3. **Sin envoltorios que solo añaden indirección.** Una función, tipo o capa que solo reenvía a otra sin aportar invariante, traducción o límite se elimina.
+4. **Invariantes visibles.** No se usan casts, aserciones de tipo ni opcionales para ocultar una invariante que el tipo podría expresar; el contrato lo refleja la firma.
+5. **Lógica en su capa canónica.** Cada regla vive en el lugar al que pertenece según §3 y reutiliza las utilidades existentes en vez de duplicarlas.
+6. **Actualizaciones atómicas.** Un cambio de estado que abarca varios pasos se aplica completo o no se aplica (transacción, escritura atómica o compensación explícita).
+7. **Simplificar antes que redistribuir.** Reducir complejidad significa eliminar conceptos, ramas o duplicados; mover la misma complejidad a otro archivo o capa no cuenta como simplificación.
 
 ---
 

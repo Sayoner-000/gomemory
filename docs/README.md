@@ -2,9 +2,11 @@
 
 gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex, Antigravity CLI y Pi). Cada proyecto guarda sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo por MCP (Model Context Protocol).
 
-Esta documentación describe gomemory v2.74.5 (2026-12-19). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
+Esta documentación describe gomemory v2.75.0 (2026-12-20). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
 
 ## Novedades recientes
+
+En v2.75.0, HCD añade el paso `/hcd-fusion`, una revisión de mantenibilidad del diff antes de `verify --stale`, y la constitución 2.3.0 incorpora la §16.1 «Diseño mantenible» con las reglas HCD-QUALITY del Playbook (HCD-120). Consulta el [MANUAL](MANUAL.md#cómo-se-usa).
 
 En v2.74.5, `mem hcd verify -- <args>` conserva cada argumento y ya no puede registrar un verde falso cuando el comando se escribe en varios argumentos (HCD-119), y `mem doctor` da por comprobada la serie 1.6 de agy (HCD-118). Consulta el [CHANGELOG](../CHANGELOG.md).
 
@@ -47,7 +49,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 | Archivo | Contenido |
 |---|---|
 | [MANUAL.md](MANUAL.md) | Manual de usuario: comandos, opciones de terminal, configuración de agentes y ejemplos de uso. |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.74.0 hacia atrás). |
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.75.0 hacia atrás). |
 | [architecture.md](architecture.md) | Especificación técnica interna: componentes, comandos, tools MCP, hooks, modelo de datos y estructura del repositorio. |
 | [CONFIGURATION.md](CONFIGURATION.md) | Variables de entorno (`GOMEMORY_*`) y claves de `.memory/settings.json`, incluida `hcd_git_flow`. |
 | [HCD-VERIFICATION.md](HCD-VERIFICATION.md) | Qué comprueba `mem hcd verify`, cómo se calcula la huella y qué límites tiene. |
@@ -71,11 +73,11 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-Las cinco guías corresponden a [gomemory v2.74.5](https://github.com/Sayoner-000/gomemory/releases/tag/v2.74.5). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
+Las cinco guías corresponden a [gomemory v2.75.0](https://github.com/Sayoner-000/gomemory/releases/tag/v2.75.0). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
 
-- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.74.html)](Guia-Rapida-HCD_GOMEMORY-v2.74.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
-- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.74.html)](Guia-SDD_HCD_GOMEMORY-v2.74.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
-- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.74.html)](Guia-Tecnica_GOMEMORY-v2.74.html): arquitectura del proyecto en 14 capítulos, de la visión general a la calidad y la verificación.
+- [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.75.html)](Guia-Rapida-HCD_GOMEMORY-v2.75.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
+- [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.75.html)](Guia-SDD_HCD_GOMEMORY-v2.75.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.
+- [Guía técnica (Guia-Tecnica_GOMEMORY-v2.75.html)](Guia-Tecnica_GOMEMORY-v2.75.html): arquitectura del proyecto en 14 capítulos, de la visión general a la calidad y la verificación.
 - [Guía de explicación para desarrolladores (Guia-Explicacion-Developers-GOMEMORY.html)](Guia-Explicacion-Developers-GOMEMORY.html): introducción visual para equipos de ingeniería: cómo funciona gomemory, su arquitectura y cómo adoptarlo.
 - [Manual de referencia para desarrolladores (Manual-Referencia-Developers-GOMEMORY.html)](Manual-Referencia-Developers-GOMEMORY.html): referencia detallada de protocolos, flujos de hooks/MCP, glosario y anexo sobre los grafos de código (`gomemory` y `CodeGraph`) y el guardarraíl `graph-before-grep`.
 

@@ -207,6 +207,62 @@ Evidencia: guarda de capas, revisión del composition root y verificación HCD.
 Excepción: no puede relajar §3 de la Constitución.
 Origen: Playbook; remite a §3
 
+### HCD-QUALITY-01. Archivos por debajo de 1000 líneas
+Descripción: Ningún archivo de producción cruza 1000 líneas; si el cambio lo haría cruzar, se divide primero por responsabilidad.
+Ámbito: archivos de código que toca la unidad.
+Comprobación: review
+Evidencia: informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-02. Sin condicionales ad hoc en flujos compartidos
+Descripción: Un caso particular se modela como variante explícita en su capa, no como rama especial dentro de un flujo común.
+Ámbito: flujos compartidos por varios casos de uso o adaptadores.
+Comprobación: review
+Evidencia: informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-03. Sin envoltorios de pura indirección
+Descripción: Una función, tipo o capa que solo reenvía sin aportar invariante, traducción o límite se elimina.
+Ámbito: funciones, tipos y paquetes nuevos o modificados.
+Comprobación: review
+Evidencia: informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-04. Invariantes en la firma
+Descripción: No se usan casts, aserciones de tipo ni opcionales para ocultar una invariante que el tipo podría expresar.
+Ámbito: firmas y conversiones de tipos del diff.
+Comprobación: review
+Evidencia: informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-05. Capa canónica y reutilización
+Descripción: La lógica vive en su capa canónica y reutiliza las utilidades existentes; la línea «Hogar canónico:» del Alcance la anticipa al definir.
+Ámbito: lógica nueva y utilidades duplicadas.
+Comprobación: review
+Evidencia: «Hogar canónico:» del Alcance e informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-06. Actualizaciones atómicas
+Descripción: Un cambio de estado de varios pasos se aplica completo o no se aplica.
+Ámbito: persistencia, archivos y estado compartido.
+Comprobación: review
+Evidencia: pruebas de contrato o integración e informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
+### HCD-QUALITY-07. Simplificar antes que redistribuir
+Descripción: Reducir complejidad elimina conceptos, ramas o duplicados; moverla a otro archivo o capa no cuenta.
+Ámbito: refactorizaciones y divisiones de archivos.
+Comprobación: review
+Evidencia: informe «## Fusión» de `/hcd-fusion`.
+Excepción: no puede relajar §16.1 de la Constitución.
+Origen: Playbook; remite a §16.1
+
 ## Engineering Guardrails
 
 | Constitución | Regla del Playbook | Ámbito | Control |
@@ -216,6 +272,7 @@ Origen: Playbook; remite a §3
 | §6 | HCD-EVIDENCE-01 | Migraciones | Prueba de migración aditiva |
 | §10 | HCD-EVIDENCE-01, HCD-TDD-01 | Pruebas y cobertura | Evidencia vigente y rojo observado |
 | §16 | HCD-TRACE-01 | Cambios y commits | Revisión de entrega |
+| §16.1 | HCD-QUALITY-01–07 | Diseño mantenible | `/hcd-fusion` antes de `verify --stale` |
 | §18 | HCD-DEF-01 | Artefactos por enfoque | Documento único `hcd/HCD-NNN-<slug>.md` |
 | §20 | HCD-AGENT-01 | Dependencias y secretos | Revisión de alcance y pruebas |
 | §21 | HCD-TASK-01, HCD-SLICE-01 | Ciclo de vida | Contrato del motor y `analyze` |

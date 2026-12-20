@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.74.5; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.75.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -1926,7 +1926,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.74.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.75.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -1950,10 +1950,13 @@ El agente elige el carril y lo dice en una línea. La ceremonia completa se elig
 | 6 | `hcd-tasks` | ✓ | ✓ | Revisar las tareas y qué demuestra cada una |
 | 7 | `hcd-implement` | ✓ | ✓ | Nada: el agente observa el rojo, implementa y verifica |
 | 8 | `hcd-verify` | ✓ | ✓ | Leer el resultado |
-| 9 | `hcd-analyze` | ✓ | opcional | Revisar los hallazgos antes de implementar y de cerrar |
-| 10 | `hcd-close` | ✓ | ✓ | Aprobar el cierre: «apruebo» o su revisión |
+| 9 | `hcd-fusion` | ✓ | con señales | Revisar los hallazgos de mantenibilidad aceptados o rechazados |
+| 10 | `hcd-analyze` | ✓ | opcional | Revisar los hallazgos antes de implementar y de cerrar |
+| 11 | `hcd-close` | ✓ | ✓ | Aprobar el cierre: «apruebo» o su revisión |
 
 **Revisión con splash antes de aprobar (HCD-047, HCD-051, HCD-107).** En el paso 4 (`/hcd-approve`), el agente ofrece lanzar el subagente `splash` para revisar el documento con contexto cero antes de pedirte la aprobación. `splash` no recibe memorias del proyecto ni herramientas MCP; solo lee los archivos locales con una lente cerrada: rutas o símbolos que no existen, criterios que no se pueden comprobar y contradicciones internas. Un hallazgo `Blocker` frena la aprobación hasta corregirlo o descartarlo; `Major` y `Nit` son informativos. Cada unidad admite una sola ronda completa de `splash`. Si se corrigen hallazgos abiertos, la revalidación usa `--recheck` y se limita a comprobar esos mismos hallazgos, sin abrir otros nuevos.
+
+**Revisión de mantenibilidad con `/hcd-fusion` (HCD-120, v2.75.0).** Después del último verde y antes de `mem hcd verify --stale`, el agente revisa el diff de la unidad con las reglas de la §16.1 «Diseño mantenible» y HCD-QUALITY-01 a 07: radio de impacto con `mem hcd impact --cycles --json`, archivos largos, duplicación y conceptos que se pueden fusionar. Es obligatoria en la ceremonia completa; en la Vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo o el diff añade más de 300 líneas de producción, y si no se anota la omisión con su motivo. Cada hallazgo se convierte en una tarea nueva o en un rechazo justificado; si amplía el alcance, vuelve a `/hcd-clarify`. El informe va en la sección «## Fusión» del documento y `hcd-close` exige que cite la `work_revision` vigente. El motor todavía no lo impone.
 
 Si una unidad de la Vía rápida resulta tener decisiones interdependientes, el agente la promueve a la ceremonia completa sin perder lo hecho.
 

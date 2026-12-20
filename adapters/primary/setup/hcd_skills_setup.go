@@ -8,10 +8,11 @@ import (
 	"strings"
 )
 
-// HCDSkillNames son las 10 skills de la ceremonia HCD v2 (feature 045, FR-024).
+// HCDSkillNames son las skills de la ceremonia HCD v2 (feature 045, FR-024;
+// hcd-fusion desde HCD-120).
 // Es la fuente única: la instalación las escribe y la desinstalación de
 // sistema las retira junto con sus comandos de OpenCode (HCD-080).
-var HCDSkillNames = []string{"hcd", "hcd-define", "hcd-clarify", "hcd-approve", "hcd-slice", "hcd-tasks", "hcd-implement", "hcd-verify", "hcd-analyze", "hcd-close"}
+var HCDSkillNames = []string{"hcd", "hcd-define", "hcd-clarify", "hcd-approve", "hcd-slice", "hcd-tasks", "hcd-implement", "hcd-verify", "hcd-fusion", "hcd-analyze", "hcd-close"}
 
 func InstallHCDSkills(bodies, wrappers map[string]string) ([]string, error) {
 	var names []string
