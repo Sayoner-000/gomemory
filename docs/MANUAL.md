@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.76.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.76.1; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -1958,7 +1958,7 @@ El agente elige el carril y lo dice en una línea. La ceremonia completa se elig
 
 **Revisión de mantenibilidad con `/hcd-fusion` (HCD-120, v2.75.0).** Después del último verde y antes de `mem hcd verify --stale`, el agente revisa el diff de la unidad con las reglas de la §16.1 «Diseño mantenible» y HCD-QUALITY-01 a 07: radio de impacto con `mem hcd impact --cycles --json`, archivos largos, duplicación y conceptos que se pueden fusionar. Es obligatoria en la ceremonia completa; en la Vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo o el diff añade más de 300 líneas de producción, y si no se anota la omisión con su motivo. Cada hallazgo se convierte en una tarea nueva o en un rechazo justificado; si amplía el alcance, vuelve a `/hcd-clarify`. El informe va en la sección «## Fusión» del documento y `hcd-close` exige que cite la `work_revision` vigente. El motor todavía no lo impone.
 
-**Vigencia de librerías con HCD-DEPS-01 (HCD-122, v2.76.0).** Cuando una unidad añade o actualiza una dependencia en un manifiesto o lockfile, `/hcd-define` la valida sin clave. Consulta Context7 de forma anónima (por MCP o con la CLI `ctx7`) y contrasta la versión estable con el comando público del registro: `go list -m -u all`, `npm view <paquete> version`, `pip index versions <paquete>` o `mvn versions:display-dependency-updates`. La versión elegida y las fuentes se citan en «Antecedentes e impacto». Si Context7 responde 429, se usa el registro y se deja constancia. `/hcd-fusion` trata como hallazgo una dependencia sin esa validación. La regla aplica la Política Context7 de la §0 de la constitución 2.4.0.
+**Vigencia de librerías con HCD-DEPS-01 (HCD-122, v2.76.0).** Cuando una unidad añade o actualiza una dependencia en un manifiesto o lockfile, `/hcd-define` la valida sin clave. Consulta Context7 de forma anónima (por MCP o con la CLI `ctx7`) y contrasta la versión estable con el comando público del registro: `go list -m -u all`, `npm view <paquete> version`, `pip index versions <paquete>` o `mvn versions:display-dependency-updates`. La versión elegida y las fuentes se citan en «Antecedentes e impacto». Si Context7 no está disponible, se usa el registro y se documenta el motivo (HCD-123, v2.76.1). `/hcd-fusion` trata como hallazgo una dependencia sin esa validación. La regla aplica la Política Context7 de la §0 de la constitución 2.4.0.
 
 Si una unidad de la Vía rápida resulta tener decisiones interdependientes, el agente la promueve a la ceremonia completa sin perder lo hecho.
 

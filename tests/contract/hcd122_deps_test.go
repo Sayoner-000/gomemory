@@ -5,48 +5,65 @@ import (
 	"testing"
 )
 
-// HCD-122: every new or updated dependency is validated openly, without an API
-// key: anonymous Context7 plus the public registry command of its ecosystem.
-// The Constitution declares it, the Playbook turns it into HCD-DEPS-01, and
-// /hcd-define and /hcd-fusion apply it.
 func TestHCDDeps(t *testing.T) {
 	const base = "../../infrastructure/templates/"
-	require := func(t *testing.T, body string, guards ...string) {
-		t.Helper()
-		for _, guard := range guards {
-			if !strings.Contains(body, guard) {
-				t.Errorf("falta %q", guard)
-			}
-		}
-	}
-	section := func(t *testing.T, body, start, end string) string {
-		t.Helper()
-		_, rest, found := strings.Cut(body, start)
-		if !found {
-			t.Fatalf("falta la sección %q", start)
-		}
-		rest, _, _ = strings.Cut(rest, end)
-		return rest
-	}
-
 	t.Run("constitucion", func(t *testing.T) {
 		body := readAll(t, base+"speckit-constitution-gen.md")
-		require(t, body, "**Versión:** 2.4.0")
-		policy := section(t, body, "### Política Context7", "\n### Cadencia")
-		require(t, policy, "#### Validación abierta", "sin clave", "`ctx7`", "429",
+		policy := requireSection(t, body, "### Política Context7")
+		open := requireSection(t, policy, "#### Validación abierta")
+		requireAll(t, open, "sin clave", "`ctx7`", "429 o no está disponible",
 			"go list -m -u", "npm view", "pip index versions", "mvn versions:display-dependency-updates",
 			"HCD-DEPS-01")
 	})
 
 	t.Run("playbook", func(t *testing.T) {
 		body := readAll(t, base+"hcd/hcd-playbook.md")
-		rule := section(t, body, "### HCD-DEPS-01. Vigencia de librerías", "\n## ")
-		require(t, rule, "Context7", "sin clave", "registro", "manifiesto", "lockfile", "§0")
-		require(t, body, "| §0 | HCD-DEPS-01 |")
+		rule := requireSection(t, body, "### HCD-DEPS-01. Vigencia de librerías")
+		requireAll(t, body, "| §0 | HCD-DEPS-01 |")
+		for field, guards := range map[string][]string{
+			"Descripción":  {"dependencia", "§0"},
+			"Ámbito":       {"manifiesto", "lockfile"},
+			"Comprobación": {"review"},
+			"Evidencia":    {"Antecedentes e impacto", "librería", "versión estable", "comando de registro ejecutado", "identificador de Context7", "motivo de indisponibilidad", "429"},
+			"Excepción":    {"Política Context7", "§0"},
+		} {
+			t.Run(field, func(t *testing.T) {
+				line := dependencyField(rule, field)
+				requireAll(t, line, guards...)
+				for _, guard := range guards {
+					incomplete := strings.ReplaceAll(line, guard, "")
+					mutated := strings.Replace(rule, line, incomplete, 1)
+					if strings.Contains(dependencyField(mutated, field), guard) {
+						t.Errorf("se aceptó %s sin %q", field, guard)
+					}
+				}
+				without := strings.Replace(rule, line, "", 1)
+				if dependencyField(without, field) != "" {
+					t.Errorf("se aceptó la regla sin %s", field)
+				}
+			})
+		}
 	})
 
 	t.Run("skills", func(t *testing.T) {
-		require(t, readAll(t, base+"hcd/hcd-define/SKILL.md"), "HCD-DEPS-01", "Context7")
-		require(t, readAll(t, base+"hcd/hcd-fusion/SKILL.md"), "HCD-DEPS-01")
+		for _, skill := range []string{"hcd-define", "hcd-fusion"} {
+			body := readAll(t, base+"hcd/"+skill+"/SKILL.md")
+			requireAll(t, body, "HCD-DEPS-01")
+			for _, line := range strings.Split(body, "\n") {
+				if !strings.Contains(line, "HCD-DEPS-01") || !strings.Contains(line, "Context7") {
+					continue
+				}
+				t.Errorf("%s debe remitir a la regla sin repetir la política", skill)
+			}
+		}
 	})
+}
+
+func dependencyField(rule, name string) string {
+	for _, line := range strings.Split(rule, "\n") {
+		if strings.HasPrefix(line, name+": ") {
+			return line
+		}
+	}
+	return ""
 }

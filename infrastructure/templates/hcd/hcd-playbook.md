@@ -264,10 +264,10 @@ Excepción: no puede relajar §16.1 de la Constitución.
 Origen: Playbook; remite a §16.1
 
 ### HCD-DEPS-01. Vigencia de librerías
-Descripción: Cada dependencia que una unidad añade o actualiza en un manifiesto o lockfile se valida de forma abierta, sin clave. Se consultan Context7 de forma anónima y el comando público del registro de su ecosistema, y se cita una versión estable concreta, nunca `latest`.
+Descripción: Para cada dependencia nueva o actualizada, aplica la Política Context7 de la §0 de la Constitución.
 Ámbito: unidades cuyo diff toca un manifiesto o lockfile (`go.mod`, `package.json`, `pyproject.toml`, `pom.xml`, `build.gradle`, archivos de bloqueo).
 Comprobación: review
-Evidencia: en «Antecedentes e impacto», librería, versión elegida, identificador de Context7 (o «Context7 no disponible: 429») y comando de registro ejecutado; `/hcd-fusion` lo contrasta con el diff.
+Evidencia: en «Antecedentes e impacto», cita la librería, la versión estable elegida, el comando de registro ejecutado y el identificador de Context7 o el motivo de indisponibilidad (por ejemplo, 429, 503 o tiempo de espera agotado).
 Excepción: no puede relajar la Política Context7 de la §0 de la Constitución.
 Origen: Playbook; remite a §0
 

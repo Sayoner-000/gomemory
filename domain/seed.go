@@ -147,11 +147,12 @@ var PinnedDocs = []PinnedDoc{
 		Title:    "Playbook HCD del proyecto",
 		Label:    "Playbook HCD",
 		Template: "hcd/hcd-playbook.md",
-		// Playbook HCD v2 con HCD-DEPS-01 (HCD-122). Las anteriores son la v2
+		// HCD-123: evidencia de indisponibilidad. Anteriores: HCD-DEPS-01 (HCD-122), v2
 		// con HCD-QUALITY-01..07 (HCD-120), la v2 sin reglas de calidad y la v1
 		// de la rama 045, nunca publicada.
-		DefaultSHA256: "2ba21b93b89dc8f659645d9269f6463f9daa7e42cd9237e1e46ed6d84b4475c4",
+		DefaultSHA256: "7b71397043def5ecd3b9e9a4beebee7a4322250e65ed37f7e95adcc7f1bc6737",
 		PreviousDefaultSHA256: []string{
+			"2ba21b93b89dc8f659645d9269f6463f9daa7e42cd9237e1e46ed6d84b4475c4",
 			"8bda95f63d4cb759d2fbd1571186c65dfe462ca479d1908c375bc98ab349b352",
 			"fd576035ef3f94b8c8f075998a06d9cf385b0d5433d2251f58d8fc8dc6a17cbe",
 			"a95745faa018d6114b7a85e74c9b3dcb119aa8a30a8e99ac782f38ed1f437cea",
