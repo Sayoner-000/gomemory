@@ -7,6 +7,11 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.76.1] - 2026-12-20
+
+### Fixed
+- Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria. (HCD-123).
+
 ## [v2.76.0] - 2026-12-20
 
 ### Added

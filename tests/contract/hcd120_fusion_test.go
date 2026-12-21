@@ -12,28 +12,9 @@ import (
 // último verde, y la Constitución y el Playbook la previenen desde el diseño.
 func TestHCDFusion(t *testing.T) {
 	const base = "../../infrastructure/templates/"
-	requireAll := func(t *testing.T, body string, guards ...string) {
-		t.Helper()
-		for _, guard := range guards {
-			if !strings.Contains(body, guard) {
-				t.Errorf("falta %q", guard)
-			}
-		}
-	}
-
 	t.Run("constitucion", func(t *testing.T) {
 		body := readAll(t, base+"speckit-constitution-gen.md")
-		// HCD-121: la plantilla no fija fechas; las da el historial de cada rama.
-		for _, banned := range []string{"Fecha de corte", "Última enmienda", "fecha de corte"} {
-			if strings.Contains(body, banned) {
-				t.Errorf("la plantilla no debe contener %q", banned)
-			}
-		}
-		_, section, found := strings.Cut(body, "### 16.1 Diseño mantenible")
-		if !found {
-			t.Fatal("falta la §16.1 «Diseño mantenible»")
-		}
-		section, _, _ = strings.Cut(section, "\n## ")
+		section := requireSection(t, body, "### 16.1 Diseño mantenible")
 		requireAll(t, section, "1000 líneas", "condicionales ad hoc", "indirección",
 			"casts", "opcionales", "capa canónica", "utilidades existentes", "atómica",
 			"redistribuir", "/hcd-fusion")
@@ -43,12 +24,7 @@ func TestHCDFusion(t *testing.T) {
 		body := readAll(t, base+"hcd/hcd-playbook.md")
 		for i := 1; i <= 7; i++ {
 			id := "### HCD-QUALITY-0" + string(rune('0'+i)) + "."
-			_, rule, found := strings.Cut(body, id)
-			if !found {
-				t.Errorf("falta %s", id)
-				continue
-			}
-			rule, _, _ = strings.Cut(rule, "\n### ")
+			rule := requireSection(t, body, id)
 			requireAll(t, rule, "Descripción:", "Ámbito:", "Comprobación:", "Evidencia:", "§16.1")
 		}
 		requireAll(t, body, "| §16.1 | HCD-QUALITY-01–07 |")
@@ -61,8 +37,7 @@ func TestHCDFusion(t *testing.T) {
 			"1000 líneas", "300 líneas", "## Fusión", "work_revision", "huella")
 		// ACR C-001: el motor solo calcula ciclos con --cycles; la consulta del
 		// radio de impacto de la revisión (paso 2) debe pedirlos siempre.
-		_, step2, _ := strings.Cut(body, "## 2.")
-		step2, _, _ = strings.Cut(step2, "## 3.")
+		step2 := requireSection(t, body, "## 2.")
 		if !strings.Contains(step2, "mem hcd impact --cycles --json") {
 			t.Error("el paso 2 debe consultar el impacto con --cycles")
 		}

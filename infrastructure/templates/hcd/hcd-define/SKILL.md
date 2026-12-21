@@ -10,7 +10,7 @@ Aplica las **Reglas comunes** de `hcd`; si no están en contexto, carga esa secc
 1. Abre `doc_path` y completa solo los `pending_checks` restantes (si la unidad viene de un plan aprobado con `--from-plan`, conserva la intención, el alcance y el checklist importados sin volver a descomponer):
    - **Intención** y **Alcance** (`Incluido:` y `Excluido:`).
    - **Hogar canónico** (opcional, solo `feature` y `evolution`): propón en el Alcance una línea `Hogar canónico: <capa, paquete o archivo>` que diga dónde vive la lógica nueva y qué utilidades existentes reutiliza (§16.1). El motor no la exige; `/hcd-fusion` la contrasta con el diff.
-   - **Dependencias** (solo si el alcance añade o actualiza librerías en un manifiesto o lockfile): valida cada una sin clave, con Context7 anónimo y con el comando público de su registro, y cita en «Antecedentes e impacto» la versión estable elegida y las fuentes (HCD-DEPS-01).
+   - **Dependencias**: si se añaden o actualizan librerías, aplica HCD-DEPS-01 del Playbook y registra la evidencia que exige.
    - **¿Qué pasa si no lo hacemos?** y **Alternativa más barata**: si la respuesta honesta es «nada» o hay una alternativa más barata, dilo a la persona antes de seguir.
    - **Reproducción** (solo `fix`): el comando o los pasos que hoy fallan.
    - **Historias** (solo carril `full`): `### US1. título`, una línea «Como…, quiero…, para…» y criterios `- C-01: Dado…, cuando…, entonces…`. Cada historia necesita al menos un criterio observable.

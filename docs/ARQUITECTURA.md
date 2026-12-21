@@ -4,6 +4,10 @@ Este documento resume, por versión y por unidad HCD, las piezas de código que 
 
 La [guía técnica](Guia-Tecnica_GOMEMORY-v2.76.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.76.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
 
+## Evidencia de dependencias (v2.76.1)
+
+HCD-123 centraliza la evidencia en `hcd-playbook.md`. Las skills remiten a HCD-DEPS-01 y `domain/seed.go` conserva la huella anterior para actualizar las plantillas sin sobrescribir personalizaciones.
+
 ## Constitución sin fechas y vigencia de librerías (v2.76.0)
 
 HCD-121 y HCD-122 solo cambian plantillas, huellas y pruebas contractuales. La plantilla de constitución (`speckit-constitution-gen.md`) sube a 2.4.0: ya no fija la fecha de corte ni la última enmienda, y la Política Context7 de la §0 añade la «Validación abierta», con Context7 anónimo y los comandos públicos de cada registro. El Playbook (`hcd-playbook.md`) añade HCD-DEPS-01 y su fila §0 en Engineering Guardrails, y las skills `hcd-define` y `hcd-fusion` la citan. `domain/seed.go` mueve las huellas vigentes de la constitución y del Playbook a `PreviousDefaultSHA256`, así que `mem update` actualiza solas las copias sin editar. `tests/contract/hcd122_deps_test.go` (`TestHCDDeps`) protege el contrato. El motor no impone la regla: no hay una puerta sobre los manifiestos sin la evidencia de un piloto.
