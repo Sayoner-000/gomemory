@@ -7,6 +7,11 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.76.2] - 2026-12-21
+
+### Fixed
+- `mem doctor` distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». `mem setup-mcp` respeta `CODEX_HOME` al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).
+
 ## [v2.76.1] - 2026-12-20
 
 ### Fixed
