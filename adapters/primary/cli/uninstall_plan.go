@@ -413,20 +413,33 @@ func removeBinaryFile(path, self string) error {
 		// Un ejecutable en uso no se borra, pero sí se renombra: se aparta a la
 		// carpeta temporal para que su ubicación quede libre en el acto.
 		aside := filepath.Join(os.TempDir(), fmt.Sprintf("mem-desinstalado-%d.exe", os.Getpid()))
-		if os.Rename(path, aside) == nil {
-			path = aside
-		}
-		// En Windows un proceso hijo sobrevive al padre: `cmd` espera a que
-		// este termine y entonces borra el ejecutable liberado.
-		cmd := exec.Command("cmd", "/c", "ping -n 3 127.0.0.1 >nul & del /f /q \""+path+"\"")
-		// Un directorio de trabajo heredado quedaría en uso mientras espera:
-		// el del proyecto no se podría borrar.
-		cmd.Dir = os.TempDir()
-		return cmd.Start()
+		return retireRunningBinary(path, aside, scheduleBinaryRemoval)
 	}
 	// Una copia recién ejecutada (identifyVersion) sigue bloqueada un instante
 	// en Windows: el borrado reintenta ese fallo transitorio (HCD-039).
 	return atomicfs.Remove(path)
+}
+
+func retireRunningBinary(path, aside string, schedule func(string) error) error {
+	// Replace reintenta bloqueos transitorios en Windows. Nunca diferir el
+	// borrado del original: podría pertenecer ya a otra instalación.
+	if err := atomicfs.Replace(path, aside); err != nil {
+		return fmt.Errorf("no se pudo apartar el ejecutable en uso: %w", err)
+	}
+	return schedule(aside)
+}
+
+func scheduleBinaryRemoval(path string) error {
+	// En Windows un proceso hijo sobrevive al padre: `cmd` espera a que
+	// este termine y entonces borra el ejecutable liberado.
+	cmd := exec.Command("cmd", "/c", "ping -n 3 127.0.0.1 >nul & del /f /q \""+filepath.Base(path)+"\"")
+	// Un directorio de trabajo heredado quedaría en uso mientras espera:
+	// el del proyecto no se podría borrar.
+	cmd.Dir = filepath.Dir(path)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
 }
 
 func sameFilePath(a, b string) bool {

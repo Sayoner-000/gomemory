@@ -11,6 +11,7 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - `mem doctor` distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». `mem setup-mcp` respeta `CODEX_HOME` al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).
+- En Windows, `mem uninstall --all` reintenta mover el ejecutable si está bloqueado temporalmente. Si no puede moverlo, informa del fallo en vez de programar el borrado de la ruta original. (HCD-127).
 
 ## [v2.76.1] - 2026-12-20
 
