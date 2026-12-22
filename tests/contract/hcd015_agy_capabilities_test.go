@@ -31,4 +31,15 @@ func TestHCD015AgyCapabilities(t *testing.T) {
 	if !strings.Contains(agy.CompactionUnavailable[domain.CompactionPostCompactChannel], "compactación") {
 		t.Error("falta el motivo de no avisar tras compactar")
 	}
+	// HCD-129: el aviso que deja Stop llega al turno siguiente por injectSteps
+	// de PreInvocation (comprobado en agy 1.6.1, docs/evidence/hcd129).
+	if !agy.Compaction[domain.CompactionAgentTurnChannel] {
+		t.Error("agy debe declarar el canal hacia el agente en el turno siguiente")
+	}
+	if _, sigue := agy.CompactionUnavailable[domain.CompactionAgentTurnChannel]; sigue {
+		t.Error("una capacidad soportada no lleva motivo de indisponibilidad")
+	}
+	if !strings.Contains(agy.CompactionUnavailable[domain.CompactionHumanChannel], "1.6.1") {
+		t.Error("el motivo del canal hacia la persona debe citar la versión observada")
+	}
 }
