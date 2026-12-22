@@ -548,17 +548,16 @@ func setupCodexGlobal(ref BinRef) bool {
 	codexConfigMu.Lock()
 	defer codexConfigMu.Unlock()
 
-	homeDir, err := os.UserHomeDir()
+	cfgPath, err := setup.CodexConfigPath()
 	if err != nil {
-		humanf("  ⚠ codex: no se pudo determinar el home: %v\n", err)
+		humanf("  ⚠ codex: no se pudo resolver config.toml: %v\n", err)
 		return false
 	}
-	codexDir := filepath.Join(homeDir, ".codex")
+	codexDir := filepath.Dir(cfgPath)
 	if err := os.MkdirAll(codexDir, 0755); err != nil {
 		humanf("  ⚠ codex: error al crear %s: %v\n", codexDir, err)
 		return false
 	}
-	cfgPath := filepath.Join(codexDir, "config.toml")
 	hooksPath := filepath.Join(codexDir, "hooks.json")
 
 	data, readErr := os.ReadFile(cfgPath)
@@ -617,7 +616,7 @@ func setupCodexGlobal(ref BinRef) bool {
 	}
 
 	if migrated == string(originalData) && !hooksConsolidated {
-		humanln("  ✓ codex: ~/.codex/config.toml ya tiene el registro global de gomemory")
+		humanln("  ✓ codex: config.toml ya tiene el registro global de gomemory")
 		return true
 	}
 
@@ -666,7 +665,7 @@ func setupCodexGlobal(ref BinRef) bool {
 		humanf("  ✓ codex: %d hook(s) del ciclo de gomemory registrado(s) en config.toml\n", hooksAdded)
 		humanln("  ○ codex: autoriza los hooks nuevos o actualizados en tu próxima sesión de Codex para que queden activos")
 	}
-	humanln("  ✓ codex: ~/.codex/config.toml actualizado con registro global (gomemory)")
+	humanln("  ✓ codex: config.toml actualizado con registro global (gomemory)")
 	return true
 }
 

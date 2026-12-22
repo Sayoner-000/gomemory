@@ -40,6 +40,7 @@ func TestMain(m *testing.M) {
 	anclarCachesDeGo()
 	_ = os.Setenv("HOME", home)
 	_ = os.Setenv("USERPROFILE", home) // Windows
+	_ = os.Unsetenv("CODEX_HOME")      // No heredar el perfil real en los subprocesos.
 
 	code := m.Run()
 

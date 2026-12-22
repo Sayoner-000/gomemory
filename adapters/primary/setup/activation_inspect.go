@@ -184,7 +184,7 @@ func inspectCodexServerConfig() domain.ActivationChannel {
 	}
 	if CodexGlobalRegistrationExists() {
 		ch.State = domain.StateOK
-		ch.Detail = "registro MCP global en ~/.codex/config.toml"
+		ch.Detail = "registro MCP global en " + codexConfigLabel()
 		return ch
 	}
 	ch.State = domain.StateMissing
@@ -204,12 +204,12 @@ func inspectCodexHooks() domain.ActivationChannel {
 	faltantes := CodexMissingLifecycleHooks()
 	if len(faltantes) == 0 {
 		ch.State = domain.StateOK
-		ch.Detail = "hooks de gomemory en ~/.codex/config.toml (" +
+		ch.Detail = "hooks de gomemory en " + codexConfigLabel() + " (" +
 			strings.Join(CodexLifecycleHookSubs(), ", ") + ")"
 		return ch
 	}
 	ch.State = domain.StateMissing
-	ch.Detail = "faltan hooks de gomemory en ~/.codex/config.toml: " + strings.Join(faltantes, ", ")
+	ch.Detail = "faltan hooks de gomemory en " + codexConfigLabel() + ": " + strings.Join(faltantes, ", ")
 	return ch
 }
 
@@ -250,7 +250,7 @@ func inspectCodexPlanEntry() domain.ActivationChannel {
 	}
 	if CodexHookInstalado(h) {
 		ch.State = domain.StateOK
-		ch.Detail = "hook " + h.Event + " → mem hook " + h.Sub + " en ~/.codex/config.toml"
+		ch.Detail = "hook " + h.Event + " → mem hook " + h.Sub + " en " + codexConfigLabel()
 		return ch
 	}
 	// Presente pero sin --agent codex (instalación anterior a HCD-077): sigue
@@ -268,7 +268,7 @@ func inspectCodexPlanEntry() domain.ActivationChannel {
 		}
 	}
 	ch.State = domain.StateMissing
-	ch.Detail = "falta el hook " + h.Event + " (mem hook " + h.Sub + ") en ~/.codex/config.toml"
+	ch.Detail = "falta el hook " + h.Event + " (mem hook " + h.Sub + ") en " + codexConfigLabel()
 	return ch
 }
 

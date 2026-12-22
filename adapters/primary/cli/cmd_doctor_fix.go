@@ -46,6 +46,7 @@ func collectDoctorState(deps *Deps, root string) doctorState {
 	st := doctorState{deps: deps, root: root}
 	st.home, _ = os.UserHomeDir()
 	st.report = usecases.BuildActivationReport(setup.NewActivationInspector(), root)
+	setup.CheckCodexHookTrust(st.report.Channels)
 	st.openCode = inspectOpenCode()
 	// Un plugin de OpenCode que no carga ya cuenta en report.Problems(): el
 	// inspector marca outdated los canales que sostiene (contrato 019).
