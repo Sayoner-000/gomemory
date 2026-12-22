@@ -7,6 +7,9 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Al terminar, `/hcd-fusion` ofrece una revisión externa del diff: No (por defecto), ADM, ACR o ambas. La pregunta incluye una nota que explica las siglas y qué hace cada revisión. Solo pregunta si la fusión se ejecutó, no lanza nada sin confirmación y el motor no la exige para cerrar. El resultado se anota en la línea `Revisión externa:` del informe (HCD-133).
+
 ## [v2.77.0] - 2026-12-22
 
 ### Added
