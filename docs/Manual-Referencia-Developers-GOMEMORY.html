@@ -303,6 +303,51 @@
     .cover-meta { grid-template-columns: 1fr; }
     .glossary-card { grid-template-columns: 1fr; gap: 6px; }
   }
+
+/* Historial de versiones: última parte de la hoja, antes del cierre */
+.history{padding-top:48px;padding-bottom:44px;break-inside:auto}
+.history h2{font-family:var(--display);font-weight:900;font-size:clamp(20pt,3vw,26pt);line-height:1.1;letter-spacing:-.02em;color:var(--ink);margin:0}
+.history h2 + p{font-size:9.5pt;color:var(--soft);max-width:70ch;margin:8px 0 22px}
+.history dl{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0;border-top:2px solid var(--ink);font-size:9pt;line-height:1.6}
+.history dt,.history dd{margin:0;padding:13px 0;border-bottom:1px solid var(--line)}
+.history dt{max-width:218px;padding-right:28px;color:var(--soft);font-variant-numeric:tabular-nums}
+.history dt strong{font-family:var(--display);font-size:10.5pt;font-weight:800;color:var(--ink)}
+.history dt:first-of-type strong{color:var(--cyan-ink)}
+.history dd{color:var(--slate)}
+.history dd code{overflow-wrap:anywhere}
+.history:has(+ .hist-note){padding-bottom:0}
+.hist-note{margin:22px 0 0;font-size:9pt}
+.hist-note p{font-size:9pt;color:var(--soft);max-width:78ch;margin:0}
+@media (max-width:600px){
+  .history dl{grid-template-columns:minmax(0,1fr)}
+  .history dt{max-width:none;border-bottom:0;padding:14px 0 0}
+  .history dd{padding:4px 0 14px}
+}
+/* El PDF no compone la máscara del anillo y lo pintaría macizo */
+@media print{.history dt,.history dd{break-inside:avoid}.chapter::before,.chapter::after{display:none}}
+/* Rutas y comandos conservan sus mayúsculas y minúsculas */
+.code-head span,th code{text-transform:none}
+
+.cover-meta code,.chapter h2 code{background:rgba(255,255,255,.12);color:var(--glow)}
+.card-title{display:block;position:relative;padding-left:17px}
+.card-title::before{position:absolute;left:0;top:.2em}
+.section-header h3{display:block;position:relative;padding-left:21px}
+.section-header h3::before{position:absolute;left:0;top:.2em}
+.toc{gap:2px}
+.toc a{padding:5px 6px}
+.lbl-hooks{fill:var(--cyan-ink)}
+.lbl-mcp{fill:var(--violet-ink)}
+@media screen and (max-width:800px){
+  .printbar{padding:8px 12px;gap:10px}
+  .toc{display:none}
+  .pb-actions{margin-left:auto}
+  .chapter::before{display:none}
+  .chapter::after{opacity:.3}
+  .chapter{padding-top:28px}
+  .diagram-box,.metro{overflow-x:auto}
+  .diagram-box svg,.metro svg{min-width:760px}
+  .diagram-caption{text-align:left}
+}
 </style>
 </head>
 <body>
@@ -311,16 +356,16 @@
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-logo"></div>
-    <span class="brand-name">gomemory <span>v2.76.2</span></span>
+    <span class="brand-name">gomemory <span>v2.77.0</span></span>
   </a>
   <nav class="toc" aria-label="Capítulos">
-    <a href="#cap-1"><span>01</span> Puntos Clave</a>
-    <a href="#cap-2"><span>02</span> La Espec en Palabras</a>
-    <a href="#cap-3"><span>03</span> Desencadenamiento</a>
-    <a href="#cap-4"><span>04</span> stdio vs HTTP/SSE</a>
-    <a href="#cap-5"><span>05</span> Hooks vs Events</a>
-    <a href="#cap-6"><span>06</span> Diálogo y Glosario</a>
-    <a href="#anexo-grafos"><span>A1</span> Grafos de Código</a>
+    <a href="#cap-1"><span>01</span> Piezas principales</a>
+    <a href="#cap-2"><span>02</span> Definir el alcance</a>
+    <a href="#cap-3"><span>03</span> Ejecución</a>
+    <a href="#cap-4"><span>04</span> Transporte MCP</a>
+    <a href="#cap-5"><span>05</span> Eventos y hooks</a>
+    <a href="#cap-6"><span>06</span> Guion y glosario</a>
+    <a href="#anexo-grafos"><span>A1</span> Grafos de código</a>
   </nav>
   <div class="pb-actions">
     <button class="pb-btn" id="themeBtn">Tema</button>
@@ -337,7 +382,7 @@
       <h1>gomemory: <span>Memoria, protocolos y hooks</span></h1>
       <div class="accent"></div>
       <p class="desc">
-        Referencia técnica de gomemory para equipos de desarrollo. Describe la persistencia en SQLite fuera de Git, la definición de alcance en HCD, el flujo de ejecución en cada agente, los transportes MCP (<code>stdio</code>, <code>SSE</code> y <code>HTTP</code>), la relación entre eventos del cliente y hooks del binario, y la comparativa de los tres grafos de código junto con la regla <code>graph-before-grep</code>.
+        Referencia técnica de gomemory para equipos de desarrollo. Explica dónde se guarda la memoria, cómo se define y verifica un cambio con HCD, qué ocurre en cada agente al enviar un prompt y cómo se consultan los grafos de código. El capítulo 6 reúne un guion para presentarlo y un glosario.
       </p>
       <div class="cover-meta">
         <div>
@@ -346,7 +391,7 @@
         </div>
         <div>
           <strong>Formato:</strong>
-          <p>HTML interactivo con diagramas SVG e impresión directa a PDF A4</p>
+          <p>HTML con diagramas SVG, con impresión a PDF A4</p>
         </div>
       </div>
     </div>
@@ -359,62 +404,78 @@
         <div class="dropnum">1</div>
         <div>
           <h2>Qué aporta al proyecto: <span>piezas principales</span></h2>
-          <p class="pg-sub">Almacenamiento local fuera de Git, presupuesto de contexto, comprobaciones en HCD y revisión sin historial.</p>
+          <p class="pg-sub">Qué guarda gomemory, cuánto contexto envía y cómo comprueba el trabajo del agente.</p>
         </div>
       </div>
     </article>
 
     <p class="lead">
-      Los agentes de código empiezan cada sesión sin recordar las anteriores: ni por qué se descartó una librería la semana pasada, ni cómo se corrigió un fallo intermitente, ni qué convenciones sigue el repositorio. Sin una base local, toca repetir esas explicaciones en cada conversación y volver a pagar esos tokens.
+      Los agentes de código empiezan cada sesión sin recordar las anteriores. No saben por qué se descartó una librería la semana pasada ni cómo se corrigió un fallo intermitente. Alguien tiene que volver a explicarlo en cada conversación, con el coste en tiempo y tokens que eso supone. gomemory guarda ese conocimiento en una base local y lo entrega al empezar.
     </p>
 
     <div class="grid g2">
       <div class="card azure">
         <div class="card-title">Memoria persistente fuera de Git</div>
         <div class="card-body">
-          <p>Las memorias se guardan en una base SQLite local en <code>~/.local/share/gomemory</code> (macOS/Linux) o <code>%LOCALAPPDATA%\gomemory</code> (Windows). En el repositorio solo vive <code>.memory/</code>, ignorado por Git.</p>
-          <p>Cada entrada tiene tipo (<code>architecture</code>, <code>decision</code>, <code>bugfix</code>, <code>pattern</code>, <code>learning</code>) y se indexa con <strong>SQLite FTS5 + BM25</strong> y relaciones en el grafo de sinapsis.</p>
+          <p>Las memorias se guardan en una base SQLite local, en <code>~/.local/share/gomemory</code> (macOS/Linux) o <code>%LOCALAPPDATA%\gomemory</code> (Windows). En el repositorio solo queda <code>.memory/</code>, que Git ignora.</p>
+          <p>Cada entrada tiene tipo (<code>architecture</code>, <code>decision</code>, <code>bugfix</code>, <code>pattern</code>, <code>learning</code>) y se indexa con <strong>SQLite FTS5 y BM25</strong>. Las memorias relacionadas se enlazan entre sí en el grafo de sinapsis.</p>
         </div>
       </div>
 
       <div class="card mint">
         <div class="card-title">Presupuesto de contexto y compresión</div>
         <div class="card-body">
-          <p>El arranque y <code>get_context</code> respetan un tope de caracteres (~3.000 a 4.200 caracteres en el primer prompt) para no llenar la ventana del modelo.</p>
-          <p>Con <code>mem pack</code> y el hook <code>tool-output</code>, las salidas largas de herramientas se comprimen manteniendo el original disponible por referencia.</p>
+          <p>El arranque y <code>get_context</code> respetan un tope de caracteres, de entre 3.000 y 4.200 aproximadamente en el primer prompt. Así queda ventana libre para el trabajo.</p>
+          <p>El hook <code>tool-output</code> comprime las salidas largas de las herramientas. El original se conserva y se recupera por referencia con <code>mem pack</code>.</p>
         </div>
       </div>
 
       <div class="card violet">
         <div class="card-title">Flujo HCD (Harness Continual Dev)</div>
         <div class="card-body">
-          <p>Tiene dos carriles (<em>fast</em> y <em>full</em>) y aplica TDD: cuando el tipo de unidad es <code>fix</code>, el motor exige registrar primero el fallo de la prueba (<code>--expect-fail</code>) antes de aceptar el arreglo.</p>
-          <p>Una tarea solo pasa a verificada cuando el comando de prueba devuelve código 0 al ejecutarlo con <code>mem hcd verify</code>.</p>
+          <p>HCD lleva cada cambio, o unidad, por uno de dos carriles: Vía rápida (<em>fast</em>) o ceremonia completa (<em>full</em>). En una unidad de tipo <code>fix</code>, el motor exige registrar el fallo de la prueba (<code>--expect-fail</code>) antes de aceptar el arreglo.</p>
+          <p>Una tarea queda verificada cuando <code>mem hcd verify</code> ejecuta su comando y este termina con código 0. Lo que no se puede automatizar se registra como evidencia manual. Si el código cambia después, la evidencia caduca.</p>
         </div>
       </div>
 
       <div class="card amber">
         <div class="card-title">Revisión sin contexto: subagente Splash</div>
         <div class="card-body">
-          <p>Cuando el mismo agente que escribió una propuesta la revisa, arrastra los supuestos de la conversación. Para evitarlo, gomemory incluye el subagente <strong>splash</strong>.</p>
-          <p>Splash se ejecuta en modo de solo lectura, sin memorias del proyecto ni herramientas MCP, y comprueba el documento únicamente contra los archivos del repositorio.</p>
+          <p>Un agente que revisa su propia propuesta arrastra los supuestos de la conversación. Para evitarlo, gomemory incluye el subagente <strong>splash</strong>.</p>
+          <p>Splash es de solo lectura. Arranca sin memorias del proyecto ni herramientas MCP y contrasta el documento con los archivos del repositorio. Cada unidad admite una ronda completa; las siguientes, con <code>--recheck</code>, solo comprueban los hallazgos abiertos.</p>
+        </div>
+      </div>
+
+      <div class="card violet">
+        <div class="card-title">HCD Fusión: revisión de mantenibilidad (<code>/hcd-fusion</code>)</div>
+        <div class="card-body">
+          <p>Un cambio puede pasar todas las pruebas y empeorar el código. Desde la v2.75.0, <code>/hcd-fusion</code> revisa el diff antes del cierre con la §16.1 «Diseño mantenible» de la Constitución y las reglas HCD-QUALITY-01 a 07.</p>
+          <p>Cada hallazgo se convierte en una tarea o en un rechazo justificado. El informe queda en la sección <code>## Fusión</code> del documento. Desde la v2.77.0 el motor lo exige (HCD-131): <code>next_action</code> pide <code>hcd-fusion</code> con todo en verde, y <code>analyze</code> y <code>close</code> bloquean sin una sección vigente.</p>
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">Impacto y dependencias</div>
+        <div class="card-body">
+          <p><code>mem hcd impact</code> muestra las pruebas afectadas por el diff, quién depende de un símbolo y, con <code>--cycles</code>, los ciclos de importación. Solo lee.</p>
+          <p>La regla HCD-DEPS-01 (v2.76.0) se aplica cuando cambia una dependencia: el agente consulta Context7 y contrasta la versión estable con el registro público.</p>
         </div>
       </div>
 
       <div class="card azure">
-        <div class="card-title">Idioma del proyecto en caliente (<code>es</code> / <code>en</code>)</div>
+        <div class="card-title">Idioma del proyecto (<code>es</code> / <code>en</code>)</div>
         <div class="card-body">
-          <p>Desde v2.52.0 (HCD-056), las plantillas, memorias iniciales, bloques de contexto y avisos de hooks están disponibles en español (<code>es</code>) e inglés (<code>en</code>).</p>
-          <p>Se elige durante <code>mem install --lang es|en</code> o se cambia en cualquier momento con <code>mem lang [es|en]</code> sin reiniciar el servidor MCP ni la sesión del agente.</p>
+          <p>Las plantillas, las memorias iniciales, el contexto y los avisos de los hooks están disponibles en español (<code>es</code>) e inglés (<code>en</code>) desde la v2.52.0.</p>
+          <p>Elige el idioma al instalar, con <code>mem install --lang es|en</code>, o cámbialo cuando quieras con <code>mem lang [es|en]</code>. No hace falta reiniciar el servidor MCP ni la sesión del agente.</p>
         </div>
       </div>
 
       <div class="card mint">
-        <div class="card-title">Supertool <code>expand</code> en los cuatro agentes</div>
+        <div class="card-title">Guardarraíles con <code>mem expand</code></div>
         <div class="card-body">
-          <p>El estado y los interruptores de <code>mem expand</code> (<code>status</code>, <code>on</code>, <code>off</code>) cubren Claude Code, OpenAI Codex, Antigravity CLI (<code>agy</code>) y OpenCode (HCD-055).</p>
-          <p>Las reglas de pre-tool (<code>destructive-shell</code>, <code>graph-before-grep</code>, <code>native-read-over-shell</code> y <code>native-edit-over-scripts</code>) y la compactación de salidas operan bajo un presupuesto de 150 ms.</p>
-          <p>Desde la v2.54, <code>graph-before-grep</code> calcula la cobertura del grafo para la ruta que busca el comando, también en otros repositorios, y <code>native-read-over-shell</code> bloquea leer código por consola. En Codex, sin lectura nativa, las dos avisan en lugar de bloquear.</p>
+          <p><code>mem expand</code> revisa lo que el agente va a ejecutar. Funciona en Claude Code, OpenAI Codex, Antigravity CLI (<code>agy</code>) y OpenCode, y se controla con <code>status</code>, <code>on</code> y <code>off</code>.</p>
+          <p>Incluye cuatro reglas que actúan antes de cada herramienta: <code>destructive-shell</code>, <code>graph-before-grep</code>, <code>native-read-over-shell</code> y <code>native-edit-over-scripts</code>. Cada decisión tiene un presupuesto de 150 ms.</p>
+          <p>Las reglas también se aplican cuando el comando apunta a otro repositorio. En Codex, que no tiene lectura nativa, <code>graph-before-grep</code> y <code>native-read-over-shell</code> avisan en lugar de bloquear.</p>
         </div>
       </div>
     </div>
@@ -425,14 +486,14 @@
         <div class="dropnum">2</div>
         <div>
           <h2>El papel de quien desarrolla: <span>definir el alcance</span></h2>
-          <p class="pg-sub">La persona define el problema y los límites; el agente propone e implementa los pasos dentro de ese marco.</p>
+          <p class="pg-sub">Tú defines el problema y los límites. El agente propone los pasos y los implementa dentro de ese marco.</p>
         </div>
       </div>
     </article>
 
     <div class="infobox violet">
       <span class="lbl">Criterio de uso</span>
-      <strong>Quién fija los límites:</strong> No hace falta escribir pseudocódigo ni plantillas largas. Basta con indicar qué problema se quiere resolver, cómo se comprobará el resultado y qué partes del código quedan fuera del cambio.
+      <strong>Qué necesita saber el agente:</strong> qué problema quieres resolver, cómo se comprobará el resultado y qué partes del código quedan fuera del cambio. No hace falta escribir pseudocódigo ni rellenar plantillas largas.
     </div>
 
     <div class="table-wrap">
@@ -440,30 +501,30 @@
         <thead>
           <tr>
             <th>Etapa</th>
-            <th>Lo que indica la persona</th>
-            <th>Lo que ejecuta gomemory y el agente</th>
+            <th>Lo que indicas tú</th>
+            <th>Lo que hacen gomemory y el agente</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>1. Objetivo</strong></td>
-            <td>Describe el cambio esperado: <em>"Necesito que el endpoint /status devuelva el uptime del servicio"</em>.</td>
+            <td>Describes el cambio esperado: <em>"Necesito que el endpoint /status devuelva el uptime del servicio"</em>.</td>
             <td>Crea la unidad <code>hcd/HCD-NNN-slug.md</code>, la asocia a la sesión activa y asigna el carril (<em>fast</em> o <em>full</em>).</td>
           </tr>
           <tr>
             <td><strong>2. Fuera de alcance</strong></td>
-            <td>Declara qué entra y qué <strong>no se debe tocar</strong>: <em>"No modifiques la autenticación ni actualices dependencias"</em>.</td>
-            <td>Guarda las exclusiones en la definición de la unidad para acotar las tareas siguientes.</td>
+            <td>Declaras qué entra y qué <strong>no se debe tocar</strong>: <em>"No modifiques la autenticación ni actualices dependencias"</em>.</td>
+            <td>Guarda las exclusiones en la definición. Las tareas deben respetarlas.</td>
           </tr>
           <tr>
             <td><strong>3. Aclaración</strong></td>
-            <td>Responde las preguntas abiertas en <code>/hcd-clarify</code> (una pregunta a la vez).</td>
+            <td>Respondes las preguntas de <code>/hcd-clarify</code>, una a la vez.</td>
             <td>Registra las respuestas en el documento y cierra los puntos abiertos antes de pasar a tareas.</td>
           </tr>
           <tr>
             <td><strong>4. Aprobación</strong></td>
-            <td>En la ceremonia completa, revisa la definición y la aprueba con <code>/hcd-approve</code>.</td>
-            <td>Guarda la cita de aprobación ligada al hash del documento; si la definición cambia después, invalida la aprobación anterior.</td>
+            <td>En la ceremonia completa, revisas la definición y la apruebas con <code>/hcd-approve</code>. En los dos carriles apruebas el cierre.</td>
+            <td>Guarda tu respuesta literal junto con la revisión de la definición. Si esta cambia después, la aprobación deja de valer.</td>
           </tr>
         </tbody>
       </table>
@@ -472,13 +533,13 @@
     <!-- EL METRO OFICIAL HCD -->
     <div class="section-header">
       <h3>El recorrido de una unidad HCD en el motor</h3>
-      <p>Línea de metro de start a closed con sus estaciones de control y verificación</p>
+      <p>Los pasos de una unidad, de <code>start</code> a <code>closed</code>, y los puntos en los que se te pide una aprobación</p>
     </div>
 
     <div class="metro">
       <svg viewBox="0 0 1080 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mt-title mt-desc">
         <title id="mt-title">Recorrido de una unidad HCD</title>
-        <desc id="mt-desc">Línea de metro de start a closed. La Vía rápida va recta de clarify a tasks; la ceremonia completa se desvía por approve y slice. approve y close son tus aprobaciones. Si cambia el código, el motor vuelve a verify; si cambia la definición, vuelve a approve.</desc>
+        <desc id="mt-desc">Línea de metro de start a closed. La Vía rápida va recta de clarify a tasks; la ceremonia completa se desvía por approve y slice. Después de verify, /hcd-fusion revisa el diff antes de close. approve y close son tus aprobaciones. Si cambia el código, el motor vuelve a verify; si cambia la definición, vuelve a approve.</desc>
         <defs>
           <linearGradient id="mtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient>
           <marker id="mtArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mt-back-head" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -488,18 +549,18 @@
         <text x="28" y="38" class="mt-zone-t">Defines</text><text x="28" y="57" class="mt-zone-s">lo redacta una persona o el agente</text>
         <text x="696" y="38" class="mt-zone-t">Construyes y demuestras</text><text x="696" y="57" class="mt-zone-s">el motor ejecuta las pruebas y registra</text>
         <path d="M50,250 L240,250" class="mt-trunk"/>
-        <path d="M620,250 L1030,250" class="mt-trunk"/>
+        <path d="M620,250 L1042,250" class="mt-trunk"/>
         <path d="M240,250 C310,250 310,140 380,140 L480,140 C550,140 550,250 620,250" class="mt-full"/>
         <path d="M240,250 L620,250" class="mt-fast"/>
         <text x="430.0" y="280" text-anchor="middle" class="mt-lane fast">Vía rápida: recta, sin approve ni slice</text>
         <text x="296" y="150" text-anchor="end" class="mt-lane full">Ceremonia completa</text>
-        <path d="M935,232 C935,168 835,168 835,230" class="mt-back" marker-end="url(#mtArrow)"/>
-        <text x="885.0" y="158" text-anchor="middle" class="mt-back-t">si cambia el código,</text>
-        <text x="885.0" y="174" text-anchor="middle" class="mt-back-t">la evidencia caduca</text>
-        <path d="M735,232 C735,20 380,20 380,110" class="mt-back" marker-end="url(#mtArrow)"/>
-        <text x="557.5" y="44" text-anchor="middle" class="mt-back-t">si cambia la definición, vuelve a approve</text>
+        <path d="M968,232 C968,168 806,168 806,230" class="mt-back" marker-end="url(#mtArrow)"/>
+        <text x="887" y="158" text-anchor="middle" class="mt-back-t">si cambia el código,</text>
+        <text x="887" y="174" text-anchor="middle" class="mt-back-t">la evidencia caduca</text>
+        <path d="M722,232 C722,20 380,20 380,110" class="mt-back" marker-end="url(#mtArrow)"/>
+        <text x="535" y="44" text-anchor="middle" class="mt-back-t">si cambia la definición, vuelve a approve</text>
         <circle cx="50" cy="250" r="9" class="mt-start"/>
-        <text x="50" y="288" text-anchor="middle" class="mt-name">start</text><text x="50" y="307" text-anchor="middle" class="mt-cond">/hcd con tipo</text><text x="50" y="322" text-anchor="middle" class="mt-cond">y carril</text>
+        <text x="50" y="288" text-anchor="middle" class="mt-name">start</text><text x="50" y="307" text-anchor="middle" class="mt-cond">/hcd: tipo</text><text x="50" y="322" text-anchor="middle" class="mt-cond">y carril</text>
         <circle cx="145" cy="250" r="11" class="mt-st"/>
         <text x="145" y="288" text-anchor="middle" class="mt-name">define</text><text x="145" y="307" text-anchor="middle" class="mt-cond">secciones</text><text x="145" y="322" text-anchor="middle" class="mt-cond">completas</text>
         <circle cx="240" cy="250" r="11" class="mt-st"/>
@@ -510,14 +571,14 @@
         <text x="480" y="180" text-anchor="middle" class="mt-name">slice</text><text x="480" y="198" text-anchor="middle" class="mt-cond">VS-NN con</text><text x="480" y="213" text-anchor="middle" class="mt-cond">tareas y C-NN</text>
         <circle cx="620" cy="250" r="11" class="mt-st"/>
         <text x="620" y="288" text-anchor="middle" class="mt-name">tasks</text><text x="620" y="307" text-anchor="middle" class="mt-cond">checklist</text><text x="620" y="322" text-anchor="middle" class="mt-cond">N. → prueba</text>
-        <circle cx="735" cy="250" r="11" class="mt-st"/>
-        <text x="735" y="288" text-anchor="middle" class="mt-name">implement</text><text x="735" y="307" text-anchor="middle" class="mt-cond">rojo (si es fix)</text><text x="735" y="322" text-anchor="middle" class="mt-cond">y el cambio</text>
-        <circle cx="835" cy="250" r="11" class="mt-st"/>
-        <text x="835" y="288" text-anchor="middle" class="mt-name">verify</text><text x="835" y="307" text-anchor="middle" class="mt-cond">evidencia</text><text x="835" y="322" text-anchor="middle" class="mt-cond">vigente</text>
-        <g transform="translate(920.5,230) scale(.74)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/><ellipse cx="13" cy="27" rx="3" ry="6" fill="#fff" opacity=".35"/></g>
-        <text x="935" y="288" text-anchor="middle" class="mt-name">close</text><text x="935" y="307" text-anchor="middle" class="mt-cond">analyze limpio</text><text x="935" y="322" text-anchor="middle" class="mt-cond">y tu cita</text>
-        <circle cx="1030" cy="250" r="15" class="mt-end"/><path d="M1024,250 l4,4.5 l8,-9" class="mt-check"/>
-        <text x="1030" y="288" text-anchor="middle" class="mt-name">closed</text><text x="1030" y="307" text-anchor="middle" class="mt-cond">unidad</text><text x="1030" y="322" text-anchor="middle" class="mt-cond">liberada</text>
+        <circle cx="722" cy="250" r="11" class="mt-st"/>
+        <text x="722" y="288" text-anchor="middle" class="mt-name">implement</text><text x="722" y="307" text-anchor="middle" class="mt-cond">rojo (si es fix)</text><text x="722" y="322" text-anchor="middle" class="mt-cond">y el cambio</text>
+        <circle cx="806" cy="250" r="11" class="mt-st"/>
+        <text x="806" y="288" text-anchor="middle" class="mt-name">verify</text><text x="806" y="307" text-anchor="middle" class="mt-cond">evidencia</text><text x="806" y="322" text-anchor="middle" class="mt-cond">vigente</text><circle cx="886" cy="250" r="11" class="mt-st"/><text x="886" y="288" text-anchor="middle" class="mt-name">fusion</text><text x="886" y="307" text-anchor="middle" class="mt-cond">revisión</text><text x="886" y="322" text-anchor="middle" class="mt-cond">del diff</text>
+        <g transform="translate(953.5,230) scale(.74)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/><ellipse cx="13" cy="27" rx="3" ry="6" fill="#fff" opacity=".35"/></g>
+        <text x="968" y="288" text-anchor="middle" class="mt-name">close</text><text x="968" y="307" text-anchor="middle" class="mt-cond">analyze limpio</text><text x="968" y="322" text-anchor="middle" class="mt-cond">y tu cita</text>
+        <circle cx="1042" cy="250" r="15" class="mt-end"/><path d="M1036,250 l4,4.5 l8,-9" class="mt-check"/>
+        <text x="1042" y="288" text-anchor="middle" class="mt-name">closed</text><text x="1042" y="307" text-anchor="middle" class="mt-cond">unidad</text><text x="1042" y="322" text-anchor="middle" class="mt-cond">liberada</text>
         <g transform="translate(20,375) scale(.42)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/></g><text x="44" y="390" class="mt-leg">tu aprobación</text>
         <line x1="158" y1="386" x2="190" y2="386" class="mt-trunk"/><text x="200" y="390" class="mt-leg">ambos carriles</text>
         <line x1="320" y1="386" x2="352" y2="386" class="mt-fast"/><text x="362" y="390" class="mt-leg">Vía rápida</text>
@@ -525,6 +586,7 @@
         <line x1="680" y1="386" x2="712" y2="386" class="mt-back"/><text x="722" y="390" class="mt-leg">el motor te devuelve a un paso anterior</text>
       </svg>
     </div>
+    <p><strong>fusion</strong> es la revisión de mantenibilidad que hace <code>/hcd-fusion</code>. En la ceremonia completa se ejecuta siempre. En la Vía rápida, solo si el diff da alguna señal: un archivo de más de 1000 líneas, un ciclo de importación o más de 300 líneas nuevas de producción. Aun sin señales, el motor exige la sección <code>## Fusión</code> con la omisión y su motivo.</p>
 
     <!-- CAPÍTULO 3: EL DIAGRAMA DE DESENCADENAMIENTO ORIGINAL -->
     <article class="chapter" id="cap-3" style="--rx: 10%; --rot: 40deg;">
@@ -532,13 +594,13 @@
         <div class="dropnum">3</div>
         <div>
           <h2>Ejecución en el agente: <span>hooks, MCP y subagentes</span></h2>
-          <p class="pg-sub">Recorrido desde el prompt inicial hasta los hooks de ciclo de vida, el servidor MCP y el núcleo en Go.</p>
+          <p class="pg-sub">Qué ocurre desde que envías un prompt hasta que responde el núcleo en Go.</p>
         </div>
       </div>
     </article>
 
     <p class="lead">
-      Cuando la persona envía un prompt o un comando en cualquiera de los cuatro agentes, la interacción con gomemory circula por dos vías: los hooks de ciclo de vida y el servidor MCP sobre <code>stdio</code>.
+      Cuando envías un prompt en cualquiera de los cuatro agentes, gomemory participa por dos vías: los hooks de ciclo de vida, que el agente ejecuta de forma automática, y el servidor MCP sobre <code>stdio</code>, al que el agente llama cuando lo necesita.
     </p>
 
     <!-- EL GRÁFICO EXACTO DEL INICIO: DIAGRAMA DE FLUJO DE DESENCADENAMIENTO -->
@@ -567,11 +629,11 @@
         <!-- Flechas divergentes -->
         <path d="M350 160 L240 200" fill="none" stroke="#22e3f7" stroke-width="2.5"/>
         <polygon points="236,194 233,204 244,200" fill="#22e3f7"/>
-        <text x="270" y="175" fill="#6fe3fb" font-family="'DM Sans', sans-serif" font-weight="700" font-size="10.5">Lifecycle Hooks</text>
+        <text x="272" y="180" text-anchor="end" class="lbl-hooks" font-family="'DM Sans', sans-serif" font-weight="700" font-size="10.5">Lifecycle Hooks</text>
 
         <path d="M610 160 L720 200" fill="none" stroke="#c2b6ff" stroke-width="2.5"/>
         <polygon points="716,200 727,204 724,194" fill="#c2b6ff"/>
-        <text x="690" y="175" fill="#c2b6ff" font-family="'DM Sans', sans-serif" font-weight="700" font-size="10.5">MCP sobre stdio</text>
+        <text x="688" y="180" class="lbl-mcp" font-family="'DM Sans', sans-serif" font-weight="700" font-size="10.5">MCP sobre stdio</text>
 
         <!-- SUBGRAFO 1: LIFECYCLE HOOKS -->
         <rect x="40" y="205" width="410" height="155" rx="12" fill="url(#hookGrad)" stroke="#006d8a" stroke-width="1.5"/>
@@ -616,7 +678,7 @@
         <rect x="300" y="478" width="360" height="36" rx="8" fill="#211a4d" stroke="#ff8fa3" stroke-width="1.5"/>
         <text x="480" y="501" fill="#ff9cb0" font-family="'DM Sans', sans-serif" font-weight="800" font-size="11.5" text-anchor="middle">3. SUBAGENTE SPLASH (Revisión ciega sin memoria)</text>
       </svg>
-      <div class="diagram-caption">Figura 3.1: Diagrama de flujo exacto del desencadenamiento en el harness: bifurcación entre Lifecycle Hooks y herramientas MCP hacia el motor central.</div>
+      <div class="diagram-caption">Figura 3.1: Las dos vías por las que un prompt llega al motor: hooks de ciclo de vida y herramientas MCP.</div>
     </div>
 
     <!-- CAPÍTULO 4 -->
@@ -625,13 +687,13 @@
         <div class="dropnum">4</div>
         <div>
           <h2>Transporte MCP: <span>stdio frente a HTTP y SSE</span></h2>
-          <p class="pg-sub">Diferencias operativas entre tuberías de entrada/salida estándar y conexiones de red para agentes locales.</p>
+          <p class="pg-sub">Cuándo conviene usar tuberías del sistema operativo y cuándo una conexión de red.</p>
         </div>
       </div>
     </article>
 
     <p class="lead">
-      El protocolo <strong>Model Context Protocol (MCP)</strong> define cómo el agente invoca herramientas y lee recursos. El transporte elegido determina si la comunicación ocurre entre procesos locales o a través de un socket de red.
+      El protocolo <strong>Model Context Protocol (MCP)</strong> define cómo el agente invoca herramientas y lee recursos. El transporte determina si se comunican dos procesos locales o si los mensajes viajan por la red.
     </p>
 
     <!-- GRÁFICO COMPARATIVA STDIO VS HTTP/SSE -->
@@ -665,7 +727,7 @@
         <text x="715" y="93" fill="#8cc0ff" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">POST /message (HTTP)</text>
         <path d="M803 130 L638 130" fill="none" stroke="#6b56d4" stroke-width="2.5"/>
         <polygon points="638,126 630,130 638,134" fill="#6b56d4"/>
-        <text x="715" y="145" fill="#c2b6ff" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">text/event-stream (SSE Push)</text>
+        <text x="715" y="145" fill="#c2b6ff" font-family="'JetBrains Mono', monospace" font-size="9.5" text-anchor="middle">text/event-stream (SSE)</text>
         <rect x="805" y="80" width="110" height="70" rx="8" fill="#13284d" stroke="#6b56d4" stroke-width="1.5"/>
         <text x="860" y="112" fill="#c2b6ff" font-family="'DM Sans', sans-serif" font-weight="800" font-size="12" text-anchor="middle">MCP Server</text>
         <text x="860" y="130" fill="#94a3b8" font-family="'DM Sans', sans-serif" font-size="10" text-anchor="middle">(Daemon Remoto)</text>
@@ -673,7 +735,7 @@
         <text x="720" y="196" fill="#c2b6ff" font-family="'DM Sans', sans-serif" font-weight="700" font-size="10" text-anchor="middle">Recomendado para servidores compartidos o remotos en nube</text>
         <text x="720" y="210" fill="#94a3b8" font-family="'DM Sans', sans-serif" font-size="9" text-anchor="middle">Requiere gestión de puertos TCP, cortafuegos y reconexión</text>
       </svg>
-      <div class="diagram-caption">Figura 4.1: Comparativa física entre tuberías stdio locales y streaming HTTP/SSE.</div>
+      <div class="diagram-caption">Figura 4.1: Comunicación por tuberías locales (stdio) y por red (HTTP y SSE).</div>
     </div>
 
     <!-- CAPÍTULO 5: EVENTO VS HOOK CON DIAGRAMA DE FLUJO -->
@@ -682,14 +744,14 @@
         <div class="dropnum">5</div>
         <div>
           <h2>Eventos del agente y <span>hooks de gomemory</span></h2>
-          <p class="pg-sub">Cómo se traduce el payload de cada cliente a las reglas y al contexto de gomemory.</p>
+          <p class="pg-sub">Cómo se convierten los avisos de cada agente en decisiones de gomemory.</p>
         </div>
       </div>
     </article>
 
     <div class="infobox cyan">
       <span class="lbl">Relación entre piezas</span>
-      <strong>El evento lo emite el agente; el hook lo ejecuta gomemory.</strong> Como cada cliente usa nombres de eventos y esquemas JSON distintos, <code>hook_dialect.go</code> los convierte a un formato común antes de evaluar las reglas.
+      <strong>El evento lo emite el agente; el hook lo ejecuta gomemory.</strong> Cada agente usa nombres y esquemas JSON distintos. <code>hook_dialect.go</code> los convierte a un formato común antes de evaluar las reglas.
     </div>
 
     <!-- EL GRÁFICO EXACTO DE EVENTO VS HOOK -->
@@ -731,7 +793,7 @@
         <text x="130" y="314" fill="#5fe0bb" font-family="'JetBrains Mono', monospace" font-weight="700" font-size="11">3. Veredicto o Enriquecimiento:</text>
         <text x="415" y="314" fill="#e9effb" font-family="'DM Sans', sans-serif" font-weight="600" font-size="10.5">Permitir (0) / Denegar (≠ 0) / Inyectar additionalContext al modelo</text>
       </svg>
-      <div class="diagram-caption">Figura 5.1: Diagrama de flujo exacto de la interceptación: de Evento del Host a Hook determinista en gomemory.</div>
+      <div class="diagram-caption">Figura 5.1: Recorrido de un evento del agente hasta el hook que lo evalúa.</div>
     </div>
 
     <!-- CAPÍTULO 6: GUION DEL DIÁLOGO Y GLOSARIO -->
@@ -740,7 +802,7 @@
         <div class="dropnum">6</div>
         <div>
           <h2>Guion de exposición y <span>glosario técnico</span></h2>
-          <p class="pg-sub">Argumentos para presentar la herramienta al equipo y definiciones de los términos principales.</p>
+          <p class="pg-sub">Argumentos para presentar gomemory a tu equipo y definiciones de los términos principales.</p>
         </div>
       </div>
     </article>
@@ -748,52 +810,52 @@
     <div class="speech">
       <div class="speech-lbl">1. El problema: cada sesión empieza desde cero</div>
       <p class="speech-text">
-        "¿Cuántas veces le han explicado a su agente cómo está organizada la API o por qué descartaron un enfoque, y al día siguiente, en una sesión nueva, vuelve a proponer exactamente lo mismo? El modelo no conserva nada entre sesiones. Con gomemory, esas decisiones y correcciones se guardan en una base local para que el agente las tenga presentes desde el arranque."
+        "Explicas al agente cómo está organizada la API y por qué el equipo descartó un enfoque. Al día siguiente, en una sesión nueva, propone lo mismo. El modelo no conserva nada entre sesiones. gomemory guarda esas decisiones en una base local y se las entrega al agente en el arranque."
       </p>
-      <span class="speech-tip">Nota: Conecta con casos reales del proyecto donde se haya tenido que repetir el mismo contexto.</span>
+      <span class="speech-tip">Consejo: usa un caso real de tu proyecto en el que hubo que repetir el mismo contexto.</span>
     </div>
 
     <div class="speech">
       <div class="speech-lbl">2. Bitácora local con presupuesto de tokens</div>
       <p class="speech-text">
-        "gomemory guarda en SQLite, fuera de Git, las decisiones, los bugfixes y las reglas del proyecto. Al abrir sesión no vuelca toda la base en el prompt: envía un bloque acotado con las reglas y las entradas de mayor peso, y el agente consulta el resto con FTS5 y BM25 cuando toca esos temas."
+        "gomemory guarda en SQLite, fuera de Git, las decisiones, las correcciones y las reglas del proyecto. Al abrir una sesión envía un bloque acotado, con las reglas y las entradas de mayor peso. El agente busca el resto cuando el trabajo lo requiere."
       </p>
     </div>
 
     <div class="speech">
       <div class="speech-lbl">3. Por qué stdio en lugar de un puerto local</div>
       <p class="speech-text">
-        "A veces preguntan por qué no levantamos un servidor HTTP local para conectar el MCP. En una máquina de desarrollo, abrir un puerto TCP implica elegir puerto, evitar choques entre varias sesiones abiertas y vigilar que el proceso no quede colgado al cerrar el editor. Con <code>stdio</code>, el agente lanza <code>mem mcp</code> como proceso hijo, se comunican por las tuberías del sistema operativo y, cuando cierras el agente, el proceso termina con él."
+        "Un servidor HTTP local obliga a elegir un puerto, evitar choques entre sesiones y vigilar que el proceso no quede abierto al cerrar el editor. Con <code>stdio</code>, el agente lanza <code>mem mcp</code> como proceso hijo y se comunica con él por tuberías del sistema operativo. Cuando cierras el agente, el proceso termina."
       </p>
     </div>
 
     <div class="speech">
       <div class="speech-lbl">4. Eventos frente a hooks</div>
       <p class="speech-text">
-        "Para distinguir evento y hook: el evento es el aviso que da el agente cuando está por ejecutar una herramienta, por ejemplo un comando de shell. El hook de gomemory recibe ese comando, comprueba en pocos milisegundos si contiene un <code>rm -rf</code> o si incumple una regla del repositorio y, si corresponde, detiene la ejecución antes de que corra."
+        "El evento es el aviso que da el agente cuando va a usar una herramienta, por ejemplo un comando de shell. El hook de gomemory recibe ese comando y comprueba si contiene un <code>rm -rf</code> o si incumple una regla del repositorio. Si es así, lo detiene antes de que se ejecute."
       </p>
-      <span class="speech-tip">Idea de cierre: las reglas de seguridad y de búsqueda se comprueban con código, sin depender de que el modelo las recuerde todas las veces.</span>
+      <span class="speech-tip">Para cerrar: las reglas se comprueban con código, así que no dependen de que el modelo las recuerde.</span>
     </div>
 
     <div class="section-header">
       <h3>Glosario de términos</h3>
-      <p>Definiciones de referencia para las piezas del sistema</p>
+      <p>Los términos que aparecen en este manual</p>
     </div>
 
     <div class="glossary-list">
       <div class="glossary-card">
         <div class="glossary-term">Harness</div>
         <div class="glossary-desc">
-          El cliente o entorno que ejecuta al modelo de lenguaje (Claude Code, Codex, Antigravity u OpenCode), mantiene la conversación y corre las herramientas locales.
-          <span class="glossary-analogy">En corto: la aplicación de terminal o IDE donde interactúas con el agente.</span>
+          Programa que conecta el modelo de lenguaje con tu máquina: mantiene la conversación y ejecuta las herramientas locales. Claude Code, Codex, Antigravity y OpenCode son harnesses.
+          <span class="glossary-analogy">Es la aplicación de terminal o el IDE en el que trabajas con el agente.</span>
         </div>
       </div>
 
       <div class="glossary-card">
         <div class="glossary-term">Meta-harness</div>
         <div class="glossary-desc">
-          Capa común (gomemory) que conecta varios agentes distintos a la misma base de memoria, las mismas reglas de hooks y el mismo flujo HCD.
-          <span class="glossary-analogy">En corto: usar Claude Code, Codex, agy u OpenCode sobre el mismo proyecto manteniendo el mismo historial y las mismas reglas.</span>
+          Capa común que conecta varios agentes con la misma memoria, las mismas reglas y el mismo flujo HCD. gomemory cumple ese papel.
+          <span class="glossary-analogy">Puedes cambiar de agente en un proyecto sin perder el historial ni las reglas.</span>
         </div>
       </div>
 
@@ -801,7 +863,7 @@
         <div class="glossary-term">Lifecycle hook</div>
         <div class="glossary-desc">
           Subcomando de <code>mem hook</code> que el agente ejecuta en puntos concretos de la sesión para añadir contexto, comprimir salidas o bloquear una acción.
-          <span class="glossary-analogy">Similar a un hook <code>pre-commit</code> de Git aplicado al ciclo de herramientas del agente.</span>
+          <span class="glossary-analogy">Se parece a un hook <code>pre-commit</code> de Git, aplicado a las acciones del agente.</span>
         </div>
       </div>
 
@@ -809,7 +871,7 @@
         <div class="glossary-term">MCP (Model Context Protocol)</div>
         <div class="glossary-desc">
           Protocolo basado en JSON-RPC mediante el cual el modelo descubre y llama herramientas externas o lee recursos de contexto.
-          <span class="glossary-analogy">Un contrato estándar para conectar herramientas al modelo sin escribir integraciones a medida para cada cliente.</span>
+          <span class="glossary-analogy">Evita escribir una integración a medida para cada cliente.</span>
         </div>
       </div>
 
@@ -817,7 +879,7 @@
         <div class="glossary-term">stdio (Standard I/O)</div>
         <div class="glossary-desc">
           Comunicación entre procesos a través de la entrada y salida estándar (<code>stdin</code> y <code>stdout</code>), sin abrir sockets de red.
-          <span class="glossary-analogy">Comunicación directa entre el proceso padre (el agente) y su proceso hijo (<code>mem mcp</code>).</span>
+          <span class="glossary-analogy">El agente es el proceso padre y <code>mem mcp</code>, el proceso hijo.</span>
         </div>
       </div>
 
@@ -832,8 +894,8 @@
       <div class="glossary-card">
         <div class="glossary-term">Presupuesto de contexto</div>
         <div class="glossary-desc">
-          Límite de caracteres que gomemory aplica al armar el contexto inicial y las respuestas de memoria para controlar el uso de la ventana del modelo.
-          <span class="glossary-analogy">Incluir primero las reglas y las memorias de mayor peso, dejando el resto para consulta puntual.</span>
+          Límite de caracteres que gomemory aplica al contexto inicial y a las respuestas de memoria.
+          <span class="glossary-analogy">Entran primero las reglas y las memorias de mayor peso. El resto queda disponible para consulta.</span>
         </div>
       </div>
 
@@ -841,7 +903,7 @@
         <div class="glossary-term">FTS5 + BM25</div>
         <div class="glossary-desc">
           Motor de búsqueda de texto completo integrado en SQLite que ordena los resultados según la frecuencia y especificidad de los términos buscados.
-          <span class="glossary-analogy">Permite buscar en miles de memorias locales en pocos milisegundos sin servidores adicionales.</span>
+          <span class="glossary-analogy">La búsqueda es local y no necesita servidores adicionales.</span>
         </div>
       </div>
 
@@ -849,15 +911,31 @@
         <div class="glossary-term">HCD (Harness Continual Dev)</div>
         <div class="glossary-desc">
           Flujo de trabajo de gomemory que organiza un cambio en definición, aclaración, tareas con su prueba asociada, implementación y verificación con evidencia.
-          <span class="glossary-analogy">Cada tarea declara con qué comando se comprueba y el motor guarda el resultado de esa ejecución.</span>
+          <span class="glossary-analogy">Cada tarea declara cómo se comprueba, y el motor guarda el resultado de esa ejecución.</span>
+        </div>
+      </div>
+
+      <div class="glossary-card">
+        <div class="glossary-term">HCD Fusión (/hcd-fusion)</div>
+        <div class="glossary-desc">
+          Paso de HCD que revisa la mantenibilidad del diff cuando las tareas están en verde y antes de <code>mem hcd verify --stale</code>.
+          <span class="glossary-analogy">Es obligatorio en la ceremonia completa. En la Vía rápida solo se ejecuta si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción.</span>
+        </div>
+      </div>
+
+      <div class="glossary-card">
+        <div class="glossary-term">HCD-DEPS-01</div>
+        <div class="glossary-desc">
+          Regla del Playbook que pide validar cada dependencia nueva o actualizada con Context7 y con el registro público de su ecosistema.
+          <span class="glossary-analogy">Si Context7 no responde, se anota el motivo. La comprobación en el registro sigue siendo obligatoria.</span>
         </div>
       </div>
 
       <div class="glossary-card">
         <div class="glossary-term">Subagente Splash</div>
         <div class="glossary-desc">
-          Subagente de solo lectura que se lanza sin memorias de gomemory ni herramientas MCP para revisar un documento o diseño contra el código del repositorio.
-          <span class="glossary-analogy">Revisa el documento como alguien que acaba de abrir el repositorio por primera vez.</span>
+          Subagente de solo lectura que revisa un documento o un diseño contra el código del repositorio, sin memorias de gomemory ni herramientas MCP.
+          <span class="glossary-analogy">Lee el documento como alguien que abre el repositorio por primera vez.</span>
         </div>
       </div>
 
@@ -865,7 +943,7 @@
         <div class="glossary-term">graph-before-grep</div>
         <div class="glossary-desc">
           Regla de pre-tool de <code>mem expand</code> que detiene búsquedas con <code>rg</code>, <code>grep</code> o <code>find</code> sobre código cuando el repositorio ya cuenta con un grafo indexado.
-          <span class="glossary-analogy">Dirige al agente hacia <code>codegraph_explore</code> o las herramientas del grafo en lugar de recorrer archivos texto por texto.</span>
+          <span class="glossary-analogy">El agente consulta <code>codegraph_explore</code> o las herramientas del grafo en lugar de recorrer los archivos.</span>
         </div>
       </div>
 
@@ -884,18 +962,18 @@
         <div class="dropnum">A1</div>
         <div>
           <h2>Anexo: <span>Los grafos de código y la regla <code>graph-before-grep</code></span></h2>
-          <p class="pg-sub">Para qué sirve cada grafo, cómo se actualizan y por qué el hook bloquea <code>rg</code>/<code>grep</code> cuando el índice está activo.</p>
+          <p class="pg-sub">Qué indexa cada grafo, cómo se actualiza y por qué el hook bloquea <code>rg</code> y <code>grep</code> cuando el índice está activo.</p>
         </div>
       </div>
     </article>
 
     <p class="lead">
-      En un proyecto con <strong>gomemory</strong> conviven dos índices de código. Cada uno cubre un plano distinto: <strong>el grafo propio de gomemory</strong> indexa símbolos y paquetes Go sin depender de binarios externos; <strong>CodeGraph</strong>, el único grafo externo, devuelve en una llamada el código fuente junto con sus llamadores e impacto en más de 30 lenguajes.
+      En un proyecto con <strong>gomemory</strong> conviven dos índices de código. <strong>El grafo propio de gomemory</strong> indexa símbolos y paquetes Go sin depender de binarios externos. <strong>CodeGraph</strong>, el único grafo externo, admite más de 30 lenguajes y devuelve en una llamada el código fuente, sus llamadores y el impacto de un cambio.
     </p>
 
     <div class="section-header">
       <h3>Comparativa de los dos grafos</h3>
-      <p>Qué indexa cada herramienta, cómo se consulta y cómo se mantiene al día</p>
+      <p>Qué indexa cada uno, cómo se consulta y cómo se mantiene al día</p>
     </div>
 
     <div class="table-wrap">
@@ -910,7 +988,7 @@
         <tbody>
           <tr>
             <td><strong>Función principal</strong></td>
-            <td><strong>Índice Go integrado en el binario.</strong> Funciona de serie sin instalar herramientas externas.</td>
+            <td><strong>Índice Go integrado en el binario.</strong> No requiere instalar nada más.</td>
             <td><strong>Exploración de código en una llamada.</strong> Sustituye varias rondas de <code>grep</code> y lectura de archivos por una consulta.</td>
           </tr>
           <tr>
@@ -954,17 +1032,17 @@
 
     <div class="section-header">
       <h3>La regla <code>graph-before-grep</code>: qué significa el bloqueo del hook</h3>
-      <p>Por qué aparece <code>locked by hook</code> y qué hace el agente a continuación</p>
+      <p>Por qué aparece <code>locked by hook</code> y qué hace el agente después</p>
     </div>
 
     <div class="infobox mint">
       <span class="lbl">Funcionamiento de la regla</span>
       <p>
-        Cuando el agente intenta correr <code>rg</code>, <code>grep</code> o <code>find</code> sobre archivos de código y el hook devuelve:
+        El agente intenta ejecutar <code>rg</code>, <code>grep</code> o <code>find</code> sobre archivos de código y el hook responde:
         <br>
         <code>locked by hook: gomemory expand · regla graph-before-grep: buscar código .go con rg cuando el grafo ya lo indexa; usa codegraph_explore...</code>
         <br>
-        <strong>El índice está activo y disponible.</strong> La regla detecta que el repositorio ya tiene un grafo indexado y detiene la búsqueda por texto plano para que el agente consulte directamente las herramientas del grafo.
+        <strong>El índice está activo y disponible.</strong> El repositorio ya tiene un grafo indexado, así que la regla detiene la búsqueda de texto para que el agente consulte el grafo.
       </p>
     </div>
 
@@ -972,31 +1050,91 @@
       <div class="card azure">
         <div class="card-title">1. Los hooks no reindexan</div>
         <div class="card-body">
-          <p>El hook de pre-tool tiene un presupuesto de <strong>150 ms</strong>. Como un reindexado completo puede tardar varios segundos o minutos, el contrato <code>ports.CodeGraphIndexer</code> impide lanzar indexaciones desde los hooks.</p>
+          <p>El hook de pre-tool tiene un presupuesto de <strong>150 ms</strong>. Un reindexado completo puede tardar segundos o minutos, y por eso el contrato <code>ports.CodeGraphIndexer</code> impide lanzarlo desde un hook.</p>
         </div>
       </div>
       <div class="card violet">
         <div class="card-title">2. Cómo se actualiza el índice</div>
         <div class="card-body">
-          <p>Cada índice se actualiza por su cuenta: CodeGraph mediante su watcher mientras el servidor MCP está activo (o con <code>codegraph sync</code>), y el grafo Go de gomemory al final de cada turno sobre los archivos <code>.go</code> editados.</p>
+          <p>Cada índice se actualiza por su cuenta. CodeGraph vigila los archivos mientras su servidor MCP está activo; también puedes ejecutar <code>codegraph sync</code>. El grafo Go de gomemory reindexa al final de cada turno los archivos <code>.go</code> editados.</p>
         </div>
       </div>
       <div class="card amber">
         <div class="card-title">3. Qué hacer cuando aparece</div>
         <div class="card-body">
-          <p><strong>No hace falta reindexar a mano.</strong> Al recibir el aviso, el agente pasa a usar <code>codegraph_explore</code> o las tools del grafo. Si necesitas desactivar las reglas de expand temporalmente, ejecuta <code>mem expand off rules</code>.</p>
+          <p><strong>No hace falta reindexar a mano.</strong> Al recibir el aviso, el agente pasa a usar <code>codegraph_explore</code> o las herramientas del grafo. Para desactivar las reglas durante un tiempo, ejecuta <code>mem expand off rules</code>.</p>
         </div>
       </div>
     </div>
 
     <div class="speech">
-      <div class="speech-lbl">Ejemplo para explicarlo: buscar por catálogo en lugar de revisar estante por estante</div>
+      <div class="speech-lbl">Cómo explicarlo: el catálogo de la biblioteca</div>
       <p class="speech-text">
-        "Lanzar varios <code>grep</code> seguidos en un repositorio grande llena la ventana del agente con decenas de líneas que no vienen al caso. Si el proyecto ya tiene el índice del grafo construido, una llamada a <code>codegraph_explore</code> le devuelve la función exacta y todos sus llamadores de una vez. La regla <code>graph-before-grep</code> simplemente le recuerda al agente que use ese índice antes de ponerse a buscar texto línea por línea."
+        "Para encontrar un libro consultas el catálogo; no recorres la biblioteca estante por estante. Con el código pasa lo mismo. Varios <code>grep</code> seguidos llenan la ventana del agente de líneas que no vienen al caso. Una llamada a <code>codegraph_explore</code> devuelve la función y quién la llama. La regla <code>graph-before-grep</code> le recuerda al agente que use el catálogo."
       </p>
-      <span class="speech-tip">Nota: Los modelos tienden a usar <code>grep</code> por costumbre; el hook redirige esa llamada hacia el grafo cuando el proyecto ya está indexado.</span>
+      <span class="speech-tip">Nota: los modelos suelen recurrir a <code>grep</code> por costumbre. El hook redirige esa búsqueda cuando el proyecto ya está indexado.</span>
     </div>
   </div>
+
+  <!-- HISTORIAL DE VERSIONES -->
+<section class="history" id="historial-versiones" aria-labelledby="historial-versiones-t">
+<div class="wrap">
+<h2 id="historial-versiones-t">Historial de versiones</h2>
+<p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
+<dl>
+<dt><strong>v2.77.0</strong> · 2026-12-22</dt>
+<dd>El motor <code>mem hcd</code> exige <code>/hcd-fusion</code> antes del cierre: <code>next_action</code> la pide con todas las tareas en verde, y <code>analyze</code> y <code>close</code> bloquean con <code>FUSION-MISSING</code> o <code>FUSION-INVALID</code> si falta la sección <code>## Fusión</code> vigente; la Vía rápida acepta <code>omitida: &lt;motivo&gt;</code> (HCD-131). <code>mem doctor</code> declara en agy el canal hacia el agente en el turno siguiente (HCD-129), y <code>turn-end</code> deja el aviso de compactación aunque el proceso del agente no esté enlazado con la conversación (HCD-130).</dd>
+<dt><strong>v2.76.2</strong> · 2026-12-21</dt>
+<dd><code>mem doctor</code> distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». <code>mem setup-mcp</code> respeta <code>CODEX_HOME</code> al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).</dd>
+<dt><strong>v2.76.1</strong> · 2026-12-20</dt>
+<dd>Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria. (HCD-123).</dd>
+<dt><strong>v2.76.0</strong> · 2026-12-20</dt>
+<dd>Constitución 2.4.0. La Política Context7 de la §0 añade la «Validación abierta»: Context7 se consulta de forma anónima, sin clave, por MCP o con la CLI <code>ctx7</code>, y la versión estable se contrasta con el comando público del registro de cada ecosistema (<code>go list -m -u</code>, <code>npm view</code>, <code>pip index versions</code>, <code>mvn versions:display-dependency-updates</code>). La plantilla ya no fija la fecha de corte ni la última enmienda. El Playbook añade HCD-DEPS-01 «Vigencia de librerías», que citan <code>/hcd-define</code> y <code>/hcd-fusion</code> (HCD-121, HCD-122).</dd>
+<dt><strong>v2.75.0</strong> · 2026-12-20</dt>
+<dd>Nuevo paso <code>/hcd-fusion</code>: revisión de mantenibilidad del diff de la unidad después del último verde y antes de <code>mem hcd verify --stale</code>. Es obligatorio en la ceremonia completa; en la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción, y en otro caso se registra la omisión con su motivo. La constitución pasa a 2.3.0 con la §16.1 «Diseño mantenible» y el Playbook añade las reglas HCD-QUALITY-01 a 07 (HCD-120).</dd>
+<dt><strong>v2.74.5</strong> · 2026-12-19</dt>
+<dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
+<dt><strong>v2.74.4</strong> · 2026-12-19</dt>
+<dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
+<dt><strong>v2.74.3</strong> · 2026-12-17</dt>
+<dd><code>mem update</code> actualiza también las skills de alcance global (<code>gitlab-release</code>, revisión adversarial, auditoría defensiva, diseño de datos, <code>socratica</code>, <code>atomic-decomposition</code> y <code>constitution</code>) donde ya hay una copia íntegra de gomemory. No crea copias nuevas y conserva las editadas, sin marca o enlazadas.</dd>
+<dt><strong>v2.74.2</strong> · 2026-12-17</dt>
+<dd>La skill <code>gitlab-release</code> opera GitLab por el remoto SSH con llave: emite un token efímero con <code>ssh &lt;alias&gt; personal_access_token</code>, usa la API REST con <code>curl</code> y lo revoca al terminar, sin depender de <code>glab</code>. Tras el tag, crea el objeto Release si el workflow no lo hace.</dd>
+<dt><strong>v2.74.1</strong> · 2026-12-16</dt>
+<dd>La skill <code>gitlab-release</code> consulta la política de documentación del proyecto antes del primer push. En gomemory, el CI valida las cinco guías al integrar y vuelve a comprobarlas contra el tag antes de publicar.</dd>
+<dt><strong>v2.74.0</strong> · 2026-12-16</dt>
+<dd>Antes de iniciar o retomar un cambio, la skill HCD revisa el estado de Git y recomienda reutilizar una rama o crear otra. Cambiar de rama requiere autorización explícita. El motor no modifica Git.</dd>
+<dt><strong>v2.73.2</strong> · 2026-12-15</dt>
+<dd>La skill de entrada <code>hcd</code> reúne las reglas comunes. Los pasos reutilizan la última respuesta del motor mientras siga vigente y vuelven a consultar el estado al retomar una unidad o si alguien modifica el trabajo. La vía rápida agrupa el trabajo en tres bloques (definición y tareas, implementación y pruebas, análisis y cierre) con los mismos requisitos de evidencia y aprobación. <code>gitlab-release</code> prepara los metadatos de la versión antes de cerrar la unidad que los incluye, reutiliza las pruebas locales equivalentes y consulta los checks de la rama base solo cuando afectan a la integración (HCD-110).</dd>
+<dt><strong>v2.73.1</strong> · 2026-12-14</dt>
+<dd>Las consultas a CodeGraph son de solo lectura: un índice desfasado se informa con <code>stale=true</code> y un aviso, sin sincronizarlo. <code>mem hcd verify</code> limita a 8 MiB la salida de la comprobación y falla cerrado si la supera (HCD-109).</dd>
+<dt><strong>v2.73.0</strong> · 2026-12-14</dt>
+<dd>HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, con el estado del árbol como dato pasivo en <code>data.git</code>) y delega ramas, commits, PR y releases en <code>gitlab-release</code>. <code>mem hcd start --from-plan</code> importa un plan atómico aprobado sin volver a descomponerlo. Splash admite una ronda completa por unidad más revalidaciones con <code>--recheck</code>. <code>mem hcd impact</code> mide pruebas afectadas, impacto por símbolo y ciclos de importación, y <code>analyze</code> lo adjunta en <code>data.impact</code> con el hallazgo informativo <code>IMPORT-CYCLES</code> (HCD-107, HCD-108).</dd>
+<dt><strong>v2.72.0</strong> · 2026-12-12</dt>
+<dd>La CLI interactiva y <code>get_context</code> anuncian nuevas versiones estables con la pista <code>mem update</code>, desde una caché compartida y sin instalar nada (HCD-105). <code>scripts/verify-release-version.sh</code> comprueba el SHA-256 y la versión que declara el binario de un tag en macOS arm64 y Linux amd64/arm64 (HCD-102). Consulta el <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a>.</dd>
+<dt><strong>v2.71.3</strong> · 2026-12-12</dt>
+<dd>Las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos (HCD-104).</dd>
+<dt><strong>v2.71.2</strong> · 2026-12-12</dt>
+<dd><code>gitlab-release</code> consulta la política de CI antes del primer push e integra sin publicar por defecto. Si se pide una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin recompilarlos (HCD-103).</dd>
+<dt><strong>v2.71.1</strong> · 2026-12-11</dt>
+<dd>En agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca como desactualizados los hooks de agy incompletos, y las instrucciones MCP siguen el idioma del proyecto (HCD-101).</dd>
+<dt><strong>v2.71.0</strong> · 2026-12-10</dt>
+<dd>El protocolo y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. Sin unidad activa, el agente propone tipo, carril y título y espera tu respuesta; puedes seguir sin unidad. En agy, <code>/plan</code> entrega el método de plan, aprobar el artefacto del plan trae esa comprobación y el recordatorio de guardado llega también en los turnos autónomos y tras <code>ask_question</code>. <code>mem hcd</code> acepta <code>--client agy</code> y <code>mem doctor</code> acepta la serie 1.5 de agy (<a href="evidence/hcd100/agy-1.5.28.md">evidencia</a>; HCD-099, HCD-100).</dd>
+<dt><strong>v2.70.1</strong> · 2026-12-08</dt>
+<dd>La identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release, así que <code>mem.exe</code> ya no queda fuera del inventario en Windows. El CI corre solo en PR y en <code>main</code> (HCD-097, HCD-098).</dd>
+<dt><strong>v2.70.0</strong> · 2026-12-08</dt>
+<dd><code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y, si no lo está, responden desde el grafo Go propio con un aviso. <code>get_symbol</code> acepta <code>include_body</code> (HCD-096).</dd>
+<dt><strong>v2.69.0</strong> · 2026-12-08</dt>
+<dd><code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. La versión, las guías vigentes y sus enlaces se preparan en el mismo PR o MR del cambio, y el <a href="release_gomemory_notes.md">procedimiento de publicación</a> conserva las comprobaciones de CI y la verificación de los binarios.</dd>
+<dt><strong>v2.68.0</strong> · 2026-12-07</dt>
+<dd>La instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Una copia sin marca válida se deja intacta, y la desinstalación comprueba la procedencia antes de retirarla (HCD-095).</dd>
+<dt><strong>v2.67.0 a v2.67.2</strong> · 2026-12-07</dt>
+<dd>HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>) y, al cerrar, sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git (HCD-089 a HCD-093). Desde v2.73.0 estos avisos solo aparecen con <code>hcd_git_flow=per-unit</code>.</dd>
+<dt><strong>v2.56.0</strong> · 2026-11-23</dt>
+<dd>Los comandos HCD que modifican una unidad calculan la huella del código una sola vez, y <code>verify</code> la recalcula después de ejecutar la comprobación. <code>--client pi</code> es un cliente válido. No requiere migrar datos. <a href="HCD-VERIFICATION.md">Detalles y límites</a>.</dd>
+</dl>
+</div>
+</section>
 </main>
 
 <footer>
@@ -1052,59 +1190,5 @@
   document.querySelectorAll('article[id]').forEach(function(s){ io.observe(s); });
 })();
 </script>
-<section id="historial-versiones" aria-labelledby="historial-versiones-t" style="margin:2rem auto;max-width:72rem;padding:0 1rem;line-height:1.55">
-<h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
-<p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
-<dl style="margin:0">
-<dt><strong>v2.76.2</strong> · 2026-12-21</dt>
-<dd><code>mem doctor</code> distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». <code>mem setup-mcp</code> respeta <code>CODEX_HOME</code> al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).</dd>
-<dt><strong>v2.76.1</strong> · 2026-12-20</dt>
-<dd>Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria. (HCD-123).</dd>
-<dt><strong>v2.76.0</strong> · 2026-12-20</dt>
-<dd>Constitución 2.4.0. La Política Context7 de la §0 añade la «Validación abierta»: Context7 se consulta de forma anónima, sin clave, por MCP o con la CLI <code>ctx7</code>, y la versión estable se contrasta con el comando público del registro de cada ecosistema (<code>go list -m -u</code>, <code>npm view</code>, <code>pip index versions</code>, <code>mvn versions:display-dependency-updates</code>). La plantilla ya no fija la fecha de corte ni la última enmienda. El Playbook añade HCD-DEPS-01 «Vigencia de librerías», que citan <code>/hcd-define</code> y <code>/hcd-fusion</code> (HCD-121, HCD-122).</dd>
-<dt><strong>v2.75.0</strong> · 2026-12-20</dt>
-<dd>Nuevo paso <code>/hcd-fusion</code>: revisión de mantenibilidad del diff de la unidad después del último verde y antes de <code>mem hcd verify --stale</code>. Es obligatorio en la ceremonia completa; en la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción, y en otro caso se registra la omisión con su motivo. La constitución pasa a 2.3.0 con la §16.1 «Diseño mantenible» y el Playbook añade las reglas HCD-QUALITY-01 a 07 (HCD-120).</dd>
-<dt><strong>v2.74.5</strong> · 2026-12-19</dt>
-<dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
-<dt><strong>v2.74.4</strong> · 2026-12-19</dt>
-<dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
-<dt><strong>v2.74.3</strong> · 2026-12-17</dt>
-<dd><code>mem update</code> actualiza también las skills de alcance global (<code>gitlab-release</code>, revisión adversarial, auditoría defensiva, diseño de datos, <code>socratica</code>, <code>atomic-decomposition</code> y <code>constitution</code>) donde ya hay una copia íntegra de gomemory. No crea copias nuevas y conserva las editadas, sin marca o enlazadas.</dd>
-<dt><strong>v2.74.2</strong> · 2026-12-17</dt>
-<dd>La skill <code>gitlab-release</code> opera GitLab por el remoto SSH con llave: emite un token efímero con <code>ssh &lt;alias&gt; personal_access_token</code>, usa la API REST con <code>curl</code> y lo revoca al terminar, sin depender de <code>glab</code>. Tras el tag, crea el objeto Release si el workflow no lo hace.</dd>
-<dt><strong>v2.74.1</strong> · 2026-12-16</dt>
-<dd>La skill <code>gitlab-release</code> consulta la política de documentación del proyecto antes del primer push. En gomemory, el CI valida las cinco guías al integrar y vuelve a comprobarlas contra el tag antes de publicar.</dd>
-<dt><strong>v2.74.0</strong> · 2026-12-16</dt>
-<dd>Antes de iniciar o retomar un cambio, la skill HCD revisa el estado de Git y recomienda reutilizar una rama o crear otra. Cambiar de rama requiere autorización explícita. El motor no modifica Git.</dd>
-<dt><strong>v2.73.2</strong> · 2026-12-15</dt>
-<dd>La skill de entrada <code>hcd</code> reúne las reglas comunes. Los pasos reutilizan la última respuesta del motor mientras siga vigente y vuelven a consultar el estado al retomar una unidad o si alguien modifica el trabajo. La vía rápida agrupa el trabajo en tres bloques (definición y tareas, implementación y pruebas, análisis y cierre) con los mismos requisitos de evidencia y aprobación. <code>gitlab-release</code> prepara los metadatos de la versión antes de cerrar la unidad que los incluye, reutiliza las pruebas locales equivalentes y consulta los checks de la rama base solo cuando afectan a la integración (HCD-110).</dd>
-<dt><strong>v2.73.1</strong> · 2026-12-14</dt>
-<dd>Las consultas a CodeGraph son de solo lectura: un índice desfasado se informa con <code>stale=true</code> y un aviso, sin sincronizarlo. <code>mem hcd verify</code> limita a 8 MiB la salida de la comprobación y falla cerrado si la supera (HCD-109).</dd>
-<dt><strong>v2.73.0</strong> · 2026-12-14</dt>
-<dd>HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, con el estado del árbol como dato pasivo en <code>data.git</code>) y delega ramas, commits, PR y releases en <code>gitlab-release</code>. <code>mem hcd start --from-plan</code> importa un plan atómico aprobado sin volver a descomponerlo. Splash admite una ronda completa por unidad más revalidaciones con <code>--recheck</code>. <code>mem hcd impact</code> mide pruebas afectadas, impacto por símbolo y ciclos de importación, y <code>analyze</code> lo adjunta en <code>data.impact</code> con el hallazgo informativo <code>IMPORT-CYCLES</code> (HCD-107, HCD-108).</dd>
-<dt><strong>v2.72.0</strong> · 2026-12-12</dt>
-<dd>La CLI interactiva y <code>get_context</code> anuncian nuevas versiones estables con la pista <code>mem update</code>, desde una caché compartida y sin instalar nada (HCD-105). <code>scripts/verify-release-version.sh</code> comprueba el SHA-256 y la versión que declara el binario de un tag en macOS arm64 y Linux amd64/arm64 (HCD-102). Consulta el <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a>.</dd>
-<dt><strong>v2.71.3</strong> · 2026-12-12</dt>
-<dd>Las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos (HCD-104).</dd>
-<dt><strong>v2.71.2</strong> · 2026-12-12</dt>
-<dd><code>gitlab-release</code> consulta la política de CI antes del primer push e integra sin publicar por defecto. Si se pide una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin recompilarlos (HCD-103).</dd>
-<dt><strong>v2.71.1</strong> · 2026-12-11</dt>
-<dd>En agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca como desactualizados los hooks de agy incompletos, y las instrucciones MCP siguen el idioma del proyecto (HCD-101).</dd>
-<dt><strong>v2.71.0</strong> · 2026-12-10</dt>
-<dd>El protocolo y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. Sin unidad activa, el agente propone tipo, carril y título y espera tu respuesta; puedes seguir sin unidad. En agy, <code>/plan</code> entrega el método de plan, aprobar el artefacto del plan trae esa comprobación y el recordatorio de guardado llega también en los turnos autónomos y tras <code>ask_question</code>. <code>mem hcd</code> acepta <code>--client agy</code> y <code>mem doctor</code> acepta la serie 1.5 de agy (<a href="evidence/hcd100/agy-1.5.28.md">evidencia</a>; HCD-099, HCD-100).</dd>
-<dt><strong>v2.70.1</strong> · 2026-12-08</dt>
-<dd>La identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release, así que <code>mem.exe</code> ya no queda fuera del inventario en Windows. El CI corre solo en PR y en <code>main</code> (HCD-097, HCD-098).</dd>
-<dt><strong>v2.70.0</strong> · 2026-12-08</dt>
-<dd><code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y, si no lo está, responden desde el grafo Go propio con un aviso. <code>get_symbol</code> acepta <code>include_body</code> (HCD-096).</dd>
-<dt><strong>v2.69.0</strong> · 2026-12-08</dt>
-<dd><code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. La versión, las guías vigentes y sus enlaces se preparan en el mismo PR o MR del cambio, y el <a href="release_gomemory_notes.md">procedimiento de publicación</a> conserva las comprobaciones de CI y la verificación de los binarios.</dd>
-<dt><strong>v2.68.0</strong> · 2026-12-07</dt>
-<dd>La instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Una copia sin marca válida se deja intacta, y la desinstalación comprueba la procedencia antes de retirarla (HCD-095).</dd>
-<dt><strong>v2.67.0 a v2.67.2</strong> · 2026-12-07</dt>
-<dd>HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>) y, al cerrar, sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git (HCD-089 a HCD-093). Desde v2.73.0 estos avisos solo aparecen con <code>hcd_git_flow=per-unit</code>.</dd>
-<dt><strong>v2.56.0</strong> · 2026-11-23</dt>
-<dd>Los comandos HCD que modifican una unidad calculan la huella del código una sola vez, y <code>verify</code> la recalcula después de ejecutar la comprobación. <code>--client pi</code> es un cliente válido. No requiere migrar datos. <a href="HCD-VERIFICATION.md">Detalles y límites</a>.</dd>
-</dl>
-</section>
 </body>
 </html>

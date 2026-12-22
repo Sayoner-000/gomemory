@@ -35,6 +35,12 @@ class ReleaseDocsTest(unittest.TestCase):
         self.page.write_text(self.html.replace('3.1.2', '3.1.1', 1))
         self.assertTrue(check(self.root))
 
+    def test_version_after_history(self):
+        self.page.write_text(self.html + '\n<footer>gomemory 3.1.2</footer>')
+        self.assertEqual(check(self.root), [])
+        self.page.write_text(self.html + '\n<footer>gomemory 3.1.1</footer>')
+        self.assertTrue(check(self.root))
+
     def test_duplicate_and_missing(self):
         self.page.with_name('Guia-Tecnica_GOMEMORY-v3.0.html').write_text(self.html)
         self.assertTrue(check(self.root))

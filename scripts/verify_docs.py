@@ -52,7 +52,9 @@ def check(root, tag=None):
         page = pages[path] = Page(source)
         links.extend((path, link) for link in page.links)
         # Las capturas y las versiones probadas son históricas, no la portada.
-        body, _, history = source.partition('id="historial-versiones"')
+        body, _, rest = source.partition('id="historial-versiones"')
+        history, _, closing = rest.partition('</section>')
+        body += '\n' + closing
         labels = set()
         for line in body.splitlines():
             if 'Versiones probadas' in line:
