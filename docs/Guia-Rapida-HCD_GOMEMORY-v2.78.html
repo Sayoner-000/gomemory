@@ -297,7 +297,7 @@ footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
 <body>
 
 <nav class="printbar" aria-label="Documento">
-  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.77.0</small></a>
+  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.78.0</small></a>
   <div class="toc">
     <a href="#cap-1"><span>1</span>Carril</a>
     <a href="#cap-2"><span>2</span>Motor sin IA</a>
@@ -317,7 +317,7 @@ footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
 <div class="doc">
 <header class="cover" id="portada">
   <div class="wrap">
-    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.77.0 · HCD</small></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.78.0 · HCD</small></div>
     <h1>Guía rápida <span class="grad">HCD</span></h1>
     <div class="accent"></div>
     <p>HCD lleva un cambio desde la intención hasta el cierre y guarda la evidencia de cada paso. Tú hablas con el agente. El motor <code>mem hcd</code> calcula el paso, ejecuta las comprobaciones y registra las aprobaciones. Marcar una casilla a mano no da una tarea por hecha.</p>
@@ -505,6 +505,7 @@ footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
       <div class="card"><div class="card-title">Qué produce</div>Cada hallazgo acaba en una tarea nueva o en un rechazo justificado. El informe va en la sección <code>## Fusión</code> del documento y cita la <code>work_revision</code> vigente. Escribirlo no caduca la evidencia.</div>
       <div class="card"><div class="card-title">Quién lo exige</div>El motor, desde la v2.77.0 (HCD-131). Con todas las tareas en verde, <code>next_action</code> pide <code>hcd-fusion</code>, y <code>analyze</code> y <code>close</code> bloquean si el informe falta o cita otra revisión. En la Vía rápida sin señales basta <code>Resultado: omitida: &lt;motivo&gt;</code>.</div>
     </div>
+    <div class="infobox"><span class="lbl">Revisión externa opcional (v2.78)</span><p>La fusión la hace el mismo agente que escribió el código. Al terminar, te pregunta una vez si quieres otra mirada: <strong>ADM</strong> (Auditoría Defensiva Multilenguaje, un agente; la más barata), <strong>ACR</strong> (Revisión Adversarial por Consenso, dos revisores que no ven las conclusiones del otro) o ambas. La respuesta por defecto es No, y el motor no la exige para cerrar. Si solo tienes un agente, los dos revisores de ACR trabajan uno después de otro y el informe lo marca como «independencia degradada».</p></div>
     <div class="infobox amber"><span class="lbl">El límite</span><p>El motor comprueba que las secciones existan, que los pasos sigan su orden y que la evidencia esté vigente. No sabe si el alcance es correcto. Sabe que <code>composer audit</code> terminó con 0, pero no si esa era la prueba adecuada. Eso lo decide quien redacta y quien revisa el PR.</p></div>
   </div>
 </section>
@@ -783,6 +784,8 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 <h2 id="historial-versiones-t">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl>
+<dt><strong>v2.78.0</strong> · 2026-12-22</dt>
+<dd>Al terminar, <code>/hcd-fusion</code> ofrece una revisión externa del diff: No (por defecto), ADM, ACR o ambas. La pregunta explica las siglas y qué hace cada revisión. Solo aparece si la fusión se ejecutó, no lanza nada sin confirmación y el motor no la exige para cerrar (HCD-133).</dd>
 <dt><strong>v2.77.0</strong> · 2026-12-22</dt>
 <dd>El motor <code>mem hcd</code> exige <code>/hcd-fusion</code> antes del cierre: <code>next_action</code> la pide con todas las tareas en verde, y <code>analyze</code> y <code>close</code> bloquean con <code>FUSION-MISSING</code> o <code>FUSION-INVALID</code> si falta la sección <code>## Fusión</code> vigente; la Vía rápida acepta <code>omitida: &lt;motivo&gt;</code> (HCD-131). <code>mem doctor</code> declara en agy el canal hacia el agente en el turno siguiente (HCD-129), y <code>turn-end</code> deja el aviso de compactación aunque el proceso del agente no esté enlazado con la conversación (HCD-130).</dd>
 <dt><strong>v2.76.2</strong> · 2026-12-21</dt>
@@ -839,7 +842,7 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 </section>
 
 </main>
-<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg><p>Guía rápida HCD · edición para gomemory 2.77.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.77.html">Guía SDD_HCD</a>. El motor nunca escribe en Git: las ramas, los commits y los PR quedan en manos de <code>gitlab-release</code>.</p></div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg><p>Guía rápida HCD · edición para gomemory 2.78.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.78.html">Guía SDD_HCD</a>. El motor nunca escribe en Git: las ramas, los commits y los PR quedan en manos de <code>gitlab-release</code>.</p></div></footer>
 </div>
 
 <script>

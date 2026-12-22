@@ -2,7 +2,11 @@
 
 Este documento resume, por versión y por unidad HCD, las piezas de código que sostienen cada cambio. La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md); se conserva esa ruta porque la enlazan otras guías del repositorio.
 
-La [guía técnica](Guia-Tecnica_GOMEMORY-v2.77.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.77.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+La [guía técnica](Guia-Tecnica_GOMEMORY-v2.78.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.78.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+
+## Revisión externa opcional tras la fusión (v2.78.0)
+
+HCD-133 añade el paso 4 a la plantilla `infrastructure/templates/hcd/hcd-fusion/SKILL.md`: una pregunta con «No» por defecto que ofrece `defensive-qa-audit` (ADM) o `adversarial-consensus-review` (ACR). Solo cambia la skill. La línea `Revisión externa:` del informe es informativa y `ParseFusion` la ignora, como comprueba `tests/contract/hcd133_external_review_test.go`.
 
 ## Puerta de fusión en el motor y aviso de compactación en agy (v2.77.0)
 

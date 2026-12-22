@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.77.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.78.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -1926,7 +1926,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.77.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.78.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -1958,7 +1958,7 @@ El agente elige el carril y lo dice en una línea. La ceremonia completa se elig
 
 **Revisión de mantenibilidad con `/hcd-fusion` (HCD-120, v2.75.0).** Después del último verde y antes de `mem hcd verify --stale`, el agente revisa el diff de la unidad con las reglas de la §16.1 «Diseño mantenible» y HCD-QUALITY-01 a 07: radio de impacto con `mem hcd impact --cycles --json`, archivos largos, duplicación y conceptos que se pueden fusionar. Es obligatoria en la ceremonia completa; en la Vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo o el diff añade más de 300 líneas de producción, y si no se anota la omisión con su motivo. Cada hallazgo se convierte en una tarea nueva o en un rechazo justificado; si amplía el alcance, vuelve a `/hcd-clarify`. El informe va en la sección «## Fusión» del documento y debe citar la `work_revision` vigente. Desde la v2.77.0 (HCD-131) lo exige el motor: con todas las tareas en verde, `next_action` pide `hcd-fusion`, y `analyze` y `close` bloquean con `FUSION-MISSING` o `FUSION-INVALID` si la sección falta, cita otra revisión o no tiene `Resultado:`. En la ceremonia completa no vale `omitida:`; en la Vía rápida sí, con su motivo.
 
-**Revisión externa opcional al terminar la fusión (HCD-133).** Si la fusión se ejecutó, el agente pregunta una sola vez si quieres una revisión externa del diff: No (por defecto), ADM (Auditoría Defensiva Multilenguaje: un solo agente, la más barata), ACR (Revisión Adversarial por Consenso: dos revisores) o ambas. La pregunta incluye una nota que explica qué hace cada una. Sin tu confirmación no se lanza nada. ACR también funciona sin otros agentes, con dos revisores aislados en modo secuencial, y entonces declara la independencia `degraded`. Los hallazgos confirmados pasan a tarea nueva o a rechazo justificado, y el informe lo anota en la línea `Revisión externa:`. El motor no la exige para cerrar.
+**Revisión externa opcional al terminar la fusión (HCD-133, v2.78.0).** Si la fusión se ejecutó, el agente pregunta una sola vez si quieres una revisión externa del diff: No (por defecto), ADM (Auditoría Defensiva Multilenguaje: un solo agente, la más barata), ACR (Revisión Adversarial por Consenso: dos revisores) o ambas. La pregunta incluye una nota que explica qué hace cada una. Sin tu confirmación no se lanza nada. ACR también funciona sin otros agentes, con dos revisores aislados en modo secuencial, y entonces declara la independencia `degraded`. Los hallazgos confirmados pasan a tarea nueva o a rechazo justificado, y el informe lo anota en la línea `Revisión externa:`. El motor no la exige para cerrar.
 
 **Vigencia de librerías con HCD-DEPS-01 (HCD-122, v2.76.0).** Cuando una unidad añade o actualiza una dependencia en un manifiesto o lockfile, `/hcd-define` la valida sin clave. Consulta Context7 de forma anónima (por MCP o con la CLI `ctx7`) y contrasta la versión estable con el comando público del registro: `go list -m -u all`, `npm view <paquete> version`, `pip index versions <paquete>` o `mvn versions:display-dependency-updates`. La versión elegida y las fuentes se citan en «Antecedentes e impacto». Si Context7 no está disponible, se usa el registro y se documenta el motivo (HCD-123, v2.76.1). `/hcd-fusion` trata como hallazgo una dependencia sin esa validación. La regla aplica la Política Context7 de la §0 de la constitución 2.4.0.
 
