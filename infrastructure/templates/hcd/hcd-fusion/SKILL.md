@@ -56,4 +56,4 @@ Resultado: <sin hallazgos | N aceptados como tareas X, Y | omitida: motivo>
 - <hallazgo>: <aceptado → tarea N | rechazado: motivo>
 ```
 
-Si la fusión añadió tareas, el informe cita la `work_revision` resultante después de añadirlas. Cuando todo esté en verde, sigue con `/hcd-verify` (`mem hcd verify --stale`) y después `/hcd-close`, que comprueba que este informe cite la `work_revision` vigente.
+Si la fusión añadió tareas, el informe cita la `work_revision` resultante después de añadirlas. El motor valida `## Fusión` (`work_revision` vigente y `Resultado:` no vacío; en ceremonia completa rechaza `omitida:`) y emite `FUSION-MISSING` o `FUSION-INVALID` (`CRITICAL`) en `analyze`/`close` si falta o no es válida. Cuando todo esté en verde, sigue con `/hcd-verify` (`mem hcd verify --stale`) y después `/hcd-close`.

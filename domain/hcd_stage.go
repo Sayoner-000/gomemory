@@ -422,6 +422,39 @@ func (s HCDState) Stage() Stage {
 	return stage
 }
 
+// FusionSatisfied informa si «## Fusión» satisface la puerta para la
+// work_revision y el carril actuales (HCD-131). Si falta o es inválida,
+// devuelve el motivo; el código de hallazgo lo da fusionStatus.
+func (s HCDState) FusionSatisfied() (bool, string) {
+	ok, _, reason := s.fusionStatus()
+	return ok, reason
+}
+
+func (s HCDState) fusionStatus() (bool, string, string) {
+	report := s.Doc.ParseFusion()
+	if !report.Present || (report.WorkRevision == "" && isPending(report.Result)) {
+		return false, "FUSION-MISSING", "falta la sección «## Fusión» vigente para la revisión " + s.WorkRevision()
+	}
+	if report.WorkRevision == "" {
+		return false, "FUSION-MISSING", "«## Fusión» no declara work_revision; la vigente es " + s.WorkRevision()
+	}
+	if report.WorkRevision != strings.ToLower(s.WorkRevision()) {
+		return false, "FUSION-MISSING", "«## Fusión» cita la revisión " + report.WorkRevision + " en vez de la vigente " + s.WorkRevision()
+	}
+	if isPending(report.Result) {
+		return false, "FUSION-INVALID", "falta «Resultado:» en «## Fusión» para la revisión " + s.WorkRevision()
+	}
+	if report.Omitted {
+		if s.Unit.Lane == LaneFull {
+			return false, "FUSION-INVALID", "en carril completo «## Fusión» es obligatoria y no admite omisión"
+		}
+		if isPending(report.OmitReason) {
+			return false, "FUSION-INVALID", "«## Fusión» omitida en vía rápida debe declarar el motivo tras «omitida:»"
+		}
+	}
+	return true, "", ""
+}
+
 // NextAction nombra la skill del paso y el motivo.
 func (s HCDState) NextAction() NextStep {
 	switch stage := s.Stage(); stage {
@@ -450,6 +483,11 @@ func (s HCDState) NextAction() NextStep {
 	case StageVerify:
 		if unverified := s.Unverified(); len(unverified) > 0 {
 			if stale := s.Stale(); len(stale) > 0 && len(stale) == len(unverified) {
+				if len(s.RedMissing()) == 0 {
+					if ok, reason := s.FusionSatisfied(); !ok {
+						return NextStep{Skill: "hcd-fusion", Command: "show", Why: reason + "; ejecuta /hcd-fusion antes de revalidar con --stale"}
+					}
+				}
 				return NextStep{Skill: "hcd-verify", Command: "verify", Why: "evidencia caducada de la tarea " + strings.Join(stale, ", ") + ": revalida en una sola llamada con --stale"}
 			}
 			return NextStep{Skill: "hcd-verify", Command: "verify", Why: "falta evidencia vigente de la tarea " + strings.Join(unverified, ", ")}
@@ -458,6 +496,9 @@ func (s HCDState) NextAction() NextStep {
 	case StageClose:
 		if s.NormsChanged() {
 			return NextStep{Skill: "hcd-approve", Command: "approve", Why: "la Constitución o el Playbook cambiaron desde que se aprobó la definición: revísala con las reglas nuevas y vuelve a aprobarla"}
+		}
+		if ok, reason := s.FusionSatisfied(); !ok {
+			return NextStep{Skill: "hcd-fusion", Command: "show", Why: reason + "; ejecuta /hcd-fusion antes de cerrar"}
 		}
 		return NextStep{Skill: "hcd-close", Command: "close", Why: "todo verificado; ejecuta analyze y pide la aprobación del cierre"}
 	default:
@@ -526,6 +567,11 @@ func (s HCDState) Analyze() []HCDFinding {
 	}
 	for _, id := range s.RedMissing() {
 		add(sev, "RED-MISSING", id, "la tarea "+id+" no tiene un rojo observado antes del verde")
+	}
+	if s.Unit.State == UnitActive && s.Stage() == StageClose {
+		if ok, code, reason := s.fusionStatus(); !ok {
+			add(SeverityCritical, code, s.WorkRevision(), reason)
+		}
 	}
 	if s.Fingerprint == FingerprintNoGit {
 		add(SeverityMedium, "NO-GIT", "", "sin git la huella no identifica el código; el rojo se acepta por orden")

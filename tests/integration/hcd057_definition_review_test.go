@@ -20,7 +20,8 @@ func TestHCD057DefinitionReview(t *testing.T) {
 	// Verificar rojo y verde en carril fast
 	_ = h.run(true, "verify", "--task", "1", "--expect-fail", "--", "git grep -q fixed -- save.go")
 	h.write("save.go", "package save // fixed\n")
-	_ = h.run(true, "verify", "--task", "1", "--", "git grep -q fixed -- save.go")
+	rGreen := h.run(true, "verify", "--task", "1", "--", "git grep -q fixed -- save.go")
+	h.writeFusion(docFast, rGreen.WorkRev, "omitida: Vía rápida sin señales.")
 	rClose := h.run(true, "close", "--quote", "apruebo")
 	if rClose.State != "closed" || rClose.Stage != "closed" {
 		t.Fatalf("fast close failed: %+v", rClose)

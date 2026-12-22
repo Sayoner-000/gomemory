@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // Secciones del documento de la unidad.
@@ -21,6 +22,7 @@ const (
 	SectionSlices         = "Slices"
 	SectionChecklist      = "Checklist"
 	SectionEvidence       = "Evidencia"
+	SectionFusion         = "Fusión"
 	SectionNext           = "Siguiente"
 )
 
@@ -592,6 +594,48 @@ func splitRefs(s string) []string {
 		}
 	}
 	return out
+}
+
+// FusionReport resume la sección «## Fusión» del documento de la unidad
+// (HCD-120/HCD-131). Esa sección queda fuera de definitionSections y
+// workSections para que escribirla no caduque aprobación ni evidencia.
+type FusionReport struct {
+	Present      bool
+	WorkRevision string
+	Result       string
+	Omitted      bool
+	OmitReason   string
+}
+
+// ParseFusion extrae los campos relevantes de «## Fusión» reutilizando
+// stripComments y lineValue.
+func (d UnitDoc) ParseFusion() FusionReport {
+	raw, ok := d.Sections[SectionFusion]
+	if !ok {
+		return FusionReport{}
+	}
+	body := stripComments(raw)
+	if body == "" {
+		return FusionReport{Present: true}
+	}
+	res := lineValue(body, "Resultado")
+	report := FusionReport{
+		Present:      true,
+		WorkRevision: strings.ToLower(strings.TrimSpace(lineValue(body, "work_revision"))),
+		Result:       res,
+	}
+	// «omitida» seguida de cualquier separador («:», «—», «.»…) es una
+	// omisión; si no, «omitida — x» pasaría por informe (HCD-132).
+	if strings.HasPrefix(strings.ToLower(res), "omitida") {
+		rest := res[len("omitida"):]
+		if next, _ := utf8.DecodeRuneInString(rest); rest == "" || !unicode.IsLetter(next) && !unicode.IsDigit(next) {
+			report.Omitted = true
+			report.OmitReason = strings.TrimLeftFunc(rest, func(r rune) bool {
+				return unicode.IsSpace(r) || unicode.IsPunct(r)
+			})
+		}
+	}
+	return report
 }
 
 // isPending: vacío o marcador de pendiente cuenta como faltante.

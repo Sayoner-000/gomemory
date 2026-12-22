@@ -90,6 +90,19 @@ func newHCDEnv(t *testing.T) hcdEnv {
 	return hcdEnv{uc: uc, db: db, root: root, decisions: d}
 }
 
+func writeFusion(t *testing.T, env hcdEnv, view usecases.HCDView, result string) {
+	t.Helper()
+	p := filepath.Join(env.root, view.Unit.DocPath)
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := "\n## Fusión\nwork_revision: " + view.WorkRevision + "\nResultado: " + result + "\n"
+	if err := os.WriteFile(p, append(raw, []byte(block)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func completeSocraticExam(t *testing.T, env hcdEnv, view usecases.HCDView) usecases.HCDView {
 	t.Helper()
 	v, _, err := env.uc.RecordDefinitionReview(context.Background(), usecases.HCDDefinitionReviewInput{
@@ -236,6 +249,7 @@ func TestHCDFullCeremonyStepByStep(t *testing.T) {
 	if err != nil || !ev.Passed() || view.Stage != domain.StageClose {
 		t.Fatalf("verify = %+v %s %v", ev, view.Stage, err)
 	}
+	writeFusion(t, env, view, "sin hallazgos")
 	_, findings, err := env.uc.Analyze(ctx, "")
 	if err != nil || domain.HasCritical(findings) {
 		t.Fatalf("analyze = %+v %v", findings, err)
@@ -301,6 +315,7 @@ func TestHCDFastFixWithRedGreenAndClose(t *testing.T) {
 	if err != nil || view.Stage != domain.StageClose {
 		t.Fatalf("green = %s %v", view.Stage, err)
 	}
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	doc, _ := os.ReadFile(filepath.Join(env.root, view.Unit.DocPath))
 	for _, want := range []string{"- [x] 1.", "rojo observado", "verde · vigente"} {
 		if !strings.Contains(string(doc), want) {
@@ -568,6 +583,7 @@ func TestHCDConstitutionChangeRequiresReapproval(t *testing.T) {
 	if _, err := env.uc.Approve(ctx, usecases.HCDApproveInput{Quote: "apruebo"}); err != nil {
 		t.Fatalf("re-approval with new norms = %v", err)
 	}
+	writeFusion(t, env, view, "sin hallazgos")
 	stage(t, env, domain.StageClose, "hcd-close")
 	if view, err := env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo"}); err != nil || view.Unit.State != domain.UnitClosed {
 		t.Fatalf("close after re-approval = %+v %v", view.Unit, err)

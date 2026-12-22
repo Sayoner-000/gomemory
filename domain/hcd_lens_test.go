@@ -96,7 +96,9 @@ func TestAnalyzeLenses(t *testing.T) {
 		t.Errorf("PATH-MISSING antes de verify (Q1): %v", got)
 	}
 
-	s = stateOf(t, string(MarkTasksDone([]byte(doc), []string{"1", "2"})), KindFeature, LaneFast)
+	doneDoc := string(MarkTasksDone([]byte(doc), []string{"1", "2"}))
+	s = stateOf(t, doneDoc, KindFeature, LaneFast)
+	s = stateOf(t, withFusionSection(doneDoc, s.WorkRevision(), "omitida: sin señales"), KindFeature, LaneFast)
 	s.MissingPaths = []string{"domain/falta.go"}
 	s.Evidence = []Evidence{green(s, "f1", t0, "1", "2")}
 	findings := s.Analyze()

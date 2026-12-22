@@ -26,6 +26,7 @@ func TestHCDAnalyzeLenses(t *testing.T) {
 	if view.Stage != domain.StageClose {
 		t.Fatalf("stage = %s", view.Stage)
 	}
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	_, findings, err := env.uc.Analyze(ctx, "")
 	if err != nil {
 		t.Fatal(err)

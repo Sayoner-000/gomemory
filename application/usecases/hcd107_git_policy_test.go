@@ -41,6 +41,7 @@ func TestHCD107GitPolicy_OffIsDefaultAndSilent(t *testing.T) {
 		t.Fatalf("expected passive Git.Dirty=true, got %+v", view.Git)
 	}
 
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	view, err = env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo", Client: "pi"})
 	if err != nil {
 		t.Fatal(err)
@@ -64,9 +65,10 @@ func TestHCD107GitPolicy_BatchDelegatesCloseToRelease(t *testing.T) {
 	}
 	writeIn(t, env.root, "save.go", "package save // batch\n")
 	editDoc(t, env, view, append(commonFill, "## Checklist\n", "## Checklist\n- [ ] 1. Cambiar guardado → git grep -q batch -- save.go\n")...)
-	if _, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q batch -- save.go"}); err != nil {
+	if view, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q batch -- save.go"}); err != nil {
 		t.Fatal(err)
 	}
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	view, err = env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo", Client: "pi"})
 	if err != nil {
 		t.Fatal(err)

@@ -81,6 +81,16 @@ func (h hcdBinary) run(wantOK bool, command string, args ...string) hcdcli.Respo
 	return r
 }
 
+func (h hcdBinary) writeFusion(doc, workRev, result string) {
+	h.t.Helper()
+	data, err := os.ReadFile(filepath.Join(h.root, doc))
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	block := "\n## Fusión\nwork_revision: " + workRev + "\nResultado: " + result + "\n"
+	h.write(doc, string(data)+block)
+}
+
 func (h hcdBinary) expect(r hcdcli.Response, stage, skill string) {
 	h.t.Helper()
 	if r.Stage != stage || r.NextAction.Skill != skill {
@@ -113,7 +123,10 @@ func TestHCDBinaryFastFix(t *testing.T) {
 		t.Fatalf("red = %+v", r.Data)
 	}
 	h.write("save.go", "package save // fixed\n")
-	h.expect(h.run(true, "verify", "--task", "1", "--", "git grep -q fixed -- save.go"), "close", "hcd-close")
+	r = h.run(true, "verify", "--task", "1", "--", "git grep -q fixed -- save.go")
+	h.expect(r, "close", "hcd-fusion")
+	h.writeFusion(doc, r.WorkRev, "omitida: Vía rápida sin señales.")
+	h.expect(h.run(true, "show"), "close", "hcd-close")
 	r = h.run(true, "close", "--quote", "apruebo")
 	if r.State != "closed" || r.Stage != "closed" {
 		t.Fatalf("close = %+v", r)
@@ -146,7 +159,10 @@ func TestHCDBinaryFullCeremony(t *testing.T) {
 	h.edit(doc, "## Checklist\n", "## Checklist\n- [ ] 1. Exportador CSV → git grep -q csv -- save.go\n")
 	h.expect(h.run(true, "show"), "implement", "hcd-implement")
 	h.write("save.go", "package save // csv\n")
-	h.expect(h.run(true, "verify", "--task", "1", "--", "git grep -q csv -- save.go"), "close", "hcd-close")
+	r = h.run(true, "verify", "--task", "1", "--", "git grep -q csv -- save.go")
+	h.expect(r, "close", "hcd-fusion")
+	h.writeFusion(doc, r.WorkRev, "sin hallazgos")
+	h.expect(h.run(true, "show"), "close", "hcd-close")
 	for _, f := range h.run(true, "analyze").Findings {
 		if f.Severity == "CRITICAL" {
 			t.Fatalf("critical finding before close: %+v", f)
