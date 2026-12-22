@@ -1,6 +1,6 @@
 # Arquitectura de gomemory
 
-Descripción vigente para gomemory v2.76.1. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
+Descripción vigente para gomemory v2.76.2. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
 
 ## Historial ligero y detección de duplicados
 

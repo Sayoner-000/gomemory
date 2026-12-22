@@ -2,9 +2,11 @@
 
 gomemory mantiene memoria persistente para agentes de desarrollo (Claude Code, OpenCode, Codex, Antigravity CLI y Pi). Cada proyecto guarda sus datos en una base SQLite local fuera del árbol de Git y se comunica con el modelo por MCP (Model Context Protocol).
 
-Esta documentación describe gomemory v2.76.1 (2026-12-20). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
+Esta documentación describe gomemory v2.76.2 (2026-12-21). El [CHANGELOG](../CHANGELOG.md) tiene el detalle de cada versión, y cada guía HTML termina con una sección «Historial de versiones» que lista las versiones que cubre su edición.
 
 ## Novedades recientes
+
+En v2.76.2, `mem doctor` distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». `mem setup-mcp` respeta `CODEX_HOME` al registrar el servidor y migrar los hooks.
 
 En v2.76.1, HCD-123 aclara cómo documentar la validación de dependencias. Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria.
 
@@ -53,7 +55,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 | Archivo | Contenido |
 |---|---|
 | [MANUAL.md](MANUAL.md) | Manual de usuario: comandos, opciones de terminal, configuración de agentes y ejemplos de uso. |
-| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.76.1 hacia atrás). |
+| [ARQUITECTURA.md](ARQUITECTURA.md) | Piezas de código de cada cambio, por versión y unidad HCD (de v2.76.2 hacia atrás). |
 | [architecture.md](architecture.md) | Especificación técnica interna: componentes, comandos, tools MCP, hooks, modelo de datos y estructura del repositorio. |
 | [CONFIGURATION.md](CONFIGURATION.md) | Variables de entorno (`GOMEMORY_*`) y claves de `.memory/settings.json`, incluida `hcd_git_flow`. |
 | [HCD-VERIFICATION.md](HCD-VERIFICATION.md) | Qué comprueba `mem hcd verify`, cómo se calcula la huella y qué límites tiene. |
@@ -77,7 +79,7 @@ En v2.67.0, HCD empezó a proponer una rama de trabajo cuando la unidad activa e
 
 Documentos en formato HTML preparados para lectura en pantalla o impresión directa a PDF:
 
-Las cinco guías corresponden a [gomemory v2.76.1](https://github.com/Sayoner-000/gomemory/releases/tag/v2.76.1). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
+Las cinco guías corresponden a [gomemory v2.76.2](https://github.com/Sayoner-000/gomemory/releases/tag/v2.76.2). Para consultar una edición anterior, abre `docs/` en el [tag correspondiente](https://github.com/Sayoner-000/gomemory/tags).
 
 - [Guía rápida HCD (Guia-Rapida-HCD_GOMEMORY-v2.76.html)](Guia-Rapida-HCD_GOMEMORY-v2.76.html): resumen del flujo de trabajo con unidades HCD, diferencias entre la vía rápida y la ceremonia completa, y comandos de verificación.
 - [Guía SDD y HCD (Guia-SDD_HCD_GOMEMORY-v2.76.html)](Guia-SDD_HCD_GOMEMORY-v2.76.html): coordinación entre especificaciones formales con Spec Kit y el ciclo de comprobación de HCD.

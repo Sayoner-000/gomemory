@@ -4,6 +4,10 @@ Este documento resume, por versión y por unidad HCD, las piezas de código que 
 
 La [guía técnica](Guia-Tecnica_GOMEMORY-v2.76.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.76.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
 
+## Confianza de los hooks de Codex (v2.76.2)
+
+En HCD-124 y HCD-125, `CheckCodexHookTrust` consulta `hooks/list` del servidor de Codex para comprobar la autorización de cada acción. El diagnóstico conserva los detalles del registro y no propone reinstalar hooks pendientes de autorización. Desde HCD-126, `setupCodexGlobal` y el diagnóstico resuelven el perfil con `CodexConfigPath`.
+
 ## Evidencia de dependencias (v2.76.1)
 
 HCD-123 centraliza la evidencia en `hcd-playbook.md`. Las skills remiten a HCD-DEPS-01 y `domain/seed.go` conserva la huella anterior para actualizar las plantillas sin sobrescribir personalizaciones.
