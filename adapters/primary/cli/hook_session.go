@@ -300,6 +300,11 @@ func (hc *hookContext) hookTurnEnd(args []string) {
 	if v := emitFlagValue(args); isKnownDialect(v) {
 		dialect = hookDialect(v)
 	}
+	// El payload se lee antes que cualquier estado por conversación: readStdin
+	// adopta su session_id. Sin eso, un host que no enlazó su proceso (agy -p
+	// al reanudar) leía la huella de otra conversación y nunca dejaba el aviso
+	// pendiente (HCD-130). hookContext guarda stdin: el checkpoint lo relee.
+	hc.readStdin()
 
 	// Mantiene tibio el snapshot del grafo externo por turno, sin depender de
 	// get_context. MaybeRefresh es fire-and-forget (proceso detached, respeta el
@@ -315,9 +320,7 @@ func (hc *hookContext) hookTurnEnd(args []string) {
 
 	// Recordatorio de compactación (feature 008): si la huella emitida por
 	// gomemory en la sesión superó el umbral, sugiere compactar de forma NEUTRAL
-	// (sin nombrar comandos de cliente) y no bloqueante. Va ANTES de
-	// recordActivityCheckpoint (que consume stdin); computeCompactNudge
-	// NO consume stdin, así el checkpoint sigue viendo el payload intacto.
+	// (sin nombrar comandos de cliente) y no bloqueante.
 	emitted := false
 	if root, err := deps.ProjectRepo.FindRoot(); err == nil {
 		settings := deps.SettingsRepo.Read(root)
