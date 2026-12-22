@@ -14,6 +14,10 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 
+	// Las pruebas que aíslan HOME no deben heredar el perfil real de Codex.
+	if err := os.Unsetenv("CODEX_HOME"); err != nil {
+		panic(err)
+	}
 	code := m.Run()
 	_ = os.RemoveAll(dataHome)
 	os.Exit(code)

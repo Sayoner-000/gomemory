@@ -94,13 +94,32 @@ func CodexGomemoryHooks() []CodexHook { return codexGomemoryHooks }
 // la declaración solo se conserva para que la instalación lo retire.
 var CodexToolOutputHook = CodexHook{Event: "PostToolUse", Sub: "tool-output codex"}
 
-// CodexConfigPath resuelve ~/.codex/config.toml.
+// CodexConfigPath usa la misma raíz que el host para leer la configuración.
 func CodexConfigPath() (string, error) {
+	if dir := os.Getenv("CODEX_HOME"); dir != "" {
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return "", err
+		}
+		// Codex canonicaliza CODEX_HOME antes de formar las claves de hooks/list.
+		if real, err := filepath.EvalSymlinks(abs); err == nil {
+			abs = real
+		}
+		return filepath.Join(abs, "config.toml"), nil
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
 	return filepath.Join(home, ".codex", "config.toml"), nil
+}
+
+// No exponer rutas privadas en los informes de doctor.
+func codexConfigLabel() string {
+	if os.Getenv("CODEX_HOME") != "" {
+		return "$CODEX_HOME/config.toml"
+	}
+	return "~/.codex/config.toml"
 }
 
 // CodexGlobalRegistrationExists reporta si config.toml registra el servidor
@@ -246,8 +265,14 @@ func CodexHookGroup(h CodexHook, memCommand string) map[string]any {
 // un hook que inyecta texto sin --emit=text sigue siendo una instalación
 // incompleta aunque el subcomando coincida.
 func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
+	return codexHookMatches(hooks, h, func(int, int) bool { return true })
+}
+
+// Codex identifica cada acción por sus índices originales, incluidos los
+// grupos de otros proveedores. No filtrar ni reordenar antes de enumerar.
+func codexHookMatches(hooks map[string]any, h CodexHook, accept func(group, action int) bool) bool {
 	grupos, _ := hooks[h.Event].([]any)
-	for _, g := range grupos {
+	for i, g := range grupos {
 		grupo, ok := g.(map[string]any)
 		if !ok {
 			continue
@@ -257,7 +282,7 @@ func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
 			continue
 		}
 		acciones, _ := grupo["hooks"].([]any)
-		for _, a := range acciones {
+		for j, a := range acciones {
 			accion, ok := a.(map[string]any)
 			if !ok {
 				continue
@@ -269,10 +294,9 @@ func CodexHookPresente(hooks map[string]any, h CodexHook) bool {
 			if h.Agent != "" && !codexHookAgent(cmd, h.Agent) {
 				continue
 			}
-			if h.Emit == "" && !strings.Contains(cmd, "--emit") {
-				return true
-			}
-			if h.Emit != "" && codexHookEmits(cmd, h.Emit) {
+			validEmit := h.Emit == "" && !strings.Contains(cmd, "--emit") ||
+				h.Emit != "" && codexHookEmits(cmd, h.Emit)
+			if validEmit && accept(i, j) {
 				return true
 			}
 		}
