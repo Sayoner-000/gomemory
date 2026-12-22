@@ -26,9 +26,10 @@ func TestHCDDigest_UnaFichaVivaPorUnidad(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeIn(t, env.root, "save.go", "package save // fixed\n")
-	if _, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q fixed -- save.go"}); err != nil {
+	if view, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q fixed -- save.go"}); err != nil {
 		t.Fatal(err)
 	}
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	if _, err = env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo", Client: "claude"}); err != nil {
 		t.Fatal(err)
 	}

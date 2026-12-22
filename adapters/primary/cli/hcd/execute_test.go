@@ -123,8 +123,12 @@ func TestEngineJSONFlowAndExitCodes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "save.go"), []byte("package save // fixed\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, r = call(t, deps, "verify", "--task", "1", "--", "git grep -q fixed -- save.go"); code != 0 || r.Stage != "close" || r.Tasks[0].Status != "verified" {
+	if code, r = call(t, deps, "verify", "--task", "1", "--", "git grep -q fixed -- save.go"); code != 0 || r.Stage != "close" || r.Tasks[0].Status != "verified" || r.NextAction.Skill != "hcd-fusion" {
 		t.Fatalf("green = %d %+v", code, r)
+	}
+	rawDoc, _ := os.ReadFile(doc)
+	if err := os.WriteFile(doc, append(rawDoc, []byte("\n## Fusión\nwork_revision: "+r.WorkRev+"\nResultado: omitida: Vía rápida sin señales.\n")...), 0o644); err != nil {
+		t.Fatal(err)
 	}
 	if code, r = call(t, deps, "close", "--quote", "ok"); code != 5 || r.Error.Code != "invalid_quote" {
 		t.Fatalf("close bad quote = %d %+v", code, r)

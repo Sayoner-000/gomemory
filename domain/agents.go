@@ -225,14 +225,20 @@ var KnownAgents = []AgentCapability{
 		},
 		GuardUnavailableReason: "no se observó ninguna llamada a herramienta que marque «estoy presentando el plan»",
 		// Sin evento de compactación en agy 1.4.12: gomemory no se entera de que
-		// ocurrió ni recibe el resumen.
+		// ocurrió ni recibe el resumen. El aviso que deja Stop (turn-end) llega
+		// al turno siguiente como SYSTEM_MESSAGE por injectSteps de
+		// PreInvocation: C4, comprobado en agy 1.6.1 y de punta a punta en 1.6.2
+		// (docs/evidence/hcd129, requiere HCD-130).
+		Compaction: map[CompactionCapability]bool{
+			CompactionAgentTurnChannel: true,
+		},
 		CompactionUnavailable: map[CompactionCapability]string{
 			CompactionPreCompactInput:    "agy 1.4.12 no ofrece evento de compactación",
 			CompactionPostCompactChannel: "agy 1.4.12 no ofrece evento de compactación ni aviso tras compactar",
 			CompactionSubagentFinalText:  "los hooks de agy 1.4.12 no entregan el texto final del subagente",
-			CompactionAgentTurnChannel:   "no se comprobó un canal hacia el agente al cerrar el turno",
-			CompactionHumanChannel:       "no se comprobó un canal hacia la persona desde los hooks",
-			CompactionSummaryInput:       "ningún hook de agy 1.4.12 recibe el resumen compactado",
+			CompactionHumanChannel: "en agy 1.6.1 con -p, systemMessage de Stop o PostInvocation no llega " +
+				"a la persona; en sesión interactiva no se comprobó",
+			CompactionSummaryInput: "ningún hook de agy 1.4.12 recibe el resumen compactado",
 		},
 	},
 }

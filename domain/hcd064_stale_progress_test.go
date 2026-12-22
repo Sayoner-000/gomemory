@@ -42,6 +42,8 @@ func TestHCD064SinPendientesElCierreExigeFrescura(t *testing.T) {
 	doc := fill(render(t, KindFeature, LaneFast), LaneFast)
 	doc = strings.Replace(doc, "## Checklist\n", "## Checklist\n- [x] 1. Hecha → go test ./a\n- [x] 2. Hecha → go test ./b\n", 1)
 	s := stateOf(t, doc, KindFeature, LaneFast)
+	doc = withFusionSection(doc, s.WorkRevision(), "omitida: sin señales")
+	s = stateOf(t, doc, KindFeature, LaneFast)
 	s.Evidence = []Evidence{green(s, "f1", t0, "1"), green(s, "f2", t0, "2")}
 	s.Fingerprint = "f2"
 

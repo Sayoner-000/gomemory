@@ -8,7 +8,7 @@ description: "Paso close de HCD: cierra o cancela la unidad con la aprobación c
 Aplica las **Reglas comunes** de `hcd`; si no están en contexto, carga esa sección antes de continuar. Usa `next_action` del motor; los `warnings` son informativos. Cita las huellas de normas salvo `norms_changed`. Si entras sin estado vigente, ejecuta `mem hcd show --json --client <agente>`.
 
 1. Solo con `stage: close`. Reutiliza el análisis vigente de `/hcd-analyze` si coincide la unidad, `work_revision`, huella de código y normas, sin intervención posterior. Si falta, cambió algo o hay dudas, ejecuta `/hcd-analyze` antes de pedir aprobación. Un campo `findings` vacío en otra operación no acredita un análisis. No repitas el informe; el motor vuelve a comprobar los hallazgos al cerrar y rechaza cualquier `CRITICAL`.
-   - **Fusión vigente.** La sección `## Fusión` de `doc_path` debe citar la `work_revision` actual, con su informe o con la omisión y su motivo (Vía rápida sin señales). Si falta o cita otra revisión, vuelve a `/hcd-fusion` antes de pedir la aprobación.
+   - **Fusión vigente.** El motor comprueba `## Fusión` en `analyze` y `close` y bloquea con `CRITICAL` si falta, cita otra `work_revision` o declara omisión (`omitida:`) en ceremonia completa (o sin motivo en Vía rápida). Si el motor devuelve `next_action: hcd-fusion`, vuelve a `/hcd-fusion` antes de pedir la aprobación.
 2. Presenta a la persona qué se cierra:
    - unidad, `doc_path` y `work_revision` (12 hexadecimales);
    - cada tarea con su evidencia, incluido el rojo y el verde de un `fix`;

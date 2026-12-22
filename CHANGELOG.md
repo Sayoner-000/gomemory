@@ -7,6 +7,19 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [v2.77.0] - 2026-12-22
+
+### Added
+- El motor `mem hcd` exige el paso `/hcd-fusion` antes del cierre. Cuando todas las tareas tienen verde y falta la sección `## Fusión` vigente, `next_action` apunta a `hcd-fusion`; `analyze` y `close` la bloquean con `FUSION-MISSING` o `FUSION-INVALID`. La ceremonia completa exige la revisión; la Vía rápida acepta la revisión o `omitida: <motivo>`. Las skills `hcd`, `hcd-verify`, `hcd-fusion` y `hcd-close` describen la puerta (HCD-131).
+- `mem doctor` declara en agy el canal hacia el agente en el turno siguiente (`agent_turn_channel`): el aviso que deja `Stop` llega como mensaje de sistema por `PreInvocation`. Comprobado de punta a punta en agy 1.6.2 (`docs/evidence/hcd129/`). El canal hacia la persona sigue sin declarar hasta probarlo en una sesión interactiva (HCD-129).
+
+### Fixed
+- `turn-end` lee el payload del hook antes de evaluar la huella de la conversación. Si el proceso del agente no estaba enlazado con la conversación (agy `-p` al reanudar con `-r`), miraba otra carpeta y el aviso de compactación al agente no se escribía (HCD-130).
+- La puerta de fusión reconoce «omitida» seguida de cualquier separador (`—`, `-`, `.`, `,`), no solo de `:`. Antes, `omitida — …` u `omitida.` pasaban por informe: la ceremonia completa aceptaba la omisión y la Vía rápida la aceptaba sin motivo. Si falta `work_revision`, el hallazgo lo dice en vez de citar una revisión vacía (HCD-132).
+
+### Changed
+- Las cinco guías HTML muestran el «Historial de versiones» como última sección con un estilo propio, y `scripts/verify_docs.py` comprueba también la versión que aparece después del historial. `docs/MANUAL.md` cuenta once skills HCD.
+
 ## [v2.76.2] - 2026-12-21
 
 ### Fixed

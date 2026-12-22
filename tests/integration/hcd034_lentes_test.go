@@ -9,7 +9,8 @@ func TestHCD034Lentes(t *testing.T) {
 	doc := r.DocPath
 	h.edit(doc, append(append([]string{}, hcdCommonFill...),
 		"## Checklist\n", "## Checklist\n- [ ] 1. Tocar `save.go` y `falta/nuevo.go` → git grep -q previo -- save.go\n- [ ] 2. Medir la salida → observar a mano\n")...)
-	h.run(true, "verify", "--task", "1,2", "--", "git grep -q previo -- save.go")
+	r = h.run(true, "verify", "--task", "1,2", "--", "git grep -q previo -- save.go")
+	h.writeFusion(doc, r.WorkRev, "omitida: Vía rápida sin señales.")
 	r = h.run(true, "analyze")
 	got := map[string]string{}
 	for _, f := range r.Findings {

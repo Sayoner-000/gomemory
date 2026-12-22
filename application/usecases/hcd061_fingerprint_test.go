@@ -72,9 +72,11 @@ func TestHCD061FingerprintPorComando(t *testing.T) {
 		return err
 	})
 	count("verify", 2, func() error {
-		_, _, err := env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git --version"})
+		v, _, err := env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git --version"})
+		view = v
 		return err
 	})
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	count("close", 1, func() error {
 		_, err := env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo"})
 		return err

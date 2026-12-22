@@ -260,15 +260,48 @@ footer svg{width:16px;height:auto}
   .lesson{grid-column:1;margin-top:0}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}html{scroll-behavior:auto}}
+
+/* Historial de versiones: última parte de la hoja, antes del cierre */
+.history{padding-top:48px;padding-bottom:44px;break-inside:auto}
+.history h2{font-family:var(--display);font-weight:900;font-size:clamp(20pt,3vw,26pt);line-height:1.1;letter-spacing:-.02em;color:var(--ink);margin:0}
+.history h2 + p{font-size:9.5pt;color:var(--soft);max-width:70ch;margin:8px 0 22px}
+.history dl{display:grid;grid-template-columns:max-content minmax(0,1fr);margin:0;border-top:2px solid var(--ink);font-size:9pt;line-height:1.6}
+.history dt,.history dd{margin:0;padding:13px 0;border-bottom:1px solid var(--line)}
+.history dt{max-width:218px;padding-right:28px;color:var(--soft);font-variant-numeric:tabular-nums}
+.history dt strong{font-family:var(--display);font-size:10.5pt;font-weight:800;color:var(--ink)}
+.history dt:first-of-type strong{color:var(--cyan-ink)}
+.history dd{color:var(--slate)}
+.history dd code{overflow-wrap:anywhere}
+.history:has(+ .hist-note){padding-bottom:0}
+.hist-note{margin:22px 0 0;font-size:9pt}
+.hist-note p{font-size:9pt;color:var(--soft);max-width:78ch;margin:0}
+@media (max-width:600px){
+  .history dl{grid-template-columns:minmax(0,1fr)}
+  .history dt{max-width:none;border-bottom:0;padding:14px 0 0}
+  .history dd{padding:4px 0 14px}
+}
+/* El PDF no compone la máscara del anillo y lo pintaría macizo */
+@media print{.history dt,.history dd{break-inside:avoid}.printbar,.copy,.chapter::before,.chapter::after{display:none}body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.doc{max-width:none;margin:0;box-shadow:none}.chapter{min-height:150px;break-inside:avoid;break-after:avoid}.card,.infobox,tr{break-inside:avoid}.code pre{white-space:pre-wrap}}
+/* Rutas y comandos conservan sus mayúsculas y minúsculas */
+.code-head span,th code{text-transform:none}
+
+a{color:var(--azure-ink);text-underline-offset:3px}
+p code{overflow-wrap:anywhere}
+footer .wrap{align-items:flex-start;flex-wrap:nowrap}
+footer svg{flex-shrink:0;margin-top:2px}
+footer p{font-size:inherit;color:inherit;line-height:1.65;max-width:none}
+footer a{color:var(--glow)}
+footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
 </style>
 </head>
 <body>
 
 <nav class="printbar" aria-label="Documento">
-  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.76.2</small></a>
+  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.77.0</small></a>
   <div class="toc">
     <a href="#cap-1"><span>1</span>Carril</a>
     <a href="#cap-2"><span>2</span>Motor sin IA</a>
+    <a href="#fusion"><span>＋</span>Fusión</a>
     <a href="#cap-3"><span>3</span>En el harness</a>
     <a href="#cap-4"><span>4</span>Vía rápida</a>
     <a href="#cap-5"><span>5</span>Ceremonia completa</a>
@@ -284,16 +317,16 @@ footer svg{width:16px;height:auto}
 <div class="doc">
 <header class="cover" id="portada">
   <div class="wrap">
-    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.76.2 · HCD</small></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.77.0 · HCD</small></div>
     <h1>Guía rápida <span class="grad">HCD</span></h1>
     <div class="accent"></div>
-    <p>HCD lleva un cambio de la intención al cierre con evidencia real. Tú hablas con el agente; el motor <code>mem hcd</code> decide el paso, ejecuta las comprobaciones y registra las aprobaciones. Una casilla marcada a mano no cuenta como hecha.</p>
+    <p>HCD lleva un cambio desde la intención hasta el cierre y guarda la evidencia de cada paso. Tú hablas con el agente. El motor <code>mem hcd</code> calcula el paso, ejecuta las comprobaciones y registra las aprobaciones. Marcar una casilla a mano no da una tarea por hecha.</p>
     <div class="flowrow">
       <div class="flow"><span class="lbl">Vía rápida</span>
-        <span class="fl-node">define</span><span class="fl-arrow">→</span><span class="fl-node">tasks</span><span class="fl-arrow">→</span><span class="fl-node">implement</span><span class="fl-arrow">→</span><span class="fl-node">verify</span><span class="fl-arrow">→</span><span class="fl-node hl">close</span>
+        <span class="fl-node">define</span><span class="fl-arrow">→</span><span class="fl-node">tasks</span><span class="fl-arrow">→</span><span class="fl-node">implement</span><span class="fl-arrow">→</span><span class="fl-node">verify</span><span class="fl-arrow">→</span><span class="fl-node">fusion (con señales)</span><span class="fl-arrow">→</span><span class="fl-node hl">close</span>
       </div>
       <div class="flow"><span class="lbl">Ceremonia completa</span>
-        <span class="fl-node">define</span><span class="fl-arrow">→</span><span class="fl-node">clarify</span><span class="fl-arrow">→</span><span class="fl-node hl">approve</span><span class="fl-arrow">→</span><span class="fl-node">slice</span><span class="fl-arrow">→</span><span class="fl-node">tasks</span><span class="fl-arrow">→</span><span class="fl-node">implement</span><span class="fl-arrow">→</span><span class="fl-node">verify</span><span class="fl-arrow">→</span><span class="fl-node hl">close</span>
+        <span class="fl-node">define</span><span class="fl-arrow">→</span><span class="fl-node">clarify</span><span class="fl-arrow">→</span><span class="fl-node hl">approve</span><span class="fl-arrow">→</span><span class="fl-node">slice</span><span class="fl-arrow">→</span><span class="fl-node">tasks</span><span class="fl-arrow">→</span><span class="fl-node">implement</span><span class="fl-arrow">→</span><span class="fl-node">verify</span><span class="fl-arrow">→</span><span class="fl-node">fusion</span><span class="fl-arrow">→</span><span class="fl-node hl">close</span>
       </div>
     </div>
   </div>
@@ -302,22 +335,22 @@ footer svg{width:16px;height:auto}
 <main>
 
 <section id="cap-1">
-  <div class="chapter" style="--rot:10deg"><div class="wrap"><span class="dropnum">1</span><div><h2>¿Qué <span class="grad">carril</span> uso?</h2><p class="sub">El tamaño del cambio nunca decide el carril.</p></div></div></div>
+  <div class="chapter" style="--rot:10deg"><div class="wrap"><span class="dropnum">1</span><div><h2>¿Qué <span class="grad">carril</span> uso?</h2><p class="sub">Depende del riesgo y de las decisiones abiertas. El tamaño del cambio no influye.</p></div></div></div>
   <div class="wrap body">
     <div class="table-wrap"><table>
       <thead><tr><th>Situación</th><th>Carril</th><th>Aprobaciones</th></tr></thead>
       <tbody>
-        <tr><td>Fix con reproducción clara, cambio ordinario</td><td><span class="badge b-mint">fast</span></td><td>Una, al cerrar</td></tr>
-        <tr><td>Varias decisiones abiertas que se afectan entre sí</td><td><span class="badge b-violet">full</span></td><td>Definición + cierre</td></tr>
-        <tr><td>Riesgo alto: datos, seguridad, contratos públicos</td><td><span class="badge b-violet">full</span></td><td>Definición + cierre</td></tr>
-        <tr><td>Empezó en fast y aparecieron decisiones encadenadas</td><td><code>mem hcd promote</code></td><td>Pasa a full y conserva la evidencia</td></tr>
+        <tr><td>Corrección con reproducción clara o cambio ordinario</td><td><span class="badge b-mint">fast</span></td><td>Una, al cerrar</td></tr>
+        <tr><td>Varias decisiones abiertas que se afectan entre sí</td><td><span class="badge b-violet">full</span></td><td>Definición y cierre</td></tr>
+        <tr><td>Riesgo alto: datos, seguridad o contratos públicos</td><td><span class="badge b-violet">full</span></td><td>Definición y cierre</td></tr>
+        <tr><td>Empezaste en fast y aparecieron decisiones encadenadas</td><td><code>mem hcd promote</code></td><td>Pasa a full y conserva la evidencia</td></tr>
         <tr><td>Solo preguntar, explicar o auditar</td><td><span class="badge b-cyan">sin unidad</span></td><td>Ninguna</td></tr>
       </tbody>
     </table></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Tipo (<code>--kind</code>)</th><th>Cuándo</th></tr></thead>
       <tbody>
-        <tr><td><code>fix</code></td><td>Corrige un fallo observado. Exige ver el <strong>rojo</strong> antes del verde.</td></tr>
+        <tr><td><code>fix</code></td><td>Corrige un fallo observado. Exige ver fallar la prueba (<strong>rojo</strong>) antes de verla pasar (verde).</td></tr>
         <tr><td><code>feature</code></td><td>Añade un comportamiento nuevo.</td></tr>
         <tr><td><code>evolution</code></td><td>Cambia un comportamiento que ya existe.</td></tr>
         <tr><td><code>technical</code></td><td>Mejora una propiedad técnica medible (rendimiento, tamaño…).</td></tr>
@@ -327,7 +360,7 @@ footer svg{width:16px;height:auto}
 </section>
 
 <section id="cap-2">
-  <div class="chapter" style="--rot:-38deg"><div class="wrap"><span class="dropnum">2</span><div><h2>¿Necesita <span class="grad">IA</span>? No</h2><p class="sub">mem hcd es código Go local y determinista: no llama a ningún modelo. La IA solo automatiza la parte que haría una persona.</p></div></div></div>
+  <div class="chapter" style="--rot:-38deg"><div class="wrap"><span class="dropnum">2</span><div><h2>¿Necesita <span class="grad">IA</span>? No</h2><p class="sub"><code>mem hcd</code> es código Go que se ejecuta en tu máquina y no llama a ningún modelo. El agente hace el trabajo que, sin él, harías tú.</p></div></div></div>
   <div class="wrap body">
     <div class="table-wrap"><table>
       <thead><tr><th>Tarea</th><th>Motor <code>mem hcd</code> (sin IA)</th><th>Persona o agente</th></tr></thead>
@@ -343,35 +376,35 @@ footer svg{width:16px;height:auto}
         <tr><td>Escribir el código que corrige o implementa</td><td></td><td><span class="badge b-violet">persona o IA</span></td></tr>
       </tbody>
     </table></div>
-    <div class="infobox mint"><span class="lbl">Sin agente</span><p>Una persona hace <code>start</code>, edita <code>hcd/HCD-NNN-….md</code> en su editor y avanza con <code>show</code>, <code>verify</code> y <code>close</code> (capítulos 4 y 5, con <code>--client terminal</code>). El motor le exige lo mismo que a un agente.</p></div>
+    <div class="infobox mint"><span class="lbl">Sin agente</span><p>Crea la unidad con <code>start</code>, edita <code>hcd/HCD-NNN-….md</code> en tu editor y avanza con <code>show</code>, <code>verify</code> y <code>close</code>. Los capítulos 4 y 5 muestran el recorrido completo. El motor te exige lo mismo que a un agente.</p></div>
 
-    <h3 class="sh">Cómo decide el paso: una máquina de estados derivada</h3>
-    <p>El paso <strong>nunca se guarda</strong>. En cada <code>show</code>, <code>verify</code> o <code>close</code> el motor lee el estado actual y lo recalcula con reglas fijas. Con el mismo documento, la misma evidencia y el mismo código, el resultado es siempre el mismo paso. No interviene ningún modelo ni hace falta conexión.</p>
+    <h3 class="sh">Cómo calcula el motor el paso</h3>
+    <p>El paso <strong>nunca se guarda</strong>. Con cada <code>show</code>, <code>verify</code> o <code>close</code>, el motor lee el estado actual y lo recalcula con reglas fijas. El mismo documento, con la misma evidencia y el mismo código, da siempre el mismo paso. No hace falta conexión.</p>
 
-    <h3 class="sh">El recorrido de una unidad, de un vistazo</h3>
-    <p class="muted">Cada estación se desbloquea cuando se cumple lo que tiene debajo. El motor recalcula en qué estación estás cada vez que lo consultas, y te devuelve a una anterior si algo caduca.</p>
+    <h3 class="sh">El recorrido de una unidad</h3>
+    <p class="muted">Debajo de cada estación aparece lo que hay que cumplir para pasar a la siguiente. Si algo caduca, el motor te devuelve a una anterior.</p>
     <div class="metro">
 <svg viewBox="0 0 1080 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mt-title mt-desc">
 <title id="mt-title">Recorrido de una unidad HCD</title>
-<desc id="mt-desc">Línea de metro de start a closed. La Vía rápida va recta de clarify a tasks; la ceremonia completa se desvía por approve y slice. approve y close son tus aprobaciones. Si cambia el código, el motor vuelve a verify; si cambia la definición, vuelve a approve.</desc>
+<desc id="mt-desc">Línea de metro de start a closed. La Vía rápida va recta de clarify a tasks; la ceremonia completa se desvía por approve y slice. Después de verify, /hcd-fusion revisa el diff antes de close. approve y close son tus aprobaciones. Si cambia el código, el motor vuelve a verify; si cambia la definición, vuelve a approve.</desc>
 <defs><linearGradient id="mtGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient><marker id="mtArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="mt-back-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <rect x="8" y="8" width="660" height="346" rx="14" class="mt-zone-a"/>
 <rect x="676" y="8" width="396" height="346" rx="14" class="mt-zone-b"/>
 <text x="28" y="38" class="mt-zone-t">Defines</text><text x="28" y="57" class="mt-zone-s">lo redacta una persona o el agente</text>
 <text x="696" y="38" class="mt-zone-t">Construyes y demuestras</text><text x="696" y="57" class="mt-zone-s">el motor ejecuta las pruebas y registra</text>
 <path d="M50,250 L240,250" class="mt-trunk"/>
-<path d="M620,250 L1030,250" class="mt-trunk"/>
+<path d="M620,250 L1042,250" class="mt-trunk"/>
 <path d="M240,250 C310,250 310,140 380,140 L480,140 C550,140 550,250 620,250" class="mt-full"/>
 <path d="M240,250 L620,250" class="mt-fast"/>
 <text x="430.0" y="280" text-anchor="middle" class="mt-lane fast">Vía rápida: recta, sin approve ni slice</text>
 <text x="296" y="150" text-anchor="end" class="mt-lane full">Ceremonia completa</text>
-<path d="M935,232 C935,168 835,168 835,230" class="mt-back" marker-end="url(#mtArrow)"/>
-<text x="885.0" y="158" text-anchor="middle" class="mt-back-t">si cambia el código,</text>
-<text x="885.0" y="174" text-anchor="middle" class="mt-back-t">la evidencia caduca</text>
-<path d="M735,232 C735,20 380,20 380,110" class="mt-back" marker-end="url(#mtArrow)"/>
-<text x="557.5" y="44" text-anchor="middle" class="mt-back-t">si cambia la definición, vuelve a approve</text>
+<path d="M968,232 C968,168 806,168 806,230" class="mt-back" marker-end="url(#mtArrow)"/>
+<text x="887" y="158" text-anchor="middle" class="mt-back-t">si cambia el código,</text>
+<text x="887" y="174" text-anchor="middle" class="mt-back-t">la evidencia caduca</text>
+<path d="M722,232 C722,20 380,20 380,110" class="mt-back" marker-end="url(#mtArrow)"/>
+<text x="535" y="44" text-anchor="middle" class="mt-back-t">si cambia la definición, vuelve a approve</text>
 <circle cx="50" cy="250" r="9" class="mt-start"/>
-<text x="50" y="288" text-anchor="middle" class="mt-name">start</text><text x="50" y="307" text-anchor="middle" class="mt-cond">/hcd con tipo</text><text x="50" y="322" text-anchor="middle" class="mt-cond">y carril</text>
+<text x="50" y="288" text-anchor="middle" class="mt-name">start</text><text x="50" y="307" text-anchor="middle" class="mt-cond">/hcd: tipo</text><text x="50" y="322" text-anchor="middle" class="mt-cond">y carril</text>
 <circle cx="145" cy="250" r="11" class="mt-st"/>
 <text x="145" y="288" text-anchor="middle" class="mt-name">define</text><text x="145" y="307" text-anchor="middle" class="mt-cond">secciones</text><text x="145" y="322" text-anchor="middle" class="mt-cond">completas</text>
 <circle cx="240" cy="250" r="11" class="mt-st"/>
@@ -382,14 +415,14 @@ footer svg{width:16px;height:auto}
 <text x="480" y="180" text-anchor="middle" class="mt-name">slice</text><text x="480" y="198" text-anchor="middle" class="mt-cond">VS-NN con</text><text x="480" y="213" text-anchor="middle" class="mt-cond">tareas y C-NN</text>
 <circle cx="620" cy="250" r="11" class="mt-st"/>
 <text x="620" y="288" text-anchor="middle" class="mt-name">tasks</text><text x="620" y="307" text-anchor="middle" class="mt-cond">checklist</text><text x="620" y="322" text-anchor="middle" class="mt-cond">N. → prueba</text>
-<circle cx="735" cy="250" r="11" class="mt-st"/>
-<text x="735" y="288" text-anchor="middle" class="mt-name">implement</text><text x="735" y="307" text-anchor="middle" class="mt-cond">rojo (si es fix)</text><text x="735" y="322" text-anchor="middle" class="mt-cond">y el cambio</text>
-<circle cx="835" cy="250" r="11" class="mt-st"/>
-<text x="835" y="288" text-anchor="middle" class="mt-name">verify</text><text x="835" y="307" text-anchor="middle" class="mt-cond">evidencia</text><text x="835" y="322" text-anchor="middle" class="mt-cond">vigente</text>
-<g transform="translate(920.5,230) scale(.74)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/><ellipse cx="13" cy="27" rx="3" ry="6" fill="#fff" opacity=".35"/></g>
-<text x="935" y="288" text-anchor="middle" class="mt-name">close</text><text x="935" y="307" text-anchor="middle" class="mt-cond">analyze limpio</text><text x="935" y="322" text-anchor="middle" class="mt-cond">y tu cita</text>
-<circle cx="1030" cy="250" r="15" class="mt-end"/><path d="M1024,250 l4,4.5 l8,-9" class="mt-check"/>
-<text x="1030" y="288" text-anchor="middle" class="mt-name">closed</text><text x="1030" y="307" text-anchor="middle" class="mt-cond">unidad</text><text x="1030" y="322" text-anchor="middle" class="mt-cond">liberada</text>
+<circle cx="722" cy="250" r="11" class="mt-st"/>
+<text x="722" y="288" text-anchor="middle" class="mt-name">implement</text><text x="722" y="307" text-anchor="middle" class="mt-cond">rojo (si es fix)</text><text x="722" y="322" text-anchor="middle" class="mt-cond">y el cambio</text>
+<circle cx="806" cy="250" r="11" class="mt-st"/>
+<text x="806" y="288" text-anchor="middle" class="mt-name">verify</text><text x="806" y="307" text-anchor="middle" class="mt-cond">evidencia</text><text x="806" y="322" text-anchor="middle" class="mt-cond">vigente</text><circle cx="886" cy="250" r="11" class="mt-st"/><text x="886" y="288" text-anchor="middle" class="mt-name">fusion</text><text x="886" y="307" text-anchor="middle" class="mt-cond">revisión</text><text x="886" y="322" text-anchor="middle" class="mt-cond">del diff</text>
+<g transform="translate(953.5,230) scale(.74)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/><ellipse cx="13" cy="27" rx="3" ry="6" fill="#fff" opacity=".35"/></g>
+<text x="968" y="288" text-anchor="middle" class="mt-name">close</text><text x="968" y="307" text-anchor="middle" class="mt-cond">analyze limpio</text><text x="968" y="322" text-anchor="middle" class="mt-cond">y tu cita</text>
+<circle cx="1042" cy="250" r="15" class="mt-end"/><path d="M1036,250 l4,4.5 l8,-9" class="mt-check"/>
+<text x="1042" y="288" text-anchor="middle" class="mt-name">closed</text><text x="1042" y="307" text-anchor="middle" class="mt-cond">unidad</text><text x="1042" y="322" text-anchor="middle" class="mt-cond">liberada</text>
 <g transform="translate(20,375) scale(.42)"><path d="M20 0C24 8 39 21 39 31.5a19 16.5 0 0 1-38 0C1 21 16 8 20 0Z" fill="url(#mtGrad)"/></g><text x="44" y="390" class="mt-leg">tu aprobación</text>
 <line x1="158" y1="386" x2="190" y2="386" class="mt-trunk"/><text x="200" y="390" class="mt-leg">ambos carriles</text>
 <line x1="320" y1="386" x2="352" y2="386" class="mt-fast"/><text x="362" y="390" class="mt-leg">Vía rápida</text>
@@ -405,18 +438,20 @@ footer svg{width:16px;height:auto}
 <li class=""><span class="dot" aria-hidden="true"></span><div><div class="nm">tasks</div><div class="cd">checklist: N. → prueba</div></div></li>
 <li class=""><span class="dot" aria-hidden="true"></span><div><div class="nm">implement</div><div class="cd">rojo (si es fix) y el cambio</div></div></li>
 <li class=""><span class="dot" aria-hidden="true"></span><div><div class="nm">verify</div><div class="cd">evidencia vigente</div></div></li>
+<li class=""><span class="dot" aria-hidden="true"></span><div><div class="nm">fusion</div><div class="cd">/hcd-fusion revisa el diff</div></div></li>
 <li class="gate"><span class="dot" aria-hidden="true"></span><div><div class="nm">close<span class="badge b-cyan">tu aprobación</span></div><div class="cd">analyze limpio y tu cita</div></div></li>
 <li class="end"><span class="dot" aria-hidden="true"></span><div><div class="nm">closed</div><div class="cd">unidad liberada</div></div></li>
 </ol>
 <p class="vnote muted">La Vía rápida salta approve y slice. Si cambia el código, el motor vuelve a verify; si cambia la definición, vuelve a approve.</p>
 </div>
+    <p class="muted"><strong>fusion</strong> es la revisión de mantenibilidad que hace <code>/hcd-fusion</code>. En la ceremonia completa se ejecuta siempre. En la Vía rápida, solo si el diff da alguna señal: un archivo de más de 1000 líneas, un ciclo de importación o más de 300 líneas nuevas de producción. Aun sin señales, el motor exige la sección <code>## Fusión</code> con la omisión y su motivo. <a href="#fusion">Cómo funciona la fusión</a>.</p>
 
 
     <div class="cards c4">
-      <div class="card"><div class="card-title">1 · Lee el estado</div>Analiza el documento por sus secciones <code>##</code> (faltantes, <code>Qn</code> abiertas, slices <code>VS-NN</code>, tareas <code>- [ ] N. … → comprobación</code>) y carga de la base la evidencia y las aprobaciones.</div>
+      <div class="card"><div class="card-title">1 · Lee el estado</div>Recorre las secciones <code>##</code> del documento: qué falta, qué preguntas <code>Qn</code> siguen abiertas, qué slices y qué tareas hay. Después carga de la base la evidencia y las aprobaciones.</div>
       <div class="card"><div class="card-title">2 · Calcula huellas</div><code>definition_revision</code>: SHA-256 (12 hex) de las secciones de definición. <code>work_revision</code>: lo mismo más slices y tareas. <code>fingerprint</code>: <code>HEAD</code> de git más el contenido de los archivos cambiados, sin contar <code>hcd/</code>.</div>
-      <div class="card"><div class="card-title">3 · Clasifica cada tarea</div>Toma su evidencia más reciente <strong>vigente</strong> (misma <code>work_revision</code> y misma huella): si pasó, <code>verified</code>; si falló, <code>failed</code>; marcada sin evidencia vigente, <code>unverified</code>; si no, <code>pending</code>.</div>
-      <div class="card"><div class="card-title">4 · Recorre las guardas</div>Evalúa una lista ordenada de condiciones y se queda con la <strong>primera</strong> que se cumple. Ese es el paso, y cada paso tiene una skill y un motivo fijos.</div>
+      <div class="card"><div class="card-title">3 · Clasifica cada tarea</div>Busca su evidencia <strong>vigente</strong> más reciente, con la misma <code>work_revision</code> y la misma huella. Si pasó, la tarea está <code>verified</code>; si falló, <code>failed</code>. Si pasó antes y caducó, <code>stale</code>. Si solo tiene la casilla marcada, <code>unverified</code>. En otro caso, <code>pending</code>.</div>
+      <div class="card"><div class="card-title">4 · Recorre las guardas</div>Evalúa las condiciones de la tabla en orden y se queda con la <strong>primera</strong> que se cumple. Esa condición determina el paso y la skill siguiente.</div>
     </div>
 
     <div class="table-wrap"><table>
@@ -425,47 +460,59 @@ footer svg{width:16px;height:auto}
         <tr><td>1</td><td>La unidad ya no está activa</td><td><span class="badge b-mint">closed</span></td><td><code>/hcd</code></td></tr>
         <tr><td>2</td><td>Falta alguna sección o queda «pendiente»</td><td><span class="badge b-violet">define</span></td><td><code>/hcd-define</code></td></tr>
         <tr><td>3</td><td>Hay una aclaración <code>Qn</code> abierta</td><td><span class="badge b-violet">clarify</span></td><td><code>/hcd-clarify</code></td></tr>
-        <tr><td>4</td><td><em>Solo full:</em> la última aprobación no coincide con la <code>definition_revision</code> actual</td><td><span class="badge b-violet">approve</span></td><td><code>/hcd-approve</code> (con revisión <code>splash</code> opcional previa)</td></tr>
-        <tr><td>5</td><td><em>Solo full:</em> no hay slices</td><td><span class="badge b-violet">slice</span></td><td><code>/hcd-slice</code></td></tr>
-        <tr><td>6</td><td>El checklist no tiene tareas</td><td><span class="badge b-violet">tasks</span></td><td><code>/hcd-tasks</code></td></tr>
-        <tr><td>7</td><td>Alguna tarea está <code>pending</code></td><td><span class="badge b-violet">implement</span></td><td><code>/hcd-implement</code></td></tr>
-        <tr><td>8</td><td>Alguna tarea <code>unverified</code> o <code>failed</code>, o falta el rojo de un fix</td><td><span class="badge b-violet">verify</span></td><td><code>/hcd-verify</code></td></tr>
-        <tr><td>9</td><td>Ninguna de las anteriores</td><td><span class="badge b-mint">close</span></td><td><code>/hcd-close</code> (o <code>/hcd-approve</code> si cambiaron las normas)</td></tr>
+        <tr><td>4</td><td><em>Solo full:</em> la definición, aún sin aprobar, no tiene examen socrático</td><td><span class="badge b-violet">define</span></td><td><code>/hcd-define</code></td></tr>
+        <tr><td>5</td><td><em>Solo full:</em> la última aprobación no coincide con la <code>definition_revision</code> actual</td><td><span class="badge b-violet">approve</span></td><td><code>/hcd-approve</code> (antes, aceptas u omites la revisión <code>splash</code>)</td></tr>
+        <tr><td>6</td><td><em>Solo full:</em> no hay slices</td><td><span class="badge b-violet">slice</span></td><td><code>/hcd-slice</code></td></tr>
+        <tr><td>7</td><td>El checklist no tiene tareas</td><td><span class="badge b-violet">tasks</span></td><td><code>/hcd-tasks</code></td></tr>
+        <tr><td>8</td><td>Alguna tarea está <code>pending</code></td><td><span class="badge b-violet">implement</span></td><td><code>/hcd-implement</code></td></tr>
+        <tr><td>9</td><td>Alguna tarea está <code>unverified</code>, <code>stale</code> o <code>failed</code>, o falta el rojo de un fix</td><td><span class="badge b-violet">verify</span></td><td><code>/hcd-verify</code></td></tr>
+        <tr><td>10</td><td>Ninguna de las anteriores</td><td><span class="badge b-mint">close</span></td><td><code>/hcd-close</code> (o <code>/hcd-approve</code> si cambiaron las normas)</td></tr>
       </tbody>
     </table></div>
 
     <div class="code"><div class="code-head"><span>pseudocódigo · domain/hcd_stage.go</span><button class="copy" type="button" aria-live="polite">Copiar</button></div><pre><span class="k">función</span> paso(unidad):
   <span class="k">si</span> unidad no activa                       → closed
-  <span class="k">si</span> documento con faltantes               → define
+  <span class="k">si</span> documento con faltantes                → define
   <span class="k">si</span> aclaraciones abiertas                  → clarify
+  <span class="k">si</span> carril = full, no aprobada, sin examen → define
   <span class="k">si</span> carril = full y no aprobada            → approve
-  <span class="k">si</span> carril = full y sin slices            → slice
+  <span class="k">si</span> carril = full y sin slices             → slice
   <span class="k">si</span> sin tareas                             → tasks
   <span class="k">si</span> alguna tarea pending                   → implement
-  <span class="k">si</span> alguna unverified/failed o falta rojo  → verify
+  <span class="k">si</span> unverified, stale, failed o falta rojo → verify
   → close
 
 <span class="k">función</span> estado(tarea):
   e = evidencia más reciente con <span class="s">work_revision</span> y <span class="s">fingerprint</span> actuales
-  <span class="k">si</span> e pasó (salida 0 o manual) → verified
+  <span class="k">si</span> e pasó (salida 0 o manual)  → verified
   <span class="k">si</span> e falló                     → failed
+  <span class="k">si</span> pasó antes y caducó         → stale
   <span class="k">si</span> casilla marcada             → unverified   <span class="c"># marcar a mano no basta</span>
   → pending</pre></div>
 
     <div class="cards c4">
-      <div class="card"><div class="card-title">Gate TDD</div>En un <code>fix</code>, la tarea 1 exige un rojo <strong>real</strong> (<code>--expect-fail</code> con salida distinta de 0) registrado sobre un código distinto del de su verde. En otros tipos solo se exige si lo intentaste.</div>
-      <div class="card"><div class="card-title">Evidencia que caduca</div>Si cambias el código, cambia la huella y la evidencia anterior deja de ser vigente: se ignora, pero no se borra. Reescribir el documento <code>hcd/</code> no la caduca.</div>
-      <div class="card"><div class="card-title">Citas</div>Vale un texto que contenga la revisión de 12 hex, o «apruebo», «aprobar», «sí, apruebo» y variantes (sin importar mayúsculas ni espacios). Cualquier otra cosa da <code>invalid_quote</code>.</div>
-      <div class="card"><div class="card-title">Mutaciones con permiso</div><code>approve</code> solo se acepta en su paso, <code>verify</code> solo en implement, verify o close, y <code>close</code> se rechaza con algún CRITICAL de <code>analyze</code>. Fuera de lugar: <code>not_allowed</code>.</div>
+      <div class="card"><div class="card-title">Primero el rojo</div>En un <code>fix</code>, la tarea 1 necesita un rojo <strong>real</strong>: <code>--expect-fail</code> con salida distinta de 0, registrado antes de cambiar el código. En los demás tipos solo se exige si lo intentaste.</div>
+      <div class="card"><div class="card-title">Evidencia que caduca</div>Al cambiar el código cambia la huella, y la evidencia anterior deja de contar. El motor la conserva en el documento como «caducada».</div>
+      <div class="card"><div class="card-title">Citas</div>Tu respuesta debe contener la revisión de 12 caracteres hexadecimales o una forma como «apruebo», «aprobar» o «sí, apruebo». Las mayúsculas no importan. Con cualquier otro texto, el motor responde <code>invalid_quote</code>.</div>
+      <div class="card"><div class="card-title">Cada acción, en su paso</div><code>approve</code> solo se acepta en approve; <code>verify</code>, en implement, verify o close. <code>close</code> se rechaza si <code>analyze</code> encuentra algún CRITICAL. Fuera de su paso, el motor responde <code>not_allowed</code>.</div>
     </div>
-    <div class="infobox amber"><span class="lbl">El límite</span><p>El motor comprueba que las secciones existan, que los pasos vayan en orden y que haya evidencia vigente. Sabe que hay una sección «Alcance», pero no si el alcance es correcto, y sabe que <code>composer audit</code> salió con 0, pero no si esa prueba era la adecuada. Eso lo juzga quien redacta y quien revisa el PR.</p></div>
+
+    <h3 class="sh" id="fusion" style="scroll-margin-top:80px">HCD Fusión: la revisión antes de cerrar (<code>/hcd-fusion</code>)</h3>
+    <p>Un cambio puede pasar todas las pruebas y dejar el código peor que antes. Con todas las tareas en verde, <code>/hcd-fusion</code> revisa el diff de la unidad con la §16.1 «Diseño mantenible» de la Constitución y las reglas HCD-QUALITY-01 a 07. Se ejecuta antes de <code>mem hcd verify --stale</code>, de modo que una sola revalidación cubre también los ajustes que salgan de la revisión.</p>
+    <div class="cards c4">
+      <div class="card"><div class="card-title">Cuándo se ejecuta</div>Siempre en la ceremonia completa. En la Vía rápida, solo si un archivo de producción supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción. Si no, se anota la omisión y su motivo.</div>
+      <div class="card"><div class="card-title">Qué busca</div>Archivos demasiado largos, casos especiales dentro de un flujo compartido, envoltorios que solo reenvían, lógica duplicada o fuera de su capa, cambios de estado que pueden quedar a medias y dependencias sin validar.</div>
+      <div class="card"><div class="card-title">Qué produce</div>Cada hallazgo acaba en una tarea nueva o en un rechazo justificado. El informe va en la sección <code>## Fusión</code> del documento y cita la <code>work_revision</code> vigente. Escribirlo no caduca la evidencia.</div>
+      <div class="card"><div class="card-title">Quién lo exige</div>El motor, desde la v2.77.0 (HCD-131). Con todas las tareas en verde, <code>next_action</code> pide <code>hcd-fusion</code>, y <code>analyze</code> y <code>close</code> bloquean si el informe falta o cita otra revisión. En la Vía rápida sin señales basta <code>Resultado: omitida: &lt;motivo&gt;</code>.</div>
+    </div>
+    <div class="infobox amber"><span class="lbl">El límite</span><p>El motor comprueba que las secciones existan, que los pasos sigan su orden y que la evidencia esté vigente. No sabe si el alcance es correcto. Sabe que <code>composer audit</code> terminó con 0, pero no si esa era la prueba adecuada. Eso lo decide quien redacta y quien revisa el PR.</p></div>
   </div>
 </section>
 
 <section id="cap-3">
-  <div class="chapter" style="--rot:-14deg"><div class="wrap"><span class="dropnum">3</span><div><h2>Así se ve en el <span class="grad">harness</span></h2><p class="sub">Dos solicitudes reales de un proyecto PHP, paso a paso. Los mensajes «siguiente» son los que devolvió mem hcd 2.42.0 al ejecutar este mismo flujo.</p></div></div></div>
+  <div class="chapter" style="--rot:-14deg"><div class="wrap"><span class="dropnum">3</span><div><h2>Así se ve en el <span class="grad">harness</span></h2><p class="sub">Dos solicitudes de un proyecto PHP, paso a paso. Las respuestas del motor se capturaron con la versión 2.42.0, anterior al examen socrático y a <code>/hcd-fusion</code>.</p></div></div></div>
   <div class="wrap body">
-    <div class="infobox"><span class="lbl">Cómo leerlo</span><p>Izquierda: lo que dice el motor tras cada paso (en qué paso va la unidad y qué skill toca). Derecha: lo que ves en la terminal del agente. Debajo: qué observar. Cambia de harness con las pestañas; el flujo es el mismo y solo cambian el dibujo y el prefijo: <code>$hcd</code> en Codex, <code>/hcd</code> en OpenCode y Claude Code.</p></div>
+    <div class="infobox"><span class="lbl">Cómo leerlo</span><p>A la izquierda, el paso en que queda la unidad y la skill siguiente. A la derecha, lo que ves en la terminal del agente. Debajo, el detalle en el que conviene fijarse. Las pestañas cambian de agente: el flujo es el mismo y solo varía el prefijo, <code>$hcd</code> en Codex y <code>/hcd</code> en OpenCode y Claude Code.</p></div>
 
     <div class="walk" data-ex="fast">
       <div class="walk-head">
@@ -476,7 +523,7 @@ footer svg{width:16px;height:auto}
           <button class="tab" role="tab" type="button" id="tab-fast-claude" data-h="claude" aria-selected="false">Claude Code</button>
         </div>
       </div>
-      <div class="infobox mint"><span class="lbl">La solicitud</span><p><code>composer audit</code> reporta dos CVE en <code>guzzlehttp/guzzle 7.4.1</code>. Es un <strong>fix</strong> con reproducción clara y sin decisiones abiertas: va por la <span class="badge b-mint">fast</span>.</p></div>
+      <div class="infobox mint"><span class="lbl">La solicitud</span><p><code>composer audit</code> reporta dos CVE en <code>guzzlehttp/guzzle 7.4.1</code>. Es un <strong>fix</strong> con reproducción clara y sin decisiones abiertas, así que va por la <span class="badge b-mint">fast</span>.</p></div>
       <div class="steps"></div>
     </div>
 
@@ -489,15 +536,15 @@ footer svg{width:16px;height:auto}
           <button class="tab" role="tab" type="button" id="tab-full-claude" data-h="claude" aria-selected="true">Claude Code</button>
         </div>
       </div>
-      <div class="infobox violet"><span class="lbl">La solicitud</span><p>Subir de Laravel 10 a 11. La versión de PHP, los paquetes incompatibles y la API pública son <strong>decisiones que se afectan entre sí</strong>: va por la <span class="badge b-violet">full</span>.</p></div>
+      <div class="infobox violet"><span class="lbl">La solicitud</span><p>Subir de Laravel 10 a 11. La versión de PHP, los paquetes incompatibles y la API pública son <strong>decisiones que se afectan entre sí</strong>, así que va por la <span class="badge b-violet">full</span>.</p></div>
       <div class="steps"></div>
     </div>
-    <p class="caption">Representación simplificada de cada interfaz. Las salidas de <code>composer</code> y de las pruebas son ilustrativas; las respuestas del motor (paso y siguiente) son las reales. Para retomar en otra sesión o en otro agente: <code>/hcd</code> sin argumentos (cada proyecto tiene como máximo una unidad activa).</p>
+    <p class="caption">La interfaz de cada agente está simplificada y las salidas de <code>composer</code> y de las pruebas son ilustrativas. Para retomar el trabajo en otra sesión o en otro agente, escribe <code>/hcd</code> sin argumentos. Cada proyecto tiene como máximo una unidad activa.</p>
   </div>
 </section>
 
 <section id="cap-4">
-  <div class="chapter" style="--rot:24deg"><div class="wrap"><span class="dropnum">4</span><div><h2>Vía rápida desde la <span class="grad">terminal</span></h2><p class="sub">Respaldo cuando el agente no puede seguir las skills. Probado con mem 2.42.0.</p></div></div></div>
+  <div class="chapter" style="--rot:24deg"><div class="wrap"><span class="dropnum">4</span><div><h2>Vía rápida desde la <span class="grad">terminal</span></h2><p class="sub">Úsala cuando el agente no pueda seguir las skills.</p></div></div></div>
   <div class="wrap body">
   <div class="code"><div class="code-head"><span>bash · fix en vía rápida</span><button class="copy" type="button" aria-live="polite">Copiar</button></div><pre><span class="c"># 1. Abrir la unidad (--intent rellena la sección Intención)</span>
 <span class="k">mem hcd start</span> --kind fix --lane fast \
@@ -520,14 +567,18 @@ composer require guzzlehttp/guzzle:^7.4.5 --with-all-dependencies
 <span class="k">mem hcd verify</span> --task 1 -- <span class="s">'composer audit'</span>
 <span class="k">mem hcd verify</span> --task 2 -- <span class="s">'vendor/bin/phpunit'</span>
 
-<span class="c"># 5. Revisar coherencia (no escribe) y cerrar con tu cita</span>
+<span class="c"># 5. Mantenibilidad: ¿alguna señal de /hcd-fusion en el diff? Anota el</span>
+<span class="c">#    resultado, o la omisión y su motivo, en la sección ## Fusión</span>
+<span class="k">mem hcd impact</span> --cycles
+
+<span class="c"># 6. Revisar coherencia (no escribe) y cerrar con tu cita</span>
 <span class="k">mem hcd analyze</span>
 <span class="k">mem hcd close</span> --quote <span class="s">"apruebo"</span></pre></div>
   </div>
 </section>
 
 <section id="cap-5">
-  <div class="chapter" style="--rot:-30deg"><div class="wrap"><span class="dropnum">5</span><div><h2>Ceremonia completa desde la <span class="grad">terminal</span></h2><p class="sub">Con aclaración, aprobación de la definición y slices.</p></div></div></div>
+  <div class="chapter" style="--rot:-30deg"><div class="wrap"><span class="dropnum">5</span><div><h2>Ceremonia completa desde la <span class="grad">terminal</span></h2><p class="sub">Añade la aclaración, el examen de la definición, su aprobación y los slices.</p></div></div></div>
   <div class="wrap body">
   <div class="code"><div class="code-head"><span>bash · evolution en ceremonia completa</span><button class="copy" type="button" aria-live="polite">Copiar</button></div><pre><span class="k">mem hcd start</span> --kind evolution --lane full \
   --title <span class="s">"Actualizar Laravel 10 a 11"</span> \
@@ -544,8 +595,18 @@ composer require guzzlehttp/guzzle:^7.4.5 --with-all-dependencies
 <span class="k">mem hcd clarify</span> --ask <span class="s">"¿Subimos PHP a 8.2 en esta unidad o en otra?"</span>
 <span class="k">mem hcd clarify</span> --id Q1 --answer <span class="s">"B: subir PHP a 8.2 en esta misma unidad"</span>
 
+<span class="c"># Registrar el examen socrático de la definición (obligatorio en full)</span>
+<span class="k">mem hcd show</span> --json   <span class="c"># copia definition_revision en REV</span>
+REV=<span class="s">"&lt;definition_revision&gt;"</span>
+echo <span class="s">'{"summary":"Sin dudas abiertas tras responder Q1"}'</span> |
+  <span class="k">mem hcd review</span> --kind socratic --action complete \
+    --revision <span class="s">"$REV"</span> --operation-id soc-1 --input -
+
+<span class="c"># Decidir sobre splash. Desde la terminal, lo habitual es omitirlo</span>
+<span class="k">mem hcd review</span> --kind splash --action skip \
+  --revision <span class="s">"$REV"</span> --operation-id spl-1 --quote <span class="s">"omito splash"</span>
+
 <span class="c"># Aprobar la definición: "apruebo", "aprobar" o la revisión de 12 hex</span>
-<span class="k">mem hcd show</span> --json   <span class="c"># mira definition_revision</span>
 <span class="k">mem hcd approve</span> --quote <span class="s">"apruebo"</span>
 
 <span class="c"># Slices y tareas en el documento (añadirlos no anula la aprobación)</span>
@@ -558,17 +619,22 @@ composer require guzzlehttp/guzzle:^7.4.5 --with-all-dependencies
 <span class="c"># o, si la prueba es manual:</span>
 <span class="k">mem hcd verify</span> --task 3 --manual <span class="s">"Llamé a /api/v1/orders: respuesta idéntica"</span>
 
+<span class="c"># Mantenibilidad: revisa el diff y escribe el informe en ## Fusión</span>
+<span class="k">mem hcd impact</span> --cycles
+<span class="c"># Solo si ajustaste código después del último verde:</span>
+<span class="k">mem hcd verify</span> --stale
+
 <span class="k">mem hcd analyze</span>
 <span class="k">mem hcd close</span> --quote <span class="s">"apruebo"</span></pre></div>
   </div>
 </section>
 
 <section id="cap-6">
-  <div class="chapter" style="--rot:32deg"><div class="wrap"><span class="dropnum">6</span><div><h2>Consideraciones para el uso <span class="grad">manual</span></h2><p class="sub">Lo que hace la skill por ti y, desde la terminal, tienes que hacer tú.</p></div></div></div>
+  <div class="chapter" style="--rot:32deg"><div class="wrap"><span class="dropnum">6</span><div><h2>Consideraciones para el uso <span class="grad">manual</span></h2><p class="sub">Lo que las skills hacen por ti y desde la terminal te toca a ti.</p></div></div></div>
   <div class="wrap body">
-    <div class="infobox"><span class="lbl">La regla principal</span><p>Los pasos <strong>define</strong>, <strong>slice</strong> y <strong>tasks</strong> no tienen comando: se completan <strong>editando el documento</strong> <code>hcd/HCD-NNN-….md</code>. <code>mem hcd show</code> y <code>mem hcd next</code> solo leen. Si <code>next</code> repite el mismo mensaje, el documento sigue igual para el motor.</p></div>
+    <div class="infobox"><span class="lbl">La regla principal</span><p>Los pasos <strong>define</strong>, <strong>slice</strong> y <strong>tasks</strong> no tienen comando. Se completan <strong>editando el documento</strong> <code>hcd/HCD-NNN-….md</code>. Después, <code>mem hcd show</code> te dice qué falta. Si repite el mismo mensaje, el motor no ha encontrado el cambio que espera.</p></div>
 
-    <h3 class="sh">Qué paso pide qué</h3>
+    <h3 class="sh">Qué hacer en cada paso</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>El motor dice</th><th>Lo haces con</th><th>Ejemplo</th></tr></thead>
       <tbody>
@@ -584,7 +650,7 @@ composer require guzzlehttp/guzzle:^7.4.5 --with-all-dependencies
     </table></div>
 
     <h3 class="sh">Las formas exactas que busca el motor</h3>
-    <p class="muted">El motor comprueba la forma del texto. Si falta alguna de estas, responde <code>DOC-MISSING</code>, <code>STORY-TEXT</code> o <code>CRITERION-TEXT</code>.</p>
+    <p class="muted">El motor comprueba la forma del texto. Si alguna de estas falta, responde <code>DOC-MISSING</code>, <code>STORY-TEXT</code> o <code>CRITERION-TEXT</code>.</p>
     <div class="code"><div class="code-head"><span>hcd/HCD-001-actualizar-laravel-10-a-11.md · define</span><button class="copy" type="button" aria-live="polite">Copiar</button></div><pre><span class="k">## Alcance</span>
 <span class="s">Incluido:</span> laravel/framework ^11, PHP 8.2 y la estructura nueva de bootstrap/app.php.
 <span class="s">Excluido:</span> rediseñar módulos y cambiar la base de datos.
@@ -608,41 +674,51 @@ Quedarse en Laravel 10 con parches propios; se descarta por coste de mantenimien
 - [ ] 1. Subir laravel/framework a ^11 <span class="s">→</span> php artisan test
 - [ ] 2. Migrar bootstrap/app.php <span class="s">→</span> php artisan test</pre></div>
 
-    <h3 class="sh">Antes de empezar y por el camino</h3>
+    <h3 class="sh">Consejos para no repetir trabajo</h3>
     <div class="cards c4">
-      <div class="card"><div class="card-title">Pon el proyecto en git</div>Si <code>show</code> avisa «el proyecto no usa git» (<code>fingerprint: "nogit"</code>), la evidencia <strong>no caduca</strong> al editar código y el rojo de un fix se acepta solo por orden. Antes de implementar: <code>git init &amp;&amp; git add -A &amp;&amp; git commit -m "base"</code>.</div>
-      <div class="card"><div class="card-title">Preguntar en define vale</div><code>clarify --ask</code> se registra aunque la unidad esté en define (aparece <code>- [ ] Q1.</code> en Aclaraciones), pero el paso no pasa a clarify hasta completar las secciones: los faltantes van primero.</div>
-      <div class="card"><div class="card-title">Responde y aprueba en orden</div>Con una <code>Qn</code> abierta, <code>approve</code> da <code>not_allowed</code>. Primero <code>clarify --id Q1 --answer</code>, después <code>approve</code>.</div>
-      <div class="card"><div class="card-title">Editar la definición desaprueba</div>Cualquier cambio en Intención, Reproducción, Alcance, Historias o Aclaraciones cambia la <code>definition_revision</code>: el motor vuelve a pedir <code>approve</code> y la evidencia caduca, así que toca verificar otra vez. Slices y tareas no. Corrige rutas y erratas antes de aprobar.</div>
-      <div class="card"><div class="card-title">No marques casillas ni Evidencia</div>Una <code>- [x]</code> puesta a mano queda <code>unverified</code>, y la sección Evidencia la reescribe <code>verify</code>. Lo escrito ahí a mano no cuenta.</div>
-      <div class="card"><div class="card-title">El rojo va antes del cambio</div>En un fix, ejecuta <code>verify --expect-fail</code> sobre el código sin corregir. Si ya cambiaste el código: <code>git stash</code>, rojo, <code>git stash pop</code>, verde.</div>
-      <div class="card"><div class="card-title">Opciones antes del separador</div><code>--json</code> y <code>--client terminal</code> van antes del <code>--</code>. Lo que va detrás el motor lo une con espacios y lo ejecuta con <code>sh -c</code>, así que pásalo como <strong>una sola cadena</strong>: <code>-- "go test ./... -run 'A|B'"</code>. En varios argumentos, las comillas internas se pierden.</div>
-      <div class="card"><div class="card-title">Comprueba lo que preguntas</div>Las aclaraciones fijan alcance: verifica los datos antes de responder. Por ejemplo, Laravel 11 exige PHP 8.2 o superior; confirma que la versión elegida está soportada.</div>
+      <div class="card"><div class="card-title">Pon el proyecto en git</div>Sin Git, la evidencia <strong>no caduca</strong> al editar código, y el motor solo puede comprobar que el rojo fue anterior al verde. <code>show</code> lo avisa con <code>fingerprint: "nogit"</code>. Antes de implementar, ejecuta <code>git init &amp;&amp; git add -A &amp;&amp; git commit -m "base"</code>.</div>
+      <div class="card"><div class="card-title">Pregunta cuando surja la duda</div>Puedes usar <code>clarify --ask</code> aunque la unidad siga en define. La pregunta aparece en Aclaraciones como <code>- [ ] Q1.</code>, pero el motor te pedirá completar antes las secciones que falten.</div>
+      <div class="card"><div class="card-title">Responde y aprueba en orden</div>Con una <code>Qn</code> abierta, <code>approve</code> responde <code>not_allowed</code>. Ejecuta primero <code>clarify --id Q1 --answer</code>. La respuesta debe explicar la decisión: un «2» suelto se rechaza.</div>
+      <div class="card"><div class="card-title">Corrige la definición antes de aprobar</div>Cualquier cambio en Intención, Reproducción, Alcance, Historias o Aclaraciones crea otra <code>definition_revision</code>. Tendrás que aprobar de nuevo y repetir las verificaciones. Añadir slices o tareas no anula la aprobación.</div>
+      <div class="card"><div class="card-title">No rellenes Evidencia a mano</div>Una casilla <code>- [x]</code> marcada a mano queda <code>unverified</code>. La sección Evidencia la reescribe <code>verify</code>, y lo que escribas en ella no cuenta.</div>
+      <div class="card"><div class="card-title">El rojo va antes del cambio</div>En un fix, ejecuta <code>verify --expect-fail</code> sobre el código sin corregir. Si ya lo cambiaste, apártalo con <code>git stash</code>, registra el rojo, recupéralo con <code>git stash pop</code> y registra el verde.</div>
+      <div class="card"><div class="card-title">Opciones antes del separador</div><code>--json</code> y <code>--client</code> van antes del <code>--</code>. Detrás, un solo argumento se ejecuta como línea de shell: <code>-- "go test ./... -run 'A|B'"</code>. Si pasas varios, el motor conserva cada uno (desde la v2.74.5). En Windows, usa una sola cadena si alguno lleva espacios o metacaracteres.</div>
+      <div class="card"><div class="card-title">Comprueba los datos antes de responder</div>Una aclaración fija el alcance. Por ejemplo, Laravel 11 exige PHP 8.2 o superior: confirma que la versión que eliges tiene soporte.</div>
+      <div class="card"><div class="card-title">Aprovecha un plan aprobado</div><code>mem hcd start --from-plan plan.md</code> importa la intención, el alcance y las tareas de un plan atómico. Cada tarea del plan debe llevar su comprobación. No hay que descomponer el trabajo otra vez.</div>
+      <div class="card"><div class="card-title">Valida las dependencias</div>Si cambias un manifiesto o un lockfile, aplica HCD-DEPS-01: consulta Context7 y contrasta la versión estable con el registro público, por ejemplo con <code>npm view</code> o <code>go list -m -u all</code>. Cita las fuentes en el documento.</div>
+      <div class="card"><div class="card-title">Mide antes de probarlo todo</div><code>mem hcd impact</code> indica qué pruebas cubren tu diff. Con <code>--symbol</code> muestra quién depende de un símbolo. Fíjate en <code>coverage</code>: puede ser parcial si CodeGraph no está disponible.</div>
+      <div class="card"><div class="card-title">Revalida una sola vez</div>Las tareas caducadas no te frenan mientras quede trabajo pendiente. Al final, <code>mem hcd verify --stale</code> repite el último comando que pasó en cada una. Las manuales tienes que observarlas de nuevo.</div>
     </div>
-    <div class="infobox"><span class="lbl">Historial y renombre (HCD-046, HCD-058)</span><p>Cada unidad deja una ficha en la memoria (<code>hcd/HCD-NNN</code>) que el motor actualiza en cada paso. Cuando el agente va a editar un archivo, ve primero las fichas que lo citan. Para consultarlas: <code>mem hcd history</code>, <code>mem hcd history --file &lt;ruta&gt;</code> o la tool <code>hcd_history</code>. Para cambiar el título o el archivo sin perder evidencia ni aprobaciones: <code>mem hcd rename [HCD-NNN] --title "…"</code> o <code>hcd_rename</code>; si alguien mueve el archivo o edita el <code># título</code> a mano, <code>mem hcd show</code> lo reconcilia.</p></div>
-    <div class="infobox mint"><span class="lbl">Revisión splash antes de aprobar</span><p>En la ceremonia completa, <code>/hcd-approve</code> te ofrece lanzar el subagente <code>splash</code> sobre el documento antes de pedirte la cita. Arranca sin la memoria del proyecto y busca rutas que no existen, criterios que no se pueden comprobar, supuestos sin evidencia y contradicciones. Un <strong>Blocker</strong> frena la cita hasta que lo corrijas o lo descartes; Major y Nit son informativos. Corregir antes de aprobar no cuesta nada: después, obliga a reaprobar y a verificar todo otra vez. <code>mem setup</code> instala <code>splash</code> en Claude Code, OpenCode, Codex y agy.</p></div>
-    <div class="infobox mint"><span class="lbl">Ciclo manual en una línea</span><p>Edita el documento → <code>mem hcd show</code> → haz lo que diga «Siguiente» → repite. Cuando dice <code>/hcd-define</code>, <code>/hcd-slice</code> o <code>/hcd-tasks</code>, el siguiente paso se hace en tu editor.</p></div>
+    <div class="infobox"><span class="lbl">Historial y cambio de nombre</span><p>Cada unidad deja en la memoria una ficha que el motor actualiza en cada paso. Cuando el agente va a editar un archivo, recibe primero las fichas que lo citan. Consúltalas con <code>mem hcd history</code> o <code>mem hcd history --file &lt;ruta&gt;</code>. Para cambiar el título y el archivo sin perder evidencia ni aprobaciones, usa <code>mem hcd rename [HCD-NNN] --title "…"</code>. Si alguien los cambia a mano, <code>mem hcd show</code> lo detecta y actualiza la ficha.</p></div>
+    <div class="infobox mint"><span class="lbl">Examen y splash antes de aprobar</span><p>La ceremonia completa pide dos cosas antes de tu aprobación. La primera es el <strong>examen socrático</strong>: hasta tres preguntas sobre supuestos, evidencia y alternativas, o ninguna si el contexto basta. La segunda es decidir si lanzas <code>splash</code>, un subagente que lee el documento sin la memoria del proyecto y busca rutas que no existen, criterios que no se pueden comprobar y contradicciones. Puedes omitirlo, pero la decisión debe quedar registrada. Un <strong>Blocker</strong> impide aprobar hasta que lo corrijas o lo descartes; Major y Nit son informativos. Hay una ronda completa por unidad, y las siguientes, con <code>--recheck</code>, solo comprueban los hallazgos abiertos.</p></div>
+    <div class="infobox mint"><span class="lbl">El ciclo manual</span><p>Edita el documento, ejecuta <code>mem hcd show</code> y haz lo que indique «Siguiente». Repite hasta cerrar. Si indica <code>/hcd-define</code>, <code>/hcd-slice</code> o <code>/hcd-tasks</code>, te toca volver al editor.</p></div>
   </div>
 </section>
 
 <section id="cap-7">
-  <div class="chapter" style="--rot:40deg"><div class="wrap"><span class="dropnum">7</span><div><h2>Referencia de <span class="grad">comandos</span></h2><p class="sub">Todo pasa por el motor; las skills los llaman por ti.</p></div></div></div>
+  <div class="chapter" style="--rot:40deg"><div class="wrap"><span class="dropnum">7</span><div><h2>Referencia de <span class="grad">comandos</span></h2><p class="sub">Las skills los ejecutan por ti. Esta tabla sirve de consulta y para el uso manual.</p></div></div></div>
   <div class="wrap body">
     <div class="table-wrap"><table>
       <thead><tr><th>Comando</th><th>Qué hace</th><th>Escribe</th></tr></thead>
       <tbody>
         <tr><td><code>mem hcd show [HCD-NNN]</code></td><td>Paso actual, faltantes, tareas y siguiente skill</td><td><span class="badge b-cyan">no</span></td></tr>
-        <tr><td><code>mem hcd next</code></td><td>Lo mismo, orientado al siguiente paso</td><td><span class="badge b-cyan">no</span></td></tr>
+        <tr><td><code>mem hcd next</code></td><td>Alias de <code>show</code></td><td><span class="badge b-cyan">no</span></td></tr>
         <tr><td><code>mem hcd start …</code></td><td>Crea la unidad y su documento</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd start … --from-plan &lt;archivo|-&gt;</code></td><td>Crea la unidad a partir de un plan atómico aprobado</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd clarify --ask "…"</code></td><td>Abre una pregunta Qn; bloquea la aprobación</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd clarify --id Qn --answer "…"</code></td><td>Registra la respuesta en el documento y la memoria</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd approve --quote "…"</code></td><td>Aprueba la definición (solo full)</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd review --kind socratic|splash …</code></td><td>Registra el examen de la definición y la decisión sobre splash</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd verify --task N --expect-fail -- '…'</code></td><td>Registra el rojo antes del cambio</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd verify --task N[,M] -- '…'</code></td><td>Registra el verde con la huella del código</td><td><span class="badge b-amber">sí</span></td></tr>
-        <tr><td><code>mem hcd verify --task N --manual "…"</code></td><td>Evidencia manual descrita (analyze la marca MEDIUM)</td><td><span class="badge b-amber">sí</span></td></tr>
-        <tr><td><code>mem hcd analyze</code></td><td>Hallazgos CRITICAL / HIGH / MEDIUM</td><td><span class="badge b-cyan">no</span></td></tr>
+        <tr><td><code>mem hcd verify --task N --manual "…"</code></td><td>Registra una observación manual (<code>analyze</code> la marca MEDIUM)</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd verify --stale [-- '…']</code></td><td>Revalida todas las tareas caducadas</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd rectify-red --evidence ID …</code></td><td>Rectifica un intento de rojo cuyo comando pasó; conserva el original</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd impact [--symbol S] [--cycles]</code></td><td>Pruebas afectadas, impacto de un símbolo y ciclos de importación</td><td><span class="badge b-cyan">no</span></td></tr>
+        <tr><td><code>mem hcd analyze</code></td><td>Comprueba la coherencia de la unidad: hallazgos CRITICAL, HIGH y MEDIUM</td><td><span class="badge b-cyan">no</span></td></tr>
         <tr><td><code>mem hcd promote</code></td><td>Pasa de fast a full: añade Historias y Slices</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd rename [HCD-NNN] --title "…"</code></td><td>Cambia título y archivo en cualquier estado; conserva evidencia y aprobaciones</td><td><span class="badge b-amber">sí</span></td></tr>
+        <tr><td><code>mem hcd history [texto] [--file RUTA]</code></td><td>Decisiones anteriores, por texto o por archivo</td><td><span class="badge b-cyan">no</span></td></tr>
         <tr><td><code>mem hcd close --quote "…"</code></td><td>Cierra y libera la unidad activa</td><td><span class="badge b-amber">sí</span></td></tr>
         <tr><td><code>mem hcd cancel --quote "…"</code></td><td>Cancela con cita y libera la unidad activa</td><td><span class="badge b-amber">sí</span></td></tr>
       </tbody>
@@ -652,31 +728,33 @@ Quedarse en Laravel 10 con parches propios; se descarta por coste de mantenimien
 </section>
 
 <section id="cap-8">
-  <div class="chapter" style="--rot:-6deg"><div class="wrap"><span class="dropnum">8</span><div><h2>Lo que vas a ver y qué <span class="grad">hacer</span></h2><p class="sub">Respuestas reales del motor.</p></div></div></div>
+  <div class="chapter" style="--rot:-6deg"><div class="wrap"><span class="dropnum">8</span><div><h2>Mensajes del motor y qué <span class="grad">hacer</span></h2><p class="sub">Los avisos más habituales, su causa y la solución.</p></div></div></div>
   <div class="wrap body">
     <div class="table-wrap"><table>
       <thead><tr><th>Respuesta</th><th>Por qué</th><th>Qué hacer</th></tr></thead>
       <tbody>
         <tr><td><span class="badge b-amber">DOC-MISSING</span></td><td>Falta una sección del documento</td><td>Rellénala; <code>show</code> dice cuál</td></tr>
         <tr><td><span class="badge b-amber">invalid_quote</span></td><td>La cita no es «apruebo», «aprobar» ni la revisión</td><td>Responde con una de esas tres formas</td></tr>
-        <tr><td><span class="badge b-amber">not_allowed</span></td><td>Acción fuera de su paso, p. ej. aprobar con Q1 abierta</td><td>Haz lo que pide <code>next_action</code></td></tr>
+        <tr><td><span class="badge b-amber">not_allowed</span></td><td>Acción fuera de su paso; por ejemplo, aprobar con Q1 abierta o sin examen socrático</td><td>Haz lo que pide <code>next_action</code></td></tr>
         <tr><td><span class="badge b-rose">TASK-UNVERIFIED</span></td><td>Cambiaste código después de verificar: la evidencia caducó</td><td>Vuelve a ejecutar <code>verify</code></td></tr>
         <tr><td><span class="badge b-rose">cierre de fix rechazado</span></td><td>No hay rojo observado antes del verde</td><td><code>git stash</code>, <code>verify --expect-fail</code>, <code>git stash pop</code>, <code>verify</code></td></tr>
         <tr><td><span class="badge b-amber">NORMS-CHANGED</span></td><td>Cambió la Constitución o el Playbook tras aprobar</td><td>Revisa y vuelve a aprobar con <code>/hcd-approve</code></td></tr>
-        <tr><td><span class="badge b-cyan">EVIDENCE-MANUAL</span></td><td>Una tarea se verificó con <code>--manual</code> (MEDIUM)</td><td>No bloquea; mejor un comando si existe</td></tr>
+        <tr><td><span class="badge b-cyan">EVIDENCE-MANUAL</span></td><td>Una tarea se verificó con <code>--manual</code> (MEDIUM)</td><td>No bloquea. Si puedes automatizarla, usa un comando</td></tr>
+        <tr><td><span class="badge b-cyan">IMPORT-CYCLES</span></td><td>El código tiene ciclos de importación (MEDIUM)</td><td>No bloquea. Revísalo con <code>mem hcd impact --cycles</code> y en <code>/hcd-fusion</code></td></tr>
+        <tr><td><span class="badge b-rose">FUSION-MISSING · FUSION-INVALID</span></td><td>Falta la sección <code>## Fusión</code>, cita otra <code>work_revision</code> o no tiene <code>Resultado:</code>; en la ceremonia completa, también si dice <code>omitida:</code></td><td>Pasa <code>/hcd-fusion</code> y escribe el informe con la revisión vigente</td></tr>
       </tbody>
     </table></div>
   </div>
 </section>
 
 <section id="cap-9">
-  <div class="chapter" style="--rot:18deg"><div class="wrap"><span class="dropnum">9</span><div><h2>Por <span class="grad">agente</span></h2><p class="sub">Mismo motor, tres formas de invocarlo.</p></div></div></div>
+  <div class="chapter" style="--rot:18deg"><div class="wrap"><span class="dropnum">9</span><div><h2>Por <span class="grad">agente</span></h2><p class="sub">El motor es el mismo. Cambian el prefijo y algunos avisos.</p></div></div></div>
   <div class="wrap body">
     <div class="table-wrap"><table>
       <thead><tr><th>Agente</th><th>Invocación</th><th>Ten en cuenta</th></tr></thead>
       <tbody>
         <tr><td>Claude Code</td><td><code>/hcd</code>, <code>/hcd-define</code>…</td><td>Avisa una vez por sesión si editas código sin unidad activa</td></tr>
-        <tr><td>OpenCode</td><td><code>/hcd</code>, <code>/hcd-define</code>…</td><td>Sin aviso pre-edición: comprueba <code>mem hcd show</code> antes de editar</td></tr>
+        <tr><td>OpenCode</td><td><code>/hcd</code>, <code>/hcd-define</code>…</td><td>No avisa antes de editar: comprueba primero <code>mem hcd show</code></td></tr>
         <tr><td>Codex</td><td><code>$hcd</code>, <code>$hcd-define</code>…</td><td>El sandbox necesita escribir en la base de gomemory (abajo)</td></tr>
       </tbody>
     </table></div>
@@ -687,21 +765,81 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 </section>
 
 <section id="cap-10">
-  <div class="chapter" style="--rot:-22deg"><div class="wrap"><span class="dropnum">10</span><div><h2>Reglas del <span class="grad">equipo</span></h2><p class="sub">Acuerdos para que la evidencia sea fiable.</p></div></div></div>
+  <div class="chapter" style="--rot:-22deg"><div class="wrap"><span class="dropnum">10</span><div><h2>Reglas del <span class="grad">equipo</span></h2><p class="sub">Seis acuerdos para que la evidencia sea fiable.</p></div></div></div>
   <div class="wrap body">
     <div class="cards">
       <div class="card"><div class="card-title">El motor lleva la cuenta</div>No marques casillas ni escribas en Evidencia a mano. Solo cuenta lo que registra <code>verify</code>.</div>
       <div class="card"><div class="card-title">Rojo antes del verde</div>En un fix, la comprobación tiene que fallar primero sobre el código sin corregir.</div>
-      <div class="card"><div class="card-title">Preguntar antes que suponer</div>Si cambia contrato, datos, seguridad o alcance, abre una aclaración con opciones.</div>
+      <div class="card"><div class="card-title">Pregunta antes de suponer</div>Si la duda afecta al contrato, los datos, la seguridad o el alcance, abre una aclaración con opciones.</div>
       <div class="card"><div class="card-title">La cita es tuya</div>El agente copia tu respuesta literal en <code>--quote</code>; nunca la redacta.</div>
-      <div class="card"><div class="card-title">Cambiar código caduca la evidencia</div>Tras cualquier edición, vuelve a verificar las tareas afectadas.</div>
-      <div class="card"><div class="card-title">Sin secretos</div>Nada de tokens ni credenciales en el documento, la evidencia ni las citas.</div>
+      <div class="card"><div class="card-title">Revisa el diff antes de cerrar</div>Pasa <code>/hcd-fusion</code> con todo en verde y revalida después lo que haya caducado.</div>
+      <div class="card"><div class="card-title">Sin secretos</div>No incluyas tokens ni credenciales en el documento, la evidencia ni las citas.</div>
     </div>
   </div>
 </section>
 
+<section class="history" id="historial-versiones" aria-labelledby="historial-versiones-t">
+<div class="wrap">
+<h2 id="historial-versiones-t">Historial de versiones</h2>
+<p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
+<dl>
+<dt><strong>v2.77.0</strong> · 2026-12-22</dt>
+<dd>El motor <code>mem hcd</code> exige <code>/hcd-fusion</code> antes del cierre: <code>next_action</code> la pide con todas las tareas en verde, y <code>analyze</code> y <code>close</code> bloquean con <code>FUSION-MISSING</code> o <code>FUSION-INVALID</code> si falta la sección <code>## Fusión</code> vigente; la Vía rápida acepta <code>omitida: &lt;motivo&gt;</code> (HCD-131). <code>mem doctor</code> declara en agy el canal hacia el agente en el turno siguiente (HCD-129), y <code>turn-end</code> deja el aviso de compactación aunque el proceso del agente no esté enlazado con la conversación (HCD-130).</dd>
+<dt><strong>v2.76.2</strong> · 2026-12-21</dt>
+<dd><code>mem doctor</code> distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». <code>mem setup-mcp</code> respeta <code>CODEX_HOME</code> al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).</dd>
+<dt><strong>v2.76.1</strong> · 2026-12-20</dt>
+<dd>Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria. (HCD-123).</dd>
+<dt><strong>v2.76.0</strong> · 2026-12-20</dt>
+<dd>Constitución 2.4.0. La Política Context7 de la §0 añade la «Validación abierta»: Context7 se consulta de forma anónima, sin clave, por MCP o con la CLI <code>ctx7</code>, y la versión estable se contrasta con el comando público del registro de cada ecosistema (<code>go list -m -u</code>, <code>npm view</code>, <code>pip index versions</code>, <code>mvn versions:display-dependency-updates</code>). La plantilla ya no fija la fecha de corte ni la última enmienda. El Playbook añade HCD-DEPS-01 «Vigencia de librerías», que citan <code>/hcd-define</code> y <code>/hcd-fusion</code> (HCD-121, HCD-122).</dd>
+<dt><strong>v2.75.0</strong> · 2026-12-20</dt>
+<dd>Nuevo paso <code>/hcd-fusion</code>: revisión de mantenibilidad del diff de la unidad después del último verde y antes de <code>mem hcd verify --stale</code>. Es obligatorio en la ceremonia completa; en la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción, y en otro caso se registra la omisión con su motivo. La constitución pasa a 2.3.0 con la §16.1 «Diseño mantenible» y el Playbook añade las reglas HCD-QUALITY-01 a 07 (HCD-120).</dd>
+<dt><strong>v2.74.5</strong> · 2026-12-19</dt>
+<dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
+<dt><strong>v2.74.4</strong> · 2026-12-19</dt>
+<dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
+<dt><strong>v2.74.3</strong> · 2026-12-17</dt>
+<dd><code>mem update</code> actualiza también las skills de alcance global (<code>gitlab-release</code>, revisión adversarial, auditoría defensiva, diseño de datos, <code>socratica</code>, <code>atomic-decomposition</code> y <code>constitution</code>) donde ya hay una copia íntegra de gomemory. No crea copias nuevas y conserva las editadas, sin marca o enlazadas.</dd>
+<dt><strong>v2.74.2</strong> · 2026-12-17</dt>
+<dd>La skill <code>gitlab-release</code> opera GitLab por el remoto SSH con llave: emite un token efímero con <code>ssh &lt;alias&gt; personal_access_token</code>, usa la API REST con <code>curl</code> y lo revoca al terminar, sin depender de <code>glab</code>. Tras el tag, crea el objeto Release si el workflow no lo hace.</dd>
+<dt><strong>v2.74.1</strong> · 2026-12-16</dt>
+<dd>La skill <code>gitlab-release</code> consulta la política de documentación del proyecto antes del primer push. En gomemory, el CI valida las cinco guías al integrar y vuelve a comprobarlas contra el tag antes de publicar.</dd>
+<dt><strong>v2.74.0</strong> · 2026-12-16</dt>
+<dd>Antes de iniciar o retomar un cambio, la skill HCD revisa el estado de Git y recomienda reutilizar una rama o crear otra. Cambiar de rama requiere autorización explícita. El motor no modifica Git.</dd>
+<dt><strong>v2.73.2</strong> · 2026-12-15</dt>
+<dd>La skill de entrada <code>hcd</code> reúne las reglas comunes. Los pasos reutilizan la última respuesta del motor mientras siga vigente y vuelven a consultar el estado al retomar una unidad o si alguien modifica el trabajo. La vía rápida agrupa el trabajo en tres bloques (definición y tareas, implementación y pruebas, análisis y cierre) con los mismos requisitos de evidencia y aprobación. <code>gitlab-release</code> prepara los metadatos de la versión antes de cerrar la unidad que los incluye, reutiliza las pruebas locales equivalentes y consulta los checks de la rama base solo cuando afectan a la integración (HCD-110).</dd>
+<dt><strong>v2.73.1</strong> · 2026-12-14</dt>
+<dd>Las consultas a CodeGraph son de solo lectura: un índice desfasado se informa con <code>stale=true</code> y un aviso, sin sincronizarlo. <code>mem hcd verify</code> limita a 8 MiB la salida de la comprobación y falla cerrado si la supera (HCD-109).</dd>
+<dt><strong>v2.73.0</strong> · 2026-12-14</dt>
+<dd>HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, con el estado del árbol como dato pasivo en <code>data.git</code>) y delega ramas, commits, PR y releases en <code>gitlab-release</code>. <code>mem hcd start --from-plan</code> importa un plan atómico aprobado sin volver a descomponerlo. Splash admite una ronda completa por unidad más revalidaciones con <code>--recheck</code>. <code>mem hcd impact</code> mide pruebas afectadas, impacto por símbolo y ciclos de importación, y <code>analyze</code> lo adjunta en <code>data.impact</code> con el hallazgo informativo <code>IMPORT-CYCLES</code> (HCD-107, HCD-108).</dd>
+<dt><strong>v2.72.0</strong> · 2026-12-12</dt>
+<dd>La CLI interactiva y <code>get_context</code> anuncian nuevas versiones estables con la pista <code>mem update</code>, desde una caché compartida y sin instalar nada (HCD-105). <code>scripts/verify-release-version.sh</code> comprueba el SHA-256 y la versión que declara el binario de un tag en macOS arm64 y Linux amd64/arm64 (HCD-102). Consulta el <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a>.</dd>
+<dt><strong>v2.71.3</strong> · 2026-12-12</dt>
+<dd>Las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos (HCD-104).</dd>
+<dt><strong>v2.71.2</strong> · 2026-12-12</dt>
+<dd><code>gitlab-release</code> consulta la política de CI antes del primer push e integra sin publicar por defecto. Si se pide una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin recompilarlos (HCD-103).</dd>
+<dt><strong>v2.71.1</strong> · 2026-12-11</dt>
+<dd>En agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca como desactualizados los hooks de agy incompletos, y las instrucciones MCP siguen el idioma del proyecto (HCD-101).</dd>
+<dt><strong>v2.71.0</strong> · 2026-12-10</dt>
+<dd>El protocolo y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. Sin unidad activa, el agente propone tipo, carril y título y espera tu respuesta; puedes seguir sin unidad. En agy, <code>/plan</code> entrega el método de plan, aprobar el artefacto del plan trae esa comprobación y el recordatorio de guardado llega también en los turnos autónomos y tras <code>ask_question</code>. <code>mem hcd</code> acepta <code>--client agy</code> y <code>mem doctor</code> acepta la serie 1.5 de agy (<a href="evidence/hcd100/agy-1.5.28.md">evidencia</a>; HCD-099, HCD-100).</dd>
+<dt><strong>v2.70.1</strong> · 2026-12-08</dt>
+<dd>La identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release, así que <code>mem.exe</code> ya no queda fuera del inventario en Windows. El CI corre solo en PR y en <code>main</code> (HCD-097, HCD-098).</dd>
+<dt><strong>v2.70.0</strong> · 2026-12-08</dt>
+<dd><code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y, si no lo está, responden desde el grafo Go propio con un aviso. <code>get_symbol</code> acepta <code>include_body</code> (HCD-096).</dd>
+<dt><strong>v2.69.0</strong> · 2026-12-08</dt>
+<dd><code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. La versión, las guías vigentes y sus enlaces se preparan en el mismo PR o MR del cambio, y el <a href="release_gomemory_notes.md">procedimiento de publicación</a> conserva las comprobaciones de CI y la verificación de los binarios.</dd>
+<dt><strong>v2.68.0</strong> · 2026-12-07</dt>
+<dd>La instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Una copia sin marca válida se deja intacta, y la desinstalación comprueba la procedencia antes de retirarla (HCD-095).</dd>
+<dt><strong>v2.67.0 a v2.67.2</strong> · 2026-12-07</dt>
+<dd>HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>) y, al cerrar, sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git (HCD-089 a HCD-093). Desde v2.73.0 estos avisos solo aparecen con <code>hcd_git_flow=per-unit</code>.</dd>
+<dt><strong>v2.56.0</strong> · 2026-11-23</dt>
+<dd>Los comandos HCD que modifican una unidad calculan la huella del código una sola vez, y <code>verify</code> la recalcula después de ejecutar la comprobación. <code>--client pi</code> es un cliente válido. No requiere migrar datos. <a href="HCD-VERIFICATION.md">Detalles y límites</a>.</dd>
+</dl>
+<aside class="hist-note"><p>Si acabas de verificar una tarea, sigue el <code>next_action</code> que devuelve el motor. Al retomar la sesión, consulta <code>mem hcd show --json</code>. <a href="HCD-VERIFICATION.md">Cuándo repetir una comprobación</a>.</p></aside>
+</div>
+</section>
+
 </main>
-<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg>Guía rápida HCD · edición para gomemory 2.76.2. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.76.html">Guía SDD_HCD</a>. Los recorridos de ejemplo se capturaron con gomemory 2.42.0, en vía rápida y en ceremonia completa. Desde v2.74.0, HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>), importa planes aprobados con <code>--from-plan</code>, limita Splash a una ronda completa más <code>--recheck</code> y añade <code>mem hcd impact</code>.</div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg><p>Guía rápida HCD · edición para gomemory 2.77.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.77.html">Guía SDD_HCD</a>. El motor nunca escribe en Git: las ramas, los commits y los PR quedan en manos de <code>gitlab-release</code>.</p></div></footer>
 </div>
 
 <script>
@@ -923,60 +1061,5 @@ document.querySelectorAll('.copy').forEach(function(btn){
   document.querySelectorAll('section[id^="cap-"]').forEach(function(s){io.observe(s);});
 })();
 </script>
-<section id="historial-versiones" aria-labelledby="historial-versiones-t" style="margin:2rem auto;max-width:72rem;padding:0 1rem;line-height:1.55">
-<h2 id="historial-versiones-t" style="font-size:1.3rem;margin:0 0 .5rem">Historial de versiones</h2>
-<p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
-<dl style="margin:0">
-<dt><strong>v2.76.2</strong> · 2026-12-21</dt>
-<dd><code>mem doctor</code> distingue los hooks de Codex instalados de los autorizados. Si Codex no responde, indica «sin verificar». <code>mem setup-mcp</code> respeta <code>CODEX_HOME</code> al registrar el servidor y migrar los hooks. (HCD-124, HCD-125 y HCD-126).</dd>
-<dt><strong>v2.76.1</strong> · 2026-12-20</dt>
-<dd>Si Context7 no responde, HCD-DEPS-01 permite registrar el motivo de la indisponibilidad en lugar del identificador. La comprobación en el registro público sigue siendo obligatoria. (HCD-123).</dd>
-<dt><strong>v2.76.0</strong> · 2026-12-20</dt>
-<dd>Constitución 2.4.0. La Política Context7 de la §0 añade la «Validación abierta»: Context7 se consulta de forma anónima, sin clave, por MCP o con la CLI <code>ctx7</code>, y la versión estable se contrasta con el comando público del registro de cada ecosistema (<code>go list -m -u</code>, <code>npm view</code>, <code>pip index versions</code>, <code>mvn versions:display-dependency-updates</code>). La plantilla ya no fija la fecha de corte ni la última enmienda. El Playbook añade HCD-DEPS-01 «Vigencia de librerías», que citan <code>/hcd-define</code> y <code>/hcd-fusion</code> (HCD-121, HCD-122).</dd>
-<dt><strong>v2.75.0</strong> · 2026-12-20</dt>
-<dd>Nuevo paso <code>/hcd-fusion</code>: revisión de mantenibilidad del diff de la unidad después del último verde y antes de <code>mem hcd verify --stale</code>. Es obligatorio en la ceremonia completa; en la vía rápida se aplica solo si un archivo supera 1000 líneas, aparece un ciclo de importación o el diff añade más de 300 líneas de producción, y en otro caso se registra la omisión con su motivo. La constitución pasa a 2.3.0 con la §16.1 «Diseño mantenible» y el Playbook añade las reglas HCD-QUALITY-01 a 07 (HCD-120).</dd>
-<dt><strong>v2.74.5</strong> · 2026-12-19</dt>
-<dd><code>mem hcd verify -- &lt;args&gt;</code> conserva cada argumento: con varios se entrecomillan para <code>sh</code> y en Windows se rechazan los que llevan espacios o metacaracteres de <code>cmd</code>, así que <code>sh -c 'exit 3'</code> ya no registra un verde falso (HCD-119). <code>mem doctor</code> da por comprobada la serie 1.6 de agy y espera hasta 2 s a <code>agy --version</code> (HCD-118).</dd>
-<dt><strong>v2.74.4</strong> · 2026-12-19</dt>
-<dd>Refactorización estructural interna (HCD-113 a HCD-117: atomicidad en <code>CreateReview</code>, eliminación de globales en persistencia y hooks, segmentación de <code>clikit.Deps</code>, descomposición de la TUI por pantallas y limpieza de cruces entre capas) y corrección de cinco hallazgos de auditoría defensiva en la TUI, el primer prompt de <code>hookUserPromptSubmit</code>, el cierre de <code>instinctGlobal</code> y el filtro de rutas locales en el reindexado.</dd>
-<dt><strong>v2.74.3</strong> · 2026-12-17</dt>
-<dd><code>mem update</code> actualiza también las skills de alcance global (<code>gitlab-release</code>, revisión adversarial, auditoría defensiva, diseño de datos, <code>socratica</code>, <code>atomic-decomposition</code> y <code>constitution</code>) donde ya hay una copia íntegra de gomemory. No crea copias nuevas y conserva las editadas, sin marca o enlazadas.</dd>
-<dt><strong>v2.74.2</strong> · 2026-12-17</dt>
-<dd>La skill <code>gitlab-release</code> opera GitLab por el remoto SSH con llave: emite un token efímero con <code>ssh &lt;alias&gt; personal_access_token</code>, usa la API REST con <code>curl</code> y lo revoca al terminar, sin depender de <code>glab</code>. Tras el tag, crea el objeto Release si el workflow no lo hace.</dd>
-<dt><strong>v2.74.1</strong> · 2026-12-16</dt>
-<dd>La skill <code>gitlab-release</code> consulta la política de documentación del proyecto antes del primer push. En gomemory, el CI valida las cinco guías al integrar y vuelve a comprobarlas contra el tag antes de publicar.</dd>
-<dt><strong>v2.74.0</strong> · 2026-12-16</dt>
-<dd>Antes de iniciar o retomar un cambio, la skill HCD revisa el estado de Git y recomienda reutilizar una rama o crear otra. Cambiar de rama requiere autorización explícita. El motor no modifica Git.</dd>
-<dt><strong>v2.73.2</strong> · 2026-12-15</dt>
-<dd>La skill de entrada <code>hcd</code> reúne las reglas comunes. Los pasos reutilizan la última respuesta del motor mientras siga vigente y vuelven a consultar el estado al retomar una unidad o si alguien modifica el trabajo. La vía rápida agrupa el trabajo en tres bloques (definición y tareas, implementación y pruebas, análisis y cierre) con los mismos requisitos de evidencia y aprobación. <code>gitlab-release</code> prepara los metadatos de la versión antes de cerrar la unidad que los incluye, reutiliza las pruebas locales equivalentes y consulta los checks de la rama base solo cuando afectan a la integración (HCD-110).</dd>
-<dt><strong>v2.73.1</strong> · 2026-12-14</dt>
-<dd>Las consultas a CodeGraph son de solo lectura: un índice desfasado se informa con <code>stale=true</code> y un aviso, sin sincronizarlo. <code>mem hcd verify</code> limita a 8 MiB la salida de la comprobación y falla cerrado si la supera (HCD-109).</dd>
-<dt><strong>v2.73.0</strong> · 2026-12-14</dt>
-<dd>HCD desacopla Git por defecto (<code>hcd_git_flow=off</code>, con el estado del árbol como dato pasivo en <code>data.git</code>) y delega ramas, commits, PR y releases en <code>gitlab-release</code>. <code>mem hcd start --from-plan</code> importa un plan atómico aprobado sin volver a descomponerlo. Splash admite una ronda completa por unidad más revalidaciones con <code>--recheck</code>. <code>mem hcd impact</code> mide pruebas afectadas, impacto por símbolo y ciclos de importación, y <code>analyze</code> lo adjunta en <code>data.impact</code> con el hallazgo informativo <code>IMPORT-CYCLES</code> (HCD-107, HCD-108).</dd>
-<dt><strong>v2.72.0</strong> · 2026-12-12</dt>
-<dd>La CLI interactiva y <code>get_context</code> anuncian nuevas versiones estables con la pista <code>mem update</code>, desde una caché compartida y sin instalar nada (HCD-105). <code>scripts/verify-release-version.sh</code> comprueba el SHA-256 y la versión que declara el binario de un tag en macOS arm64 y Linux amd64/arm64 (HCD-102). Consulta el <a href="release_gomemory_notes.md#5-verificar-el-release">procedimiento de publicación</a>.</dd>
-<dt><strong>v2.71.3</strong> · 2026-12-12</dt>
-<dd>Las pruebas Go en Linux, el detector de carreras y la cobertura corren en paralelo. El check obligatorio de Linux conserva su nombre y solo aprueba si pasan los tres trabajos (HCD-104).</dd>
-<dt><strong>v2.71.2</strong> · 2026-12-12</dt>
-<dd><code>gitlab-release</code> consulta la política de CI antes del primer push e integra sin publicar por defecto. Si se pide una publicación, prepara la versión antes del push y verifica los paquetes del SHA final sin recompilarlos (HCD-103).</dd>
-<dt><strong>v2.71.1</strong> · 2026-12-11</dt>
-<dd>En agy, <code>/plan</code> y <code>/grill-me</code> solo cuentan al inicio del prompt y el aviso de decisiones no se repite. <code>mem doctor</code> marca como desactualizados los hooks de agy incompletos, y las instrucciones MCP siguen el idioma del proyecto (HCD-101).</dd>
-<dt><strong>v2.71.0</strong> · 2026-12-10</dt>
-<dd>El protocolo y el método de plan piden <code>mem hcd show --json</code> antes de cambiar código y al aprobarse un plan. Sin unidad activa, el agente propone tipo, carril y título y espera tu respuesta; puedes seguir sin unidad. En agy, <code>/plan</code> entrega el método de plan, aprobar el artefacto del plan trae esa comprobación y el recordatorio de guardado llega también en los turnos autónomos y tras <code>ask_question</code>. <code>mem hcd</code> acepta <code>--client agy</code> y <code>mem doctor</code> acepta la serie 1.5 de agy (<a href="evidence/hcd100/agy-1.5.28.md">evidencia</a>; HCD-099, HCD-100).</dd>
-<dt><strong>v2.70.1</strong> · 2026-12-08</dt>
-<dd>La identificación de copias locales de <code>mem</code> lee <code>debug/buildinfo</code> y no lanza un subproceso con los binarios de release, así que <code>mem.exe</code> ya no queda fuera del inventario en Windows. El CI corre solo en PR y en <code>main</code> (HCD-097, HCD-098).</dd>
-<dt><strong>v2.70.0</strong> · 2026-12-08</dt>
-<dd><code>get_symbol</code> y <code>search_code</code> consultan CodeGraph cuando está disponible y, si no lo está, responden desde el grafo Go propio con un aviso. <code>get_symbol</code> acepta <code>include_body</code> (HCD-096).</dd>
-<dt><strong>v2.69.0</strong> · 2026-12-08</dt>
-<dd><code>mem skill gitlab-release</code> imprime la guía embebida sin abrir un almacén. La versión, las guías vigentes y sus enlaces se preparan en el mismo PR o MR del cambio, y el <a href="release_gomemory_notes.md">procedimiento de publicación</a> conserva las comprobaciones de CI y la verificación de los binarios.</dd>
-<dt><strong>v2.68.0</strong> · 2026-12-07</dt>
-<dd>La instalación global distribuye <a href="../skills/gitlab-release/SKILL.md"><code>gitlab-release</code></a>. Una copia sin marca válida se deja intacta, y la desinstalación comprueba la procedencia antes de retirarla (HCD-095).</dd>
-<dt><strong>v2.67.0 a v2.67.2</strong> · 2026-12-07</dt>
-<dd>HCD propone una rama de trabajo cuando la unidad activa está en una rama protegida (<code>main</code>, <code>master</code> y <code>develop</code> por defecto, configurables con <code>mem settings --protected-branches</code>) y, al cerrar, sugiere el commit, el push y el PR. El motor solo sugiere y no ejecuta git (HCD-089 a HCD-093). Desde v2.73.0 estos avisos solo aparecen con <code>hcd_git_flow=per-unit</code>.</dd>
-<dt><strong>v2.56.0</strong> · 2026-11-23</dt>
-<dd>Los comandos HCD que modifican una unidad calculan la huella del código una sola vez, y <code>verify</code> la recalcula después de ejecutar la comprobación. <code>--client pi</code> es un cliente válido. No requiere migrar datos. <a href="HCD-VERIFICATION.md">Detalles y límites</a>.</dd>
-</dl>
-</section>
-<aside><p>Si acabas de verificar una tarea, sigue el <code>next_action</code> que devuelve el motor. Al retomar la sesión, consulta <code>mem hcd show --json</code>. <a href="HCD-VERIFICATION.md">Cuándo repetir una comprobación</a>.</p></aside>
 </body>
 </html>

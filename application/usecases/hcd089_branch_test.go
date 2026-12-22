@@ -101,9 +101,10 @@ func TestHCD089CloseSuggestsCommit(t *testing.T) {
 	gitIn(t, env.root, "switch", "-qc", "chore/HCD-001-ramas-de-trabajo")
 	editDoc(t, env, view, append(commonFill, "## Checklist\n", "## Checklist\n- [ ] 1. Cambiar guardado → git grep -q ramas -- save.go\n")...)
 	writeIn(t, env.root, "save.go", "package save // ramas\n")
-	if _, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q ramas -- save.go"}); err != nil {
+	if view, _, err = env.uc.Verify(ctx, usecases.HCDVerifyInput{Tasks: []string{"1"}, Command: "git grep -q ramas -- save.go"}); err != nil {
 		t.Fatal(err)
 	}
+	writeFusion(t, env, view, "omitida: Vía rápida sin señales.")
 	view, err = env.uc.Close(ctx, usecases.HCDCloseInput{Quote: "apruebo", Client: "pi"})
 	if err != nil {
 		t.Fatal(err)

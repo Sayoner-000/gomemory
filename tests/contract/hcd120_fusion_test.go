@@ -51,7 +51,7 @@ func TestHCDFusion(t *testing.T) {
 	})
 
 	t.Run("ceremonia", func(t *testing.T) {
-		requireAll(t, readAll(t, base+"hcd/hcd/SKILL.md"), "/hcd-fusion")
+		requireAll(t, readAll(t, base+"hcd/hcd/SKILL.md"), "/hcd-fusion", "next_action")
 		verify := readAll(t, base+"hcd/hcd-verify/SKILL.md")
 		step1, _, _ := strings.Cut(verify, "\n2. ")
 		fusion := strings.Index(step1, "/hcd-fusion")
@@ -59,10 +59,11 @@ func TestHCDFusion(t *testing.T) {
 		if fusion < 0 || stale < 0 || fusion > stale {
 			t.Errorf("el paso 1 de hcd-verify debe pedir /hcd-fusion antes de --stale (fusión=%d, stale=%d)", fusion, stale)
 		}
+		requireAll(t, readAll(t, base+"hcd/hcd-fusion/SKILL.md"), "FUSION-MISSING", "CRITICAL")
 	})
 
 	t.Run("cierre", func(t *testing.T) {
-		requireAll(t, readAll(t, base+"hcd/hcd-close/SKILL.md"), "## Fusión", "work_revision", "/hcd-fusion", "omisión")
+		requireAll(t, readAll(t, base+"hcd/hcd-close/SKILL.md"), "## Fusión", "work_revision", "/hcd-fusion", "omisión", "CRITICAL")
 		// La sección del informe no forma parte de las revisiones: escribirla no
 		// invalida la aprobación ni la evidencia.
 		doc := "# HCD-999 · x\n\n## Intención\nAlgo.\n\n## Checklist\n- [ ] 1. Hacer → go test ./...\n"

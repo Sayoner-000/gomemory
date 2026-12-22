@@ -89,6 +89,11 @@ func TestFullLaneWalksTheWholeCeremony(t *testing.T) {
 	expect(StageVerify, "hcd-verify")
 
 	s.Evidence = []Evidence{green(s, "f1", t0, "1")}
+	expect(StageClose, "hcd-fusion")
+	doc = withFusionSection(doc, s.WorkRevision(), "sin hallazgos")
+	s = stateOf(t, doc, KindFeature, LaneFull)
+	s.Approvals = []Approval{approval}
+	s.Evidence = []Evidence{green(s, "f1", t0, "1")}
 	expect(StageClose, "hcd-close")
 	if f := s.Analyze(); HasCritical(f) {
 		t.Fatalf("clean unit has critical findings: %+v", f)
@@ -272,7 +277,9 @@ func TestAnalyzeTraceability(t *testing.T) {
 }
 
 func TestAnalyzeFastLaneAndManualEvidence(t *testing.T) {
-	s := stateOf(t, withTask(fill(render(t, KindFeature, LaneFast), LaneFast)), KindFeature, LaneFast)
+	doc := withTask(fill(render(t, KindFeature, LaneFast), LaneFast))
+	s := stateOf(t, doc, KindFeature, LaneFast)
+	s = stateOf(t, withFusionSection(doc, s.WorkRevision(), "omitida: sin señales"), KindFeature, LaneFast)
 	s.Evidence = []Evidence{{Tasks: []string{"1"}, Kind: EvidenceManual, Excerpt: "lo vi", Revision: s.WorkRevision(), Fingerprint: "f1", CreatedAt: t0}}
 	findings := s.Analyze()
 	if HasCritical(findings) {
@@ -321,6 +328,7 @@ func TestNormsChangedAfterApproval(t *testing.T) {
 		t.Fatalf("close with changed norms: %s %v %+v", s.Stage(), codes(s.Analyze()), s.NextAction())
 	}
 	// Reaprobar con las normas nuevas lo resuelve.
+	s.Doc.Sections[SectionFusion] = "work_revision: " + s.WorkRevision() + "\nResultado: sin hallazgos"
 	re := approve(s)
 	re.ConstitutionRev, re.PlaybookRev = "c2", "p1"
 	s.Approvals = append(s.Approvals, re)
