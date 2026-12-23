@@ -6,37 +6,6 @@ import (
 	"testing"
 )
 
-func TestRetireRunningBinary(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "mem.exe")
-	if err := os.WriteFile(path, []byte("mem"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	// Sin un destino válido no se puede dar por retirada la instalación
-	// ni programar el borrado de una posible reinstalación.
-	scheduled := ""
-	schedule := func(target string) error {
-		scheduled = target
-		return nil
-	}
-	missing := filepath.Join(dir, "missing", "temp.exe")
-	if err := retireRunningBinary(path, missing, schedule); err == nil || scheduled != "" {
-		t.Fatalf("falló el traslado: error=%v, borrado programado=%q", err, scheduled)
-	}
-
-	aside := filepath.Join(dir, "temp.exe")
-	if err := retireRunningBinary(path, aside, schedule); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) || scheduled != aside {
-		t.Fatalf("ruta original: %v, borrado programado=%q", err, scheduled)
-	}
-	if data, err := os.ReadFile(aside); err != nil || string(data) != "mem" {
-		t.Fatalf("temporal: %q, error=%v", data, err)
-	}
-}
-
 func TestPlanBinaries_SoloDentroDeHome(t *testing.T) {
 	home, fuera := t.TempDir(), t.TempDir()
 	dentro := filepath.Join(home, ".local", "bin", "mem")

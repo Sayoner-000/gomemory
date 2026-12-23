@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -13,9 +12,6 @@ import (
 // Antes se unían con espacios y `sh -c 'falla | cat'` se ejecutaba como
 // `sh -c falla | cat`, con salida 0: un verde falso.
 func TestHCD119VerifyArgsSinVerdeFalso(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("usa sh -c; Windows se cubre en TestHCD119JoinCommandWindows")
-	}
 	deps, root := newDeps(t)
 	_, r := call(t, deps, "start", "--kind", "fix", "--lane", "fast", "--title", "Args", "--why", "fix claro")
 	doc := filepath.Join(root, r.DocPath)
@@ -39,7 +35,7 @@ func TestHCD119VerifyArgsSinVerdeFalso(t *testing.T) {
 	}
 }
 
-func TestHCD119JoinCommandPOSIX(t *testing.T) {
+func TestHCD119JoinCommand(t *testing.T) {
 	for _, c := range []struct {
 		args []string
 		want string
@@ -52,52 +48,18 @@ func TestHCD119JoinCommandPOSIX(t *testing.T) {
 		{[]string{"echo", ""}, "echo ''"},
 		{[]string{"echo", "$HOME", "*", "a;b", "`x`"}, "echo '$HOME' '*' 'a;b' '`x`'"},
 	} {
-		got, err := joinCommand(c.args, "linux")
-		if err != nil || got != c.want {
-			t.Errorf("joinCommand(%q) = %q, %v; quiero %q", c.args, got, err, c.want)
+		if got := joinCommand(c.args); got != c.want {
+			t.Errorf("joinCommand(%q) = %q; quiero %q", c.args, got, c.want)
 		}
-	}
-	if runtime.GOOS == "windows" {
-		return
 	}
 	// Ida y vuelta por sh: cada argumento llega intacto.
 	args := []string{"printf", `%s\n`, "a b", "it's", "A|B", "$HOME", "", "*", `back\slash`, "línea\nnueva"}
-	line, err := joinCommand(args, "linux")
-	if err != nil {
-		t.Fatal(err)
-	}
+	line := joinCommand(args)
 	out, err := exec.Command("sh", "-c", line).Output()
 	if err != nil {
 		t.Fatalf("sh -c %q: %v", line, err)
 	}
 	if want := strings.Join(args[2:], "\n") + "\n"; string(out) != want {
 		t.Fatalf("sh recibió %q; quiero %q", out, want)
-	}
-}
-
-func TestHCD119JoinCommandWindows(t *testing.T) {
-	for _, args := range [][]string{
-		{"go test ./... -run \"A|B\""},
-		{"go", "test", "./..."},
-		{"go", "test", "-count=1", "./adapters/..."},
-	} {
-		if got, err := joinCommand(args, "windows"); err != nil || got != strings.Join(args, " ") {
-			t.Errorf("joinCommand(%q) = %q, %v", args, got, err)
-		}
-	}
-	for _, args := range [][]string{
-		{"go", "test", "-run", "A|B"},
-		{"echo", "a b"},
-		{"echo", ""},
-		{"echo", "a&b"},
-		{"echo", "%PATH%"},
-		{"echo", `"x"`},
-	} {
-		if got, err := joinCommand(args, "windows"); err == nil || !strings.Contains(err.Error(), "una sola cadena") {
-			t.Errorf("joinCommand(%q) = %q, %v; quiero el error que pide una sola cadena", args, got, err)
-		}
-	}
-	if _, err := parse([]string{"verify", "--task", "1", "--", "go", "test", "-run", "A|B"}); runtime.GOOS == "windows" && err == nil {
-		t.Fatal("parse en Windows debe rechazar argumentos con metacaracteres")
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 )
 
@@ -101,23 +100,11 @@ func ProjectKey(root string) string {
 }
 
 // DataHome resuelve el directorio base de datos de gomemory, respetando
-// GOMEMORY_DATA_HOME si está definido, y si no, las convenciones del sistema
-// operativo: $XDG_DATA_HOME (o ~/.local/share como fallback) en Linux/macOS,
-// %LOCALAPPDATA% en Windows.
+// GOMEMORY_DATA_HOME si está definido, y si no, $XDG_DATA_HOME (o
+// ~/.local/share como fallback).
 func DataHome() (string, error) {
 	if v := os.Getenv(dataHomeEnvOverride); v != "" {
 		return v, nil
-	}
-
-	if runtime.GOOS == "windows" {
-		if v := os.Getenv("LOCALAPPDATA"); v != "" {
-			return filepath.Join(v, "gomemory"), nil
-		}
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("resolver directorio de usuario: %w", err)
-		}
-		return filepath.Join(home, "AppData", "Local", "gomemory"), nil
 	}
 
 	if v := os.Getenv("XDG_DATA_HOME"); v != "" {

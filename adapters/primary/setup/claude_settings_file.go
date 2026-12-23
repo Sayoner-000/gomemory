@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"mem/adapters/secondary/atomicfs"
 	"mem/adapters/secondary/configpath"
 )
 
@@ -82,7 +81,7 @@ func WriteConfigFile(path string, data []byte) error {
 		werr = os.Chmod(name, mode)
 	}
 	if werr == nil && cerr == nil {
-		werr = atomicfs.Replace(name, path)
+		werr = os.Rename(name, path)
 	}
 	if werr != nil || cerr != nil {
 		_ = os.Remove(name)

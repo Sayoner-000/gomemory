@@ -33,9 +33,9 @@ Antes de publicar, ejecuta `python3 scripts/verify_docs.py --tag "$TAG"` con el 
 
 Si la unidad HCD incluye los archivos de versión, prepáralos antes de pedir el cierre. Si ya cerraste la unidad, valida por separado los cambios posteriores. Antes del primer commit, confirma que no quede una unidad activa.
 
-Aprovecha las pruebas locales de HCD solo si cubren el mismo contenido con el mismo comando, entorno, configuración y dependencias. Ejecuta las que falten o hayan perdido vigencia. Envía la rama de trabajo y abre el PR a `main` si aún no existe. `test.yml` no ejecuta CI al empujar una rama de trabajo: antes del merge se esperan solo los tres checks obligatorios del PR (núcleo de Go en Linux, Windows y plugin/instalador).
+Aprovecha las pruebas locales de HCD solo si cubren el mismo contenido con el mismo comando, entorno, configuración y dependencias. Ejecuta las que falten o hayan perdido vigencia. Envía la rama de trabajo y abre el PR a `main` si aún no existe. `test.yml` no ejecuta CI al empujar una rama de trabajo: antes del merge se esperan solo los dos checks obligatorios del PR (núcleo de Go en Linux y plugin/instalador).
 
-En Linux, las pruebas Go y la comprobación de instalación, el detector de carreras y la cobertura corren en tres jobs paralelos. El check obligatorio `núcleo Go, cobertura y runner (Linux)` solo pasa si los tres devuelven `success`. El umbral de cobertura sigue en el 80 %. Windows y el plugin/instalador se verifican por separado.
+En Linux, las pruebas Go y la comprobación de instalación, el detector de carreras y la cobertura corren en tres jobs paralelos. El check obligatorio `núcleo Go, cobertura y runner (Linux)` solo pasa si los tres devuelven `success`. El umbral de cobertura sigue en el 80 %. El plugin y el instalador se verifican por separado.
 
 Con `$pr` igual al número del PR, identifica el SHA de origen, espera los checks y comprueba su resultado:
 
@@ -45,7 +45,7 @@ gh pr checks "$pr" --required --watch --fail-fast
 gh pr checks "$pr" --required --json event,name,state,workflow,link
 ```
 
-Confirma los tres checks en `SUCCESS` para el evento `pull_request` del workflow `test` y la revisión vigente; si el SHA de origen cambió, verifica el nuevo. Usa `gh pr merge "$pr" --merge --match-head-commit "$head_sha"` con el SHA de origen comprobado y la protección estricta de `main` activa.
+Confirma los dos checks en `SUCCESS` para el evento `pull_request` del workflow `test` y la revisión vigente; si el SHA de origen cambió, verifica el nuevo. Usa `gh pr merge "$pr" --merge --match-head-commit "$head_sha"` con el SHA de origen comprobado y la protección estricta de `main` activa.
 
 Antes de etiquetar, espera el CI del push a `main` para el SHA exacto del merge. Con `$sha` igual a ese SHA, identifica el run de `test.yml` y espera su ID:
 
@@ -79,7 +79,6 @@ La configuración `.goreleaser.yml` genera binarios para:
 |---|---|---|
 | Linux | amd64, arm64 | `tar.gz` |
 | macOS | amd64, arm64 | `tar.gz` |
-| Windows | amd64 | `zip` |
 
 Cada archivo incluye el binario, `README.md`, `LICENSE` e `INSTALLATION.md`.
 El release también publica `checksums.txt` con las sumas SHA-256.
@@ -102,6 +101,6 @@ bash scripts/verify-release-version.sh "$version"
 
 El comando selecciona el paquete nativo (`mem_darwin_arm64.tar.gz`, `mem_linux_amd64.tar.gz` o `mem_linux_arm64.tar.gz`) y lo descarga junto al manifiesto en un directorio temporal. Valida el SHA-256 antes de extraer `mem` y compara la versión del binario extraído con el tag. Si difieren, muestra la versión esperada y la observada. No instala ni reemplaza `mem`.
 
-Descarga en un directorio vacío los cinco paquetes y `checksums.txt`. Comprueba los SHA-256 de los archivos descargados (`shasum -a 256 -c checksums.txt` en macOS, `sha256sum -c checksums.txt` en Linux o `Get-FileHash -Algorithm SHA256` en Windows). Si no verificaste la versión del binario de tu plataforma con el comando anterior, extrae ese paquete y ejecuta `mem version` con el binario extraído. Prueba el cambio real de la release: la comprobación de versión no lo sustituye. Si el cambio distribuye una skill, ejecuta la instalación con un HOME aislado y verifica el `SKILL.md` y su marca de procedencia.
+Descarga en un directorio vacío los cuatro paquetes y `checksums.txt`. Comprueba los SHA-256 de los archivos descargados (`shasum -a 256 -c checksums.txt` en macOS o `sha256sum -c checksums.txt` en Linux). Si no verificaste la versión del binario de tu plataforma con el comando anterior, extrae ese paquete y ejecuta `mem version` con el binario extraído. Prueba el cambio real de la release: la comprobación de versión no lo sustituye. Si el cambio distribuye una skill, ejecuta la instalación con un HOME aislado y verifica el `SKILL.md` y su marca de procedencia.
 
 Si falla el workflow o la comprobación del artefacto, detente. No muevas el tag ni improvises una subida. Si hace falta otro tag, repite las puertas aplicables sobre su SHA y pide una nueva autorización. Tras verificar la publicación, elimina las ramas fusionadas que aún existan y sincroniza `main` con el remoto.

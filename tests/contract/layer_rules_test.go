@@ -20,17 +20,15 @@ import (
 //
 // El grafo se obtiene parseando solo las importaciones del código de
 // producción, sin lanzar `go list`: no depende del toolchain en PATH y une
-// las variantes por plataforma (_unix/_windows), que es lo más estricto.
+// las variantes por plataforma (_linux/_darwin), que es lo más estricto.
 
 // primaryToSecondary son los cruces de adaptador primario a secundario que
 // existen hoy, cada uno con su motivo. Añadir uno nuevo hace fallar la prueba:
 // o se justifica aquí, o la dependencia va por un port. Quitar el uso hace
 // fallar también, para que la lista solo pueda encoger.
 var primaryToSecondary = map[string]string{
-	"adapters/primary/cli -> adapters/secondary/atomicfs":     "escritura atómica de archivos de configuración del proyecto",
 	"adapters/primary/cli -> adapters/secondary/i18n":         "catálogo de localización por defecto cuando Deps se construye sin contenedor",
 	"adapters/primary/cli -> adapters/secondary/persistence":  "rutas del almacén (MemDir, DataHome) y operaciones entre proyectos de install/uninstall/doctor",
-	"adapters/primary/setup -> adapters/secondary/atomicfs":   "escritura atómica de la configuración de cada agente (WriteConfigFile, HCD-093)",
 	"adapters/primary/setup -> adapters/secondary/configpath": "resolución de rutas de configuración de cada agente",
 }
 

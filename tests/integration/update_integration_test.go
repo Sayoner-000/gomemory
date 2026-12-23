@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
@@ -50,22 +49,9 @@ func updateTestEnv(extra ...string) []string {
 }
 
 // buildFakeAsset produce el asset de la release fake para este sistema, con
-// el nombre que publica goreleaser: un zip con "mem.exe" en Windows (el que
-// descarga mem update) y un tar.gz con "mem" en el resto.
+// el nombre que publica goreleaser: un tar.gz con "mem".
 func buildFakeAsset(content []byte) (string, []byte) {
-	if runtime.GOOS == "windows" {
-		return fmt.Sprintf("mem_windows_%s.zip", runtime.GOARCH), buildFakeZip(content)
-	}
 	return fmt.Sprintf("mem_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH), buildFakeTarGz(content)
-}
-
-func buildFakeZip(content []byte) []byte {
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	w, _ := zw.Create("mem.exe")
-	_, _ = w.Write(content)
-	_ = zw.Close()
-	return buf.Bytes()
 }
 
 // buildFakeTarGz produce el tar.gz con el mismo layout que scripts/install.sh
@@ -143,9 +129,7 @@ func TestUpdateIntegration(t *testing.T) {
 	if !bytes.Equal(data, newContent) {
 		t.Errorf("el binario no se reemplazó con el contenido esperado, got: %q", data)
 	}
-	// En Windows el ejecutable en uso no se borra: publishBinary lo aparta a
-	// .old y removeStaleBinary lo retira en la siguiente ejecución.
-	if _, err := os.Stat(dummyBin + ".old"); err == nil && runtime.GOOS != "windows" {
+	if _, err := os.Stat(dummyBin + ".old"); err == nil {
 		t.Error("el archivo .old debió limpiarse tras un update exitoso")
 	}
 }

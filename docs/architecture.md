@@ -1,6 +1,6 @@
 # Arquitectura de gomemory
 
-Descripción vigente para gomemory v2.78.0. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
+Descripción vigente para gomemory v2.79.0. Los cambios de cada versión y las piezas de código de cada unidad HCD (política Git, `mem hcd start --from-plan`, `mem hcd impact`, consultas de CodeGraph de solo lectura) están resumidos en [ARQUITECTURA.md](ARQUITECTURA.md); el detalle por versión está en [CHANGELOG.md](../CHANGELOG.md). La verificación HCD y sus límites se describen en [HCD-VERIFICATION.md](HCD-VERIFICATION.md).
 
 ## Historial ligero y detección de duplicados
 
@@ -199,7 +199,7 @@ adapters/secondary/persistence/
 ├── globalstore.go
 │   ├── FindProjectRoot()  ← git root subiendo desde el cwd; sin .git, usa el cwd absoluto
 │   ├── ProjectKey(root)   ← slug + sha256[:8] de la ruta absoluta: identidad de proyecto, ya no filepath.Base(root)
-│   ├── DataHome()         ← $GOMEMORY_DATA_HOME > $XDG_DATA_HOME/gomemory > ~/.local/share/gomemory (Linux/macOS); %LOCALAPPDATA%\gomemory (Windows)
+│   ├── DataHome()         ← $GOMEMORY_DATA_HOME > $XDG_DATA_HOME/gomemory > ~/.local/share/gomemory
 │   ├── GlobalProjectDir/GlobalDbPath(key) ← rutas dentro del store global: $DataHome/projects/<key>/
 │   ├── migrateLegacyIfPresent(root, key)  ← ruta perezosa (nunca sobrescribe), llamada desde EnsureDir
 │   └── MigrateLegacy(root, force)         ← ruta explícita de `mem migrate`, reporta si migró y soporta --force
@@ -318,7 +318,7 @@ Tunables en `.memory/settings.json`: `budget`, `compact_threshold`, `compact_age
 
 - **Puerto provider-agnóstico** `application/ports/code_graph_provider.go` (`CodeGraphProvider`): `Name()`, `Snapshot()` y `MaybeRefresh()`. El núcleo no menciona ningún proveedor concreto.
 - **Adaptador**: `adapters/secondary/codegraph/codegraphcli/` usa el CLI de CodeGraph para consultar su estado (`status --json`), inicializar proyectos nuevos (`init --yes`), sincronizar cambios pendientes (`sync`) e indexar el repositorio (`index --quiet`). Es el único proveedor externo: `ReadSettings` descarta cualquier otro nombre de un `settings.json` heredado.
-- **No-bloqueo (patrón engram):** el hot path (`Build`) solo **lee** snapshots cacheados bajo `.memory/` (uno por proveedor, con nombre derivado de su identidad), instantáneos, nunca invoca al proveedor en línea. Si un snapshot está viejo (TTL 60s), `MaybeRefresh()` lanza un proceso **detached** (`mem code-refresh`, fast-path en `main.go` sin abrir la BD; detach vía `setsid` en `proc_unix.go` / no-op en `proc_windows.go`) que sondea con timeout corto (~2s) y reescribe el snapshot de forma atómica para la **próxima** llamada. Enriquecimiento eventual.
+- **No-bloqueo (patrón engram):** el hot path (`Build`) solo **lee** snapshots cacheados bajo `.memory/` (uno por proveedor, con nombre derivado de su identidad), instantáneos, nunca invoca al proveedor en línea. Si un snapshot está viejo (TTL 60s), `MaybeRefresh()` lanza un proceso **detached** (`mem code-refresh`, fast-path en `main.go` sin abrir la BD; detach vía `setsid` en `proc_unix.go`) que sondea con timeout corto (~2s) y reescribe el snapshot de forma atómica para la **próxima** llamada. Enriquecimiento eventual.
 - **Refresco fuera del camino de hooks.** Los hooks y `get_context` leen snapshots y pueden pedir un refresco desacoplado; no esperan a que termine una indexación. En CodeGraph, el refresco consulta `status --json` y ejecuta `sync` si hay cambios pendientes. Un lock del sistema operativo por proyecto serializa esos refrescos entre procesos.
 - **Indexado explícito.** `mem index` sí solicita el indexado completo de cada proveedor configurado, en orden. `--skip-graph` limita la operación al grafo propio. Si un proveedor falla o no está instalado, informa el resultado y continúa con los demás.
 - **Enchufable por settings:** `code_graph_disabled` y `code_graph_providers` controlan el brazo extensor; `code_graph_command` conserva compatibilidad con la configuración anterior. Sin proveedor/binario/snapshot disponible, se degrada sin bloquear el flujo normal.
@@ -614,7 +614,7 @@ El flag `--agents all` configura todos los agentes soportados por el scope elegi
 
 ### 11. Hooks portables (`adapters/primary/cli/cmd_hook.go`)
 
-`mem hook <evento>` es el entrypoint único de las integraciones de ciclo de vida. Reemplaza los scripts `bash` + `curl` legados por subcomandos del binario que hablan directo a los repositorios: **sin shell, sin `curl`, sin servidor HTTP**. Funcionan igual en Linux, macOS y Windows.
+`mem hook <evento>` es el entrypoint único de las integraciones de ciclo de vida. Reemplaza los scripts `bash` + `curl` legados por subcomandos del binario que hablan directo a los repositorios: **sin shell, sin `curl`, sin servidor HTTP**. Funcionan igual en Linux (incluido WSL) y macOS.
 
 **Regla de oro:** un hook NUNCA aborta el arranque del agente. Ante cualquier error sale con código 0 y, como mucho, sin salida.
 
@@ -670,12 +670,8 @@ no oculte los demás. Si el global se activa después que el proyecto,
 
 - **Estado que escriben los hooks en paralelo** (conversación, avisos, cola de
   expand, snapshots del grafo, caché de reglas y de `update-check`):
-  `atomicfs.Replace` publica un temporal con `rename`, y `atomicfs.ReadFile`
-  lo lee (`adapters/secondary/atomicfs`). En Windows, `rename` falla mientras
-  otro proceso tiene abierto el destino: `Replace` reintenta durante un
-  intervalo corto, y `ReadFile` abre compartiendo también el borrado
-  (`FILE_SHARE_DELETE`), sin el cual un lector bloqueaba el reemplazo. En el
-  resto de sistemas son `os.Rename` y `os.ReadFile`.
+  se escribe en un temporal y se publica con `os.Rename`, así que un lector ve
+  el contenido anterior o el nuevo, nunca uno a medias.
 - **Configuración del proyecto y de los agentes**: `setup.ProjectConfigPath(root, rel...)`
   rechaza un enlace simbólico en cualquier tramo bajo la raíz, antes de
   `MkdirAll`, `RemoveAll` o la escritura. `setup.AgentConfigPath(root, rel...)`
@@ -685,30 +681,26 @@ no oculte los demás. Si el global se activa después que el proyecto,
   comandos) pasan por ella; `ProjectConfigPath` queda para lo que es del
   proyecto (`.gitignore`, `.specify`). `setup.WriteConfigFile` rechaza una
   ruta que ya es un enlace, escribe un temporal con `Sync` y lo publica con
-  `atomicfs.Replace` conservando el modo existente; quien deba seguir un
+  `os.Rename` conservando el modo existente; quien deba seguir un
   enlace lo resuelve antes con `GlobalConfigPath` o `AgentConfigPath`, para no
   sustituir un enlace de dotfiles por un archivo normal. La regla vive en `adapters/secondary/configpath`
   (`Project`, `Global`, `ForRoot`), a la que delegan esas funciones de `setup`,
   para que también la use `persistence.ApplyAutoApprove` al reescribir
   `.mcp.json` y `.cursor/mcp.json` (`setup` importa `persistence`, no al revés).
-- **Autoactualización**: `publishBinary` (`cmd_update.go`) publica el binario
-  con `rename`; en Windows, si el destino está en ejecución, lo aparta como
-  `mem.exe.old`, publica el nuevo y lo restaura si falla. `removeStaleBinary`
-  retira el `.old` en la siguiente actualización. `uninstall` aparta el
-  binario en uso a la carpeta temporal antes del borrado diferido.
-- **Binario global**: `lookPathGlobal` recorre solo los directorios del PATH.
-  En Windows `exec.LookPath` prueba antes el directorio actual y, con una copia
-  local de `mem.exe`, devolvía `exec.ErrDot` aunque el global existiera.
+- **Autoactualización**: `replaceSelf` (`cmd_update.go`) prepara el binario en
+  un temporal del mismo directorio y lo publica con `os.Rename`, válido aunque
+  el destino esté en ejecución.
+- **Binario global**: `lookPathGlobal` recorre los directorios del PATH y
+  omite las entradas vacías y «.», donde `exec.LookPath` podría encontrar la
+  copia local y devolver `exec.ErrDot` aunque el global exista.
 - **`mem migrate`** está entre los comandos que no abren la base del proyecto
-  (`rootIndependentCommands`): con `--force` descarta el store previo, y
-  Windows no borra un archivo abierto.
+  (`rootIndependentCommands`): con `--force` descarta el store previo.
 - **Marcas de tiempo**: `Now` escribe en UTC−5 fijo. Las consultas y lecturas
   en Go usan `formatNowTime`/`parseNowTime` (zona `nowZone`), no `time.Local`;
   con la hora local, `mem doctor` evaluaba la salud de los canales con horas
   de desfase fuera de UTC−5.
-- **Archivos embebidos**: las rutas dentro de un `fs.FS` usan `path.Join`; con
-  `filepath.Join`, en Windows ningún archivo embebido de un subdirectorio se
-  encontraba. `.gitattributes` fija LF en el checkout, porque las plantillas
+- **Archivos embebidos**: las rutas dentro de un `fs.FS` usan `path.Join`,
+  porque `fs.FS` exige `/`. `.gitattributes` fija LF en el checkout, porque las plantillas
   embebidas se identifican por su SHA-256.
 
 Los hooks son el mecanismo que hace que la memoria "tome todo bien" en Claude Code: sin ellos, las tools MCP existen pero nadie abre/cierra sesiones ni recupera contexto automáticamente. El campo `{"tools": true}` que se usaba antes en `user-prompt-submit` NO es soportado por Claude Code (era un no-op silencioso que dejaba las tools diferidas sin cargar); se reemplazó por el `systemMessage` con `ToolSearch`.
@@ -797,7 +789,7 @@ Para que toda la config de agentes pueda referenciar `mem` por nombre (no por ru
 curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | bash
 ```
 
-`install.sh` descarga el archivo del SO/arquitectura, lo verifica contra `checksums.txt` y lo instala (`GOMEMORY_VERSION` y `GOMEMORY_BIN_DIR` fijan versión y destino; `--uninstall` lo retira). En Windows no hay script: se descarga `mem_windows_amd64.zip`, se verifica su SHA-256 y se deja `mem.exe` en el PATH con los comandos de `INSTALLATION.md`. El job de Windows de `test.yml` ejecuta esa misma descarga contra el último release. Después, `mem update` actualiza el binario en las tres plataformas.
+`install.sh` descarga el archivo del SO/arquitectura, lo verifica contra `checksums.txt` y lo instala (`GOMEMORY_VERSION` y `GOMEMORY_BIN_DIR` fijan versión y destino; `--uninstall` lo retira). Windows nativo no se soporta desde la v2.79.0: se usa el binario de Linux dentro de WSL, y compilar con `GOOS=windows` falla en `version/unsupported_platform.go` con ese aviso (HCD-134 y HCD-135). Después, `mem update` actualiza el binario.
 
 El antiguo `install.ps1` se retiró en v2.37.0. Sin BOM, Windows PowerShell 5.1 no lo parseaba, y su prueba de humo no podía certificar la descarga con red simulada.
 
@@ -1336,7 +1328,7 @@ datos se resuelve solo. Variables opcionales (documentadas en `.env.example`):
 |---|---|
 | `GOMEMORY_NO_UPDATE_CHECK` | `1` desactiva la consulta de versión nueva y su aviso en todo el usuario, sin llamadas de red (feature 034). Las suites de `tests/` la fijan para no consultar la API real |
 | `GOMEMORY_RELEASE_API_BASE`, `GOMEMORY_RELEASE_DOWNLOAD_BASE` | Bases de la API y de las descargas de releases (espejos, pruebas) |
-| `GOMEMORY_DATA_HOME` | Override explícito del directorio de datos de gomemory (por defecto `$XDG_DATA_HOME/gomemory` o `~/.local/share/gomemory` en Linux/macOS, `%LOCALAPPDATA%\gomemory` en Windows). Pensado para usuarios avanzados y para sandboxear tests sin tocar el `$HOME` real (ver `TestMain` en `adapters/secondary/persistence`, `application/usecases`, `tests/contract` y `tests/integration` |
+| `GOMEMORY_DATA_HOME` | Override explícito del directorio de datos de gomemory (por defecto `$XDG_DATA_HOME/gomemory` o `~/.local/share/gomemory`). Pensado para usuarios avanzados y para sandboxear tests sin tocar el `$HOME` real (ver `TestMain` en `adapters/secondary/persistence`, `application/usecases`, `tests/contract` y `tests/integration` |
 
 ## Decisiones Técnicas
 
@@ -1538,8 +1530,7 @@ gomemory/
 │           └── repositories.go     #       Wrappers ports.*Repository
 │       └── codegraph/               #     Proveedor externo y coordinación de refresco
 │           ├── codegraphcli/        #     Adaptador CLI de CodeGraph
-│           ├── refresh_lock_unix.go #     Lock de refresco entre procesos (Unix)
-│           └── refresh_lock_windows.go #  Lock de refresco entre procesos (Windows)
+│           └── refresh_lock_unix.go #     Lock de refresco entre procesos
 │
 ├── infrastructure/                  # Composition root
 │   ├── main.go                      #   Entry point, go:embed, dispatch
@@ -1580,7 +1571,7 @@ gomemory/
 │   ├── MANUAL.md
 │   └── lessons.md
 ├── scripts/                   # Instalador de consola
-│   └── install.sh             #   Linux / macOS (Windows: zip del release)
+│   └── install.sh             #   Linux / WSL / macOS
 ├── specs/                     # Especificaciones de producto y arquitectura
 ├── .github/workflows/         # CI: release.yml (GoReleaser al pushear tag v*)
 ├── go.mod / go.sum

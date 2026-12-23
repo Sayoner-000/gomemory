@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build unix
 
 package cli
 
@@ -27,7 +27,7 @@ func TestAnclaBinario_CambioDeRutaNoSaleDeHome(t *testing.T) {
 	escribirBinario(t, path, "gomemory 2.42.1")
 	escribirBinario(t, centinela, "ajeno")
 
-	anchor, err := anchorBinary(home, path, "")
+	anchor, err := anchorBinary(home, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestAnclaBinario_DirectorioMovidoFueraNoSeBorra(t *testing.T) {
 	dir := filepath.Join(home, "bin")
 	path := filepath.Join(dir, "mem")
 	escribirBinario(t, path, "gomemory 2.42.1")
-	anchor, err := anchorBinary(home, path, "")
+	anchor, err := anchorBinary(home, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestAnclaBinario_BorraDentroDeHome(t *testing.T) {
 	home := t.TempDir()
 	path := filepath.Join(home, "bin", "mem")
 	escribirBinario(t, path, "gomemory 2.42.1")
-	anchor, err := anchorBinary(home, path, "")
+	anchor, err := anchorBinary(home, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestAnclaBinario_CerradoNoBorra(t *testing.T) {
 	home := t.TempDir()
 	path := filepath.Join(home, "bin", "mem")
 	escribirBinario(t, path, "gomemory 2.42.1")
-	anchor, err := anchorBinary(home, path, "")
+	anchor, err := anchorBinary(home, path)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,6 @@
 # Manual de usuario
 
-Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.78.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
+Guía para instalar, configurar y usar gomemory con los agentes compatibles. Describe gomemory v2.79.0; los cambios de cada versión están en [CHANGELOG.md](../CHANGELOG.md). Para actualizar, ejecuta `mem update` y reinicia los servidores MCP que sigan activos con la versión anterior.
 
 Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFICATION.md) y las mediciones de rendimiento, en [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -100,9 +100,7 @@ proyecto, y una copia `./mem` que dejaran versiones anteriores se retira sola
 todos los proyectos usan la misma versión y `mem update` los actualiza todos de
 una vez; ejecutado desde una copia local, `mem update` actualiza el global. Solo
 si no hay `mem` en el `PATH` el proyecto conserva su propia copia. Para
-reconocer la copia, gomemory la ejecuta con `version`. En Windows el ejecutable
-puede quedar bloqueado un instante después, así que desde la v2.49.2 el borrado
-lo reintenta durante 2 segundos antes de dar el aviso «no se pudo retirar».
+reconocer la copia, gomemory la ejecuta con `version`.
 
 **Aviso de versión nueva.** Gomemory consulta en segundo plano la última versión
 estable y guarda el resultado durante 24 horas en `update-check.json` del almacén
@@ -285,8 +283,7 @@ Un proceso sabe a qué conversación pertenece por el `session_id` de su hook o
 por el enlace que SessionStart deja para el proceso del agente. Si ambos faltan,
 puede usar `GOMEMORY_CONVERSATION_ID`, descrita abajo. Sin esas identidades usa la
 sesión de proyecto sin conversación, la misma para todos. Las sesiones que
-llevan más de 4 horas sin actividad se cierran solas. Desde la v2.49.1 este
-enlace también funciona en Windows, a través de `cmd`, PowerShell o `pwsh`.
+llevan más de 4 horas sin actividad se cierran solas.
 
 **Sandboxes sin inspección de procesos.** El enlace de host en Unix necesita
 ejecutar `ps`. Si el entorno lo deniega o no lo proporciona, no se reutiliza un
@@ -832,9 +829,8 @@ Un store se retira solo si cumple todo esto:
   una tabla que esta versión no conoce lo dejan fuera.
 
 La evaluación abre cada base en solo lectura y no cambia `mem.db` ni su WAL.
-Antes de borrar, comprueba que ningún proceso tiene la base abierta: en Linux y
-macOS con el bloqueo que SQLite mantiene en `mem.db-shm`, y en Windows porque no
-se puede renombrar una base abierta. Esos stores se informan como «en uso» y
+Antes de borrar, comprueba que ningún proceso tiene la base abierta, con
+el bloqueo que SQLite mantiene en `mem.db-shm`. Esos stores se informan como «en uso» y
 se conservan. Si lo que falló fue el renombrado, la línea dice
 «en uso o no se pudo renombrar» y añade la causa entre paréntesis, por ejemplo
 `permission denied`: así se distingue una base abierta de un problema de permisos o del
@@ -961,10 +957,7 @@ los demás pasos.
   solo se quitan las entradas de gomemory. Encuentra los proyectos por el
   registro que guarda `mem install` y, para instalaciones anteriores, buscando en
   tu directorio personal hasta 6 niveles (`--scan <dir>` cambia la raíz,
-  `--no-scan` usa solo los registrados). En Windows, el binario que ejecuta la
-  desinstalación no puede borrarse mientras corre: se aparta a la carpeta
-  temporal (así su ubicación queda libre en el acto) y se borra unos segundos
-  después de que termina el proceso.
+  `--no-scan` usa solo los registrados).
 
 La **exportación** va por defecto a `~/gomemory-export-AAAAMMDD-HHMMSS/`: un
 archivo por proyecto, con el formato de `mem export`, más `index.json`, todo con
@@ -1923,7 +1916,7 @@ no un sandbox. Formatos, límites, privacidad y compatibilidad por agente:
 
 ## 22. HCD: Harness Continual Development (`mem hcd`)
 
-HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.78.html) cuenta el recorrido con ejemplos.
+HCD lleva una unidad de trabajo (`fix`, `feature`, `evolution` o `technical`) desde la intención hasta una entrega verificada y cerrada con tu aprobación. Tiene dos carriles: la **ceremonia completa** y la **Vía rápida**, un atajo para el trabajo ordinario. Spec Kit convive aparte y HCD nunca escribe en `specs/`. La [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.79.html) cuenta el recorrido con ejemplos.
 
 ### Cómo se usa
 
@@ -2051,8 +2044,7 @@ mem hcd review --kind splash --action skip --revision <rev> --operation-id op-sk
 mem hcd approve --quote "apruebo"                # solo carril full
 mem hcd verify --task 1 --expect-fail -- 'go test ./save -run TestGuardar'   # rojo
 mem hcd verify --task 1 -- 'go test ./save -run TestGuardar'                 # verde
-# Un solo argumento tras -- es una línea de shell; varios se entrecomillan uno a uno
-# (en Windows, si alguno lleva espacios o metacaracteres, pásalo como una sola cadena).
+# Un solo argumento tras -- es una línea de shell; varios se entrecomillan uno a uno.
 # Rectificar un intento de rojo cuyo comando pasó:
 mem hcd rectify-red --evidence <ID> --reason "no reproducía el fallo" --quote "corregido por el equipo"
 mem hcd analyze --json
