@@ -3,19 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile, rm, mkdir, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { zipSync } from 'fflate';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { c } from 'tar';
 import { download, extractBinary, obtainBinary } from '../dist/bootstrap.js';
 import { parseOptions, assetName } from '../dist/core.js';
 
-test('ZIP y TAR solo extraen el ejecutable, sin archivos adicionales', async () => {
+test('TAR solo extrae el ejecutable, sin archivos adicionales', async () => {
   const root = await mkdtemp(join(tmpdir(),'gomemory-extract-'));
   try {
-    const zip = zipSync({'mem.exe':Buffer.from('binary'), '../fuera':Buffer.from('no')});
-    const windows = join(root,'windows');
-    await mkdir(windows);
-    assert.equal(await readFile(await extractBinary(zip,'win32',windows),'utf8'),'binary');
-    assert.deepEqual(await readdir(windows),['mem.exe']);
     const source = join(root,'source');
     const output = join(root,'output');
     await mkdir(source); await mkdir(output);
@@ -23,14 +18,14 @@ test('ZIP y TAR solo extraen el ejecutable, sin archivos adicionales', async () 
     await writeFile(join(source,'otro'),'ignore');
     const archive = join(root,'release.tar.gz');
     await c({gzip:true, file:archive, cwd:source},['mem','otro']);
-    assert.equal(await readFile(await extractBinary(await readFile(archive),'darwin',output),'utf8'),'native');
+    assert.equal(await readFile(await extractBinary(await readFile(archive),output),'utf8'),'native');
     assert.deepEqual((await readdir(output)).sort(),['mem','release.tar.gz']);
   } finally {await rm(root,{recursive:true,force:true})}
 });
 
 test('un checksum incorrecto no sustituye el binario instalado', async t => {
   const root = await mkdtemp(join(tmpdir(),'gomemory-checksum-'));
-  const name = process.platform === 'win32' ? 'mem.exe' : 'mem';
+  const name = 'mem';
   const asset = assetName(process.platform,process.arch);
   await writeFile(join(root,name),'previous');
   t.mock.method(globalThis,'fetch', async url => {
@@ -76,12 +71,22 @@ test('sin Content-Length la lectura se corta al superar el tope', async t => {
 test('un ejecutable declarado por encima del tope no se extrae', async () => {
   const root = await mkdtemp(join(tmpdir(),'gomemory-bomb-'));
   try {
-    const zip = zipSync({'mem.exe':Buffer.from('binary')});
-    // originalSize declarado en la cabecera central (offset 24 desde la firma).
-    const central = Buffer.from(zip).lastIndexOf(Buffer.from([0x50,0x4b,0x01,0x02]));
-    Buffer.from(zip.buffer, zip.byteOffset).writeUInt32LE(0x7fffffff, central + 24);
-    await assert.rejects(extractBinary(zip,'win32',root),/tamaño máximo/);
-    assert.deepEqual(await readdir(root),[]);
+    const source = join(root,'source'), output = join(root,'output');
+    await mkdir(source); await mkdir(output);
+    await writeFile(join(source,'mem'),'binary');
+    const archive = join(root,'release.tar.gz');
+    await c({gzip:true, file:archive, cwd:source},['mem']);
+    // Tamaño declarado en la cabecera ustar (campo octal en el offset 124) por
+    // encima del tope, con el checksum de la cabecera recalculado.
+    const tarball = Buffer.from(gunzipSync(await readFile(archive)));
+    tarball.write('00777777777\0', 124, 'ascii');
+    tarball.fill(' ', 148, 156);
+    let sum = 0; for (let i = 0; i < 512; i++) sum += tarball[i];
+    tarball.write(sum.toString(8).padStart(6,'0')+'\0 ', 148, 'ascii');
+    // Sin el cuerpo real (>256 MB) tar corta por entrada truncada antes del
+    // tope; lo que se exige es que nada llegue a extraerse.
+    await assert.rejects(extractBinary(gzipSync(tarball),output),/tamaño máximo|TAR_BAD_ARCHIVE/);
+    assert.deepEqual(await readdir(output),['release.tar.gz']);
   } finally {await rm(root,{recursive:true,force:true})}
 });
 
@@ -93,45 +98,10 @@ test('cancelar antes de descargar no realiza peticiones ni escrituras', async t 
   assert.equal(calls,0);
 });
 
-// S-001: en Windows un mem.exe en ejecución no puede reemplazarse, pero sí
-// apartarse con otro nombre. El rename inyectado reproduce ese bloqueo.
-const lockedRename = (realRename, destination) => async (from, to) => {
-  const { existsSync } = await import('node:fs');
-  if (to === destination && existsSync(destination)) throw Object.assign(new Error('EBUSY: archivo en uso'), {code:'EBUSY'});
-  return realRename(from, to);
-};
-
-test('Windows: reemplaza un mem.exe en uso apartándolo antes', async () => {
-  const { placeBinary } = await import('../dist/bootstrap.js');
-  const { rename } = await import('node:fs/promises');
-  const dir = await mkdtemp(join(tmpdir(),'gomemory-place-'));
-  const destination = join(dir,'mem.exe'), staged = join(dir,'.gomemory-nuevo');
-  await writeFile(destination,'viejo'); await writeFile(staged,'nuevo');
-  await placeBinary(staged, destination, 'win32', {rename: lockedRename(rename, destination)});
-  assert.equal(await readFile(destination,'utf8'), 'nuevo');
-  assert.deepEqual((await readdir(dir)).sort(), ['mem.exe']);
-  await rm(dir,{recursive:true,force:true});
-});
-
-test('Windows: si falla la colocación, restaura el binario anterior', async () => {
-  const { placeBinary } = await import('../dist/bootstrap.js');
-  const { rename } = await import('node:fs/promises');
-  const dir = await mkdtemp(join(tmpdir(),'gomemory-place-'));
-  const destination = join(dir,'mem.exe'), staged = join(dir,'.gomemory-nuevo');
-  await writeFile(destination,'viejo'); await writeFile(staged,'nuevo');
-  const failing = async (from, to) => { if (from === staged) throw new Error('disco lleno'); return rename(from, to); };
-  await assert.rejects(placeBinary(staged, destination, 'win32', {rename: failing}), /disco lleno/);
-  assert.equal(await readFile(destination,'utf8'), 'viejo');
-  await rm(dir,{recursive:true,force:true});
-});
-
-test('Unix: reemplazo atómico directo', async () => {
-  const { placeBinary } = await import('../dist/bootstrap.js');
-  const dir = await mkdtemp(join(tmpdir(),'gomemory-place-'));
-  const destination = join(dir,'mem'), staged = join(dir,'.gomemory-nuevo');
-  await writeFile(destination,'viejo'); await writeFile(staged,'nuevo');
-  await placeBinary(staged, destination, 'darwin');
-  assert.equal(await readFile(destination,'utf8'), 'nuevo');
-  assert.deepEqual(await readdir(dir), ['mem']);
-  await rm(dir,{recursive:true,force:true});
+// HCD-134: sin Windows nativo no queda colocación especial; el reemplazo es
+// un rename atómico y placeBinary desaparece de la API del módulo.
+test('el módulo ya no expone placeBinary ni extracción ZIP', async () => {
+  const mod = await import('../dist/bootstrap.js');
+  assert.equal('placeBinary' in mod, false);
+  assert.equal(extractBinary.length, 2);
 });

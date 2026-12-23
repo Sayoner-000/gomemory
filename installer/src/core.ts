@@ -30,13 +30,14 @@ export function parseOptions(args: string[]): Options {
     version, binDir:v['bin-dir']};
 }
 
+// Windows nativo no se publica desde HCD-134: se instala dentro de WSL.
 export function assetName(platform: string, arch: string): string {
-  const os = platform === 'win32' ? 'windows' : platform;
+  if (platform === 'win32') throw new Error('Windows nativo no está soportado: instala goMemory dentro de WSL (Linux)');
   const cpu = arch === 'x64' ? 'amd64' : arch;
-  if (!['linux','darwin','windows'].includes(os) || !['amd64','arm64'].includes(cpu) || (os === 'windows' && cpu === 'arm64')) {
+  if (!['linux','darwin'].includes(platform) || !['amd64','arm64'].includes(cpu)) {
     throw new Error(`Plataforma no soportada: ${platform}/${arch}`);
   }
-  return `mem_${os}_${cpu}.${os === 'windows' ? 'zip' : 'tar.gz'}`;
+  return `mem_${platform}_${cpu}.tar.gz`;
 }
 
 // Mismas reglas que expected_sha256 de scripts/install.sh: exactamente una

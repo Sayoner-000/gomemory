@@ -100,7 +100,7 @@ detect_os() {
   case "$(uname -s)" in
     Linux)  echo "linux" ;;
     Darwin) echo "darwin" ;;
-    *) die "SO no soportado: $(uname -s). En Windows descarga mem_windows_amd64.zip del release (ver INSTALLATION.md)." ;;
+    *) die "SO no soportado: $(uname -s). En Windows, instala gomemory dentro de WSL (Linux); ver INSTALLATION.md." ;;
   esac
 }
 

@@ -16,8 +16,7 @@
   "dependencies": {
     "@clack/prompts": "1.8.1",
     "picocolors": "1.1.1",
-    "tar": "7.5.22",
-    "fflate": "0.8.3"
+    "tar": "7.5.22"
   },
   "devDependencies": {
     "@types/node": "22.19.15",

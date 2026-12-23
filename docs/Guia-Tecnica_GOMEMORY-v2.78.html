@@ -879,7 +879,7 @@ mem adr-sync              <span class="c"># estado de sincronización de ADR</sp
       <tr><td><strong><code>mem sanitize</code></strong></td><td>Base del proyecto, <code>instincts.db</code> y cola de observaciones</td><td>Vista previa por defecto; <code>--apply</code> reescribe, compacta y deja informe en <code>maintenance/privacy/</code>; códigos <code>SANITIZE_BUSY</code>, <code>_PENDING_CLEANUP</code>, <code>_TIMEOUT</code>, <code>_FAILED</code></td></tr>
       <tr><td><strong>Controles de terminal</strong></td><td>Toda salida humana con texto guardado o generado</td><td><code>StripTerminalControls</code> elimina C0 (salvo tab y salto), DEL y C1</td></tr>
       <tr><td><strong>Entrada acotada</strong></td><td>Hooks (8 MB) y <code>mem pack</code> (32 MB)</td><td>Error limpio en vez de truncar en silencio</td></tr>
-      <tr><td><strong>Instaladores</strong></td><td><code>install.sh</code> · zip del release en Windows · <code>mem update</code></td><td>Tag estable, SHA-256 antes de extraer, reemplazo atómico; topes de 128 MiB al archivo, 256 MiB a lo expandido y 1 MiB a los metadatos</td></tr>
+      <tr><td><strong>Instaladores</strong></td><td><code>install.sh</code> (Linux, WSL, macOS) · <code>mem update</code></td><td>Tag estable, SHA-256 antes de extraer, reemplazo atómico; topes de 128 MiB al archivo, 256 MiB a lo expandido y 1 MiB a los metadatos</td></tr>
       <tr><td><strong>Configuración del proyecto</strong></td><td><code>install</code> · <code>update</code> · <code>setup-mcp</code> · <code>uninstall</code></td><td><code>ProjectConfigPath</code> rechaza un enlace simbólico en cualquier tramo antes de crear, escribir o borrar; <code>WriteConfigFile</code> conserva el modo. En el HOME el enlace se sigue y se conserva (dotfiles). La regla vive en <code>configpath</code> y también la aplica auto-approve a <code>.mcp.json</code> y <code>.cursor/mcp.json</code></td></tr>
       <tr><td><strong>CI</strong></td><td><code>.github/workflows/test.yml</code></td><td>Acciones fijadas por SHA</td></tr>
       <tr><td><strong>Toolchain</strong></td><td><code>go.mod</code> · <code>release.yml</code></td><td><code>toolchain go1.27.3</code>; <code>govulncheck</code> y GoReleaser leen esa misma versión, así que un parche de seguridad del lenguaje llega a los binarios publicados</td></tr>
@@ -896,7 +896,7 @@ mem adr-sync              <span class="c"># estado de sincronización de ADR</sp
     <thead><tr><th>Operación</th><th>Qué hace</th><th>Detalle</th></tr></thead>
     <tbody>
       <tr><td><strong><code>mem install</code></strong></td><td>Memoria, registro del proyecto, memorias por defecto, <code>.gitignore</code>, extensión de Spec Kit, planificación atómica, constitución, integraciones por agente, skills de expand, CodeGraph MCP, compresión y permisos</td><td>Pasos planificados con resumen; <code>--events</code> emite NDJSON v1 (<code>start</code>, <code>step</code>, <code>complete</code>); cancelar detiene todo el árbol de procesos</td></tr>
-      <tr><td><strong><code>mem update</code></strong></td><td>Binario e integración</td><td>Renombrado atómico; en Windows aparta el binario en uso como <code>mem.exe.old</code></td></tr>
+      <tr><td><strong><code>mem update</code></strong></td><td>Binario e integración</td><td>Renombrado atómico</td></tr>
       <tr><td><strong><code>mem uninstall</code></strong></td><td>Reverso de install</td><td>Retira hooks, skills y artefactos generados; nunca borra un directorio contenedor compartido ni sigue un enlace del proyecto. En Windows aparta el binario en uso antes de borrarlo. Si está bloqueado, reintenta y, si no lo consigue, informa del fallo (v2.76.2)</td></tr>
       <tr><td><strong>Aviso de versión</strong></td><td>Caché <code>update-check.json</code></td><td>Se desactiva con <code>update_check_disabled</code> o <code>GOMEMORY_NO_UPDATE_CHECK</code></td></tr>
     </tbody>
@@ -917,7 +917,6 @@ mem uninstall . --yes</pre></div>
     <tbody>
       <tr><td><strong>Núcleo Go (Linux)</strong></td><td><code>gofmt</code>, <code>go vet</code>, suite completa, detector de carreras en las rutas afectadas y cobertura combinada ≥ 80 %</td></tr>
       <tr><td><strong>Plugin OpenCode e instalador TS</strong></td><td><code>node --test</code> del plugin y del instalador</td></tr>
-      <tr><td><strong>Windows</strong></td><td><code>go test</code> e instalador en Windows PowerShell 5.1 y PowerShell 7</td></tr>
     </tbody>
   </table></div>
   <div class="grid g3">

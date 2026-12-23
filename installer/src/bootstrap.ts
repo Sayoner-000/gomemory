@@ -4,7 +4,6 @@ import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { x } from 'tar';
-import { unzipSync } from 'fflate';
 import { assetName, verifyChecksum, type Options } from './core.js';
 
 const repository = 'Sayoner-000/gomemory';
@@ -43,57 +42,19 @@ export async function download(url: string, limit: number, signal?: AbortSignal)
   return Buffer.concat(chunks);
 }
 
-type PlaceOps = { rename: (from: string, to: string) => Promise<void> };
-
-// placeBinary deja el binario preparado en su destino. En Windows un mem.exe en
-// ejecución (p. ej. el servidor MCP) no puede reemplazarse, pero sí apartarse:
-// se renombra el actual, se coloca el nuevo y, si algo falla, se restaura. El
-// apartado se borra si ya no está en uso; si lo está, queda y no estorba.
-export async function placeBinary(staged: string, destination: string, platform: string, ops: PlaceOps = {rename}): Promise<void> {
-  if (platform !== 'win32') {
-    await ops.rename(staged, destination);
-    return;
-  }
-  let aside: string | undefined;
-  try {
-    await access(destination);
-    aside = `${destination}.old-${randomUUID()}`;
-    await ops.rename(destination, aside);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
-  try {
-    await ops.rename(staged, destination);
-  } catch (error) {
-    if (aside) await ops.rename(aside, destination);
-    throw error;
-  }
-  if (aside) await rm(aside, {force:true}).catch(() => undefined);
-}
-
 // La extracción queda limitada al ejecutable, después de verificar el archivo.
-export async function extractBinary(archive: Uint8Array, platform: string, directory: string): Promise<string> {
-  const name = platform === 'win32' ? 'mem.exe' : 'mem';
+export async function extractBinary(archive: Uint8Array, directory: string): Promise<string> {
+  const name = 'mem';
   const output = join(directory, name);
-  if (platform === 'win32') {
-    const contents = unzipSync(archive, {filter: entry => {
-      if (entry.name === name && entry.originalSize > maxBinaryBytes) throw new Error('El ejecutable del release supera el tamaño máximo');
-      return entry.name === name;
-    }});
-    const binary = contents[name];
-    if (!binary) throw new Error('El release no contiene mem.exe');
-    await writeFile(output, binary, {mode:0o755});
-  } else {
-    const file = join(directory, 'release.tar.gz');
-    await writeFile(file, archive);
-    let oversized = false;
-    await x({file, cwd:directory, strict:true, filter: (path, entry) => {
-      if (path !== name || !('type' in entry) || entry.type !== 'File') return false;
-      oversized = entry.size > maxBinaryBytes;
-      return !oversized;
-    }});
-    if (oversized) throw new Error('El ejecutable del release supera el tamaño máximo');
-  }
+  const file = join(directory, 'release.tar.gz');
+  await writeFile(file, archive);
+  let oversized = false;
+  await x({file, cwd:directory, strict:true, filter: (path, entry) => {
+    if (path !== name || !('type' in entry) || entry.type !== 'File') return false;
+    oversized = entry.size > maxBinaryBytes;
+    return !oversized;
+  }});
+  if (oversized) throw new Error('El ejecutable del release supera el tamaño máximo');
   if (!(await stat(output)).isFile()) throw new Error('El release no contiene el ejecutable mem');
   await chmod(output, 0o755);
   return output;
@@ -103,7 +64,7 @@ export async function obtainBinary(options: Options, progress: (message:string) 
   signal?.throwIfAborted();
   if (options.binary) {
     const path = resolve(options.binary);
-    await access(path, process.platform === 'win32' ? constants.F_OK : constants.X_OK);
+    await access(path, constants.X_OK);
     if (!(await stat(path)).isFile()) throw new Error('--binary debe apuntar a un ejecutable');
     return path;
   }
@@ -123,13 +84,13 @@ export async function obtainBinary(options: Options, progress: (message:string) 
   const { mkdir } = await import('node:fs/promises');
   let staged: string | undefined;
   try {
-    const binary = await extractBinary(archive, process.platform, temporary);
+    const binary = await extractBinary(archive, temporary);
     await mkdir(directory, {recursive:true});
     staged = join(directory, `.gomemory-${randomUUID()}`);
     await copyFile(binary, staged);
     await chmod(staged, 0o755);
-    const destination = join(directory, process.platform === 'win32' ? 'mem.exe' : 'mem');
-    await placeBinary(staged, destination, process.platform);
+    const destination = join(directory, 'mem');
+    await rename(staged, destination);
     staged = undefined;
     return destination;
   } finally {

@@ -417,7 +417,7 @@
       <div class="card azure">
         <div class="card-title">Memoria persistente fuera de Git</div>
         <div class="card-body">
-          <p>Las memorias se guardan en una base SQLite local, en <code>~/.local/share/gomemory</code> (macOS/Linux) o <code>%LOCALAPPDATA%\gomemory</code> (Windows). En el repositorio solo queda <code>.memory/</code>, que Git ignora.</p>
+          <p>Las memorias se guardan en una base SQLite local, en <code>~/.local/share/gomemory</code> (Linux, WSL y macOS). En el repositorio solo queda <code>.memory/</code>, que Git ignora.</p>
           <p>Cada entrada tiene tipo (<code>architecture</code>, <code>decision</code>, <code>bugfix</code>, <code>pattern</code>, <code>learning</code>) y se indexa con <strong>SQLite FTS5 y BM25</strong>. Las memorias relacionadas se enlazan entre sí en el grafo de sinapsis.</p>
         </div>
       </div>

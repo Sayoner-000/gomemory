@@ -7,6 +7,9 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+- Windows nativo deja de estar soportado. El release ya no publica `mem_windows_amd64.zip`, el CI ya no tiene el job de Windows y el instalador TypeScript rechaza `win32` con un mensaje que remite a WSL; también se retira su dependencia `fflate`. Plataformas soportadas: Linux (incluido WSL) y macOS, en `amd64` y `arm64`. **Migración:** en Windows, instala gomemory dentro de WSL con `install.sh`. Un `mem.exe` ya instalado sigue funcionando, pero `mem update` no encontrará versiones nuevas; los releases anteriores siguen descargables (HCD-134).
+
 ## [v2.78.0] - 2026-12-22
 
 ### Added

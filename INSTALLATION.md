@@ -7,51 +7,43 @@
 ## 0. Instalación universal (recomendada)
 
 Se instala el binario `mem` publicado en GitHub Releases y se deja en el PATH.
-No requiere Go, Git ni compilar. En Linux y macOS lo hace un script; en Windows,
-la descarga del zip del release.
+No requiere Go, Git ni compilar. Plataformas soportadas: Linux (incluido WSL) y
+macOS, en `amd64` y `arm64`.
 
 ```bash
-# Linux / macOS
+# Linux / WSL / macOS
 curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | bash
 ```
 
-```powershell
-# Windows (PowerShell): binario del release con verificación SHA-256
-$base = "https://github.com/Sayoner-000/gomemory/releases/latest/download"
-$dir  = "$env:LOCALAPPDATA\Programs\gomemory"
-Invoke-WebRequest "$base/mem_windows_amd64.zip" -OutFile "$env:TEMP\mem.zip"
-Invoke-WebRequest "$base/checksums.txt" -OutFile "$env:TEMP\checksums.txt"
-$want = (Select-String "$env:TEMP\checksums.txt" -Pattern ' mem_windows_amd64\.zip$').Line.Split(' ')[0]
-if ((Get-FileHash "$env:TEMP\mem.zip" -Algorithm SHA256).Hash.ToLower() -ne $want) { throw "SHA-256 no coincide" }
-Expand-Archive "$env:TEMP\mem.zip" -DestinationPath $dir -Force
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$dir", "User")
-```
+**Windows.** Windows nativo dejó de estar soportado: el release ya no publica
+`mem_windows_amd64.zip` ni el CI lo prueba. Instala gomemory dentro de
+[WSL](https://learn.microsoft.com/windows/wsl/install) con el mismo comando de
+Linux y ejecuta tus agentes desde WSL. Los releases anteriores siguen en GitHub,
+pero un `mem.exe` ya instalado no podrá actualizarse con `mem update` a versiones
+nuevas.
 
 Abre una terminal nueva y comprueba con `mem version`. Desde ahí, `mem update`
 actualiza el binario.
 
-Variables opcionales (Linux/macOS): `GOMEMORY_VERSION=vX.Y.Z` para fijar versión,
-`GOMEMORY_BIN_DIR=/usr/local/bin` para elegir el destino. En Windows, para fijar
-versión, cambia `latest/download` por `download/vX.Y.Z` en `$base`.
+Variables opcionales: `GOMEMORY_VERSION=vX.Y.Z` para fijar versión,
+`GOMEMORY_BIN_DIR=/usr/local/bin` para elegir el destino.
 
-**Integridad de la descarga.** En Windows, los comandos de arriba comparan el
-SHA-256 del zip con `checksums.txt` antes de extraerlo. El script de Linux/macOS
-resuelve una sola vez la versión a un release estable `vX.Y.Z`, descarga el
+**Integridad de la descarga.** El script resuelve una sola vez la versión a un release estable `vX.Y.Z`, descarga el
 archivo y `checksums.txt` de ese mismo release y comprueba el SHA-256 **antes**
 de extraer. Se rechaza un
 `checksums.txt` ausente, inválido, sin entrada exacta para el archivo o con
 entradas duplicadas, y también una descarga cuyo binario esté vacío, sea un
 enlace o no sea un ejecutable de la plataforma. Ante cualquier fallo, el binario
 instalado antes sigue intacto: el nuevo se prepara junto al destino y se publica
-en un solo paso. Linux/macOS necesitan `sha256sum` o `shasum`; sin ninguno, la
+en un solo paso. Necesita `sha256sum` o `shasum`; sin ninguno, la
 instalación se detiene. `checksums.txt` viene del mismo release: verifica la
 integridad publicada, no es una firma independiente.
 
 Desinstalar el binario: `curl -fsSL .../install.sh | bash -s -- --uninstall`. Solo
 retira binarios que reconoce como de gomemory, sin ejecutarlos: un `mem` ajeno o un
-enlace se conservan y se avisa de su ruta. En
-Windows, borra `%LOCALAPPDATA%\Programs\gomemory` y quita esa carpeta del PATH
-de usuario.
+enlace se conservan y se avisa de su ruta. Si tenías un `mem.exe` de una versión
+anterior en Windows, borra `%LOCALAPPDATA%\Programs\gomemory` y quita esa
+carpeta del PATH de usuario.
 
 Tras instalar, sigue con **0.1 Registro global** (recomendado, sin pasos por proyecto)
 o salta a la sección **4. Instalar en un proyecto** (el flujo clásico, todavía soportado).
@@ -157,11 +149,8 @@ GOOS=darwin  GOARCH=arm64 go build -o mem-darwin-arm64 ./infrastructure/
 # macOS Intel
 GOOS=darwin  GOARCH=amd64 go build -o mem-darwin-amd64 ./infrastructure/
 
-# Linux
+# Linux (también WSL)
 GOOS=linux   GOARCH=amd64 go build -o mem-linux-amd64 ./infrastructure/
-
-# Windows
-GOOS=windows GOARCH=amd64 go build -o mem-windows-amd64.exe ./infrastructure/
 ```
 
 No se necesita toolchain adicional — el cross-compile funciona out of the box
@@ -296,7 +285,7 @@ mem setup claude-code
 
 Configura hooks portables en `.claude/settings.json` e instala el skill en
 `.claude/plugins/gomemory/`. Los hooks son subcomandos del binario
-(`mem hook <evento>`) — sin `bash`/`curl` ni servidor HTTP, y funcionan en Windows.
+(`mem hook <evento>`) — sin `bash`/`curl` ni servidor HTTP.
 
 **Qué hace**:
 - Crea sesión al iniciar (`SessionStart` → `mem hook session-start`)
@@ -429,10 +418,7 @@ mem update            # descarga e instala la última versión (o --version vX.Y
 macOS prepara el binario nuevo completo junto al actual y lo publica con un único
 renombrado: durante la actualización cualquier otra invocación encuentra la
 versión anterior o la nueva, nunca un archivo ausente o a medio copiar, y un
-fallo antes de publicar deja la anterior intacta. En Windows hace lo mismo; si
-el binario que reemplaza está en ejecución, lo aparta como `mem.exe.old` (Windows
-permite renombrar un ejecutable en uso, no sobrescribirlo) y la siguiente
-actualización lo retira. Si instalaste
+fallo antes de publicar deja la anterior intacta. Si instalaste
 con `mem install` (pack por proyecto) o los plugins de la sección **5**,
 reinstala tras actualizar solo si hubo cambios en esas partes:
 

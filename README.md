@@ -45,16 +45,14 @@ The manual, the installation guide and most CLI messages are in Spanish.
 
 ## Quick start
 
-Install the binary on Linux or macOS:
+Install the binary on Linux, WSL or macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | bash
 ```
 
-On Windows, download `mem_windows_amd64.zip` from
-[Releases](https://github.com/Sayoner-000/gomemory/releases/latest), check it
-against `checksums.txt` and put `mem.exe` on your PATH.
-[`INSTALLATION.md`](INSTALLATION.md) (Spanish) has the PowerShell commands.
+Native Windows is no longer supported or published. On Windows, run the same
+command inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 Connect your agents from the project root:
 

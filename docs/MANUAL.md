@@ -36,16 +36,15 @@ Los límites de la verificación HCD están en [HCD-VERIFICATION.md](HCD-VERIFIC
 
 ### Opción A: instalador universal de consola (recomendado)
 
-Deja el binario `mem` en el PATH, sin compilar. Linux, macOS y Windows.
+Deja el binario `mem` en el PATH, sin compilar. Linux (incluido WSL) y macOS.
 
 ```bash
 # Linux / macOS
 curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | bash
 ```
 
-En Windows, descarga `mem_windows_amd64.zip` del último release, verifica su
-SHA-256 con `checksums.txt` y deja `mem.exe` en el PATH. Los comandos de
-PowerShell están en [`INSTALLATION.md`](../INSTALLATION.md).
+Windows nativo ya no está soportado ni se publica: en Windows, ejecuta el mismo
+comando dentro de WSL ([`INSTALLATION.md`](../INSTALLATION.md)).
 
 Luego, en tu proyecto:
 
@@ -263,8 +262,7 @@ Esto:
    **portable**: `command: "mem"` por PATH, no una ruta absoluta de máquina).
 3. Registra **hooks portables** en `.claude/settings.json`: cada evento de Claude
    Code apunta a un subcomando del binario (`mem hook <evento>`), no a scripts
-   `.sh`. No dependen de `bash`/`curl` ni del servidor HTTP y corren igual en
-   Windows.
+   `.sh`. No dependen de `bash`/`curl` ni del servidor HTTP.
 
 ### Para qué sirve cada hook
 
@@ -494,10 +492,10 @@ mem setup claude-code
 | Problema | Solución |
 |----------|----------|
 | `/mcp` no muestra el servidor | Ejecutar `mem doctor`, comprobar que `mem` esté en el PATH y volver a registrar con `mem setup-mcp`. Reiniciar el agente. |
-| `mem install` falla | Verificar que `mem` esté en el PATH: `which mem` (Linux/macOS) o `where mem` (Windows). |
+| `mem install` falla | Verificar que `mem` esté en el PATH: `which mem`. |
 | Memoria no se persiste entre sesiones | Ejecutar `mem project` y comprobar permisos sobre el directorio de datos global mostrado. Usar `mem doctor` para revisar los hooks. |
-| Binario no encontrado después de instalar | Agregar al PATH: `export PATH="$HOME/.local/bin:$PATH"` (Linux/macOS). |
-| `mem update` en Windows | Desde la v2.36.3 se actualiza solo: si el binario está en ejecución, lo aparta como `mem.exe.old` y publica el nuevo; la siguiente actualización retira el `.old`. Si queda un `mem.exe.old`, se puede borrar a mano cuando no haya ningún `mem` en marcha. |
+| Binario no encontrado después de instalar | Agregar al PATH: `export PATH="$HOME/.local/bin:$PATH"`. |
+| `mem update` falla en Windows nativo | Windows nativo ya no se publica: el release no trae `mem_windows_amd64.zip`. Instala gomemory dentro de WSL; si queda un `mem.exe.old`, bórralo a mano. |
 | Contexto muy grande | Ejecutar `mem gc` para limpiar memorias antiguas (retención de 90 días por defecto). |
 | Base de datos corrupta | Restaurar desde un bundle creado con `mem export`; `mem compact` solo recupera espacio y no repara corrupción. |
 
@@ -1213,7 +1211,7 @@ Dos formas de configurar agentes, según si soportan registro MCP a nivel de usu
 > `.cline/mcp_settings.json` si una versión anterior la escribió.
 
 > Los hooks son subcomandos del binario (`mem hook <evento>`), no scripts shell:
-> no dependen de `bash`/`curl` ni de un servidor HTTP, y corren igual en Windows.
+> no dependen de `bash`/`curl` ni de un servidor HTTP.
 >
 > Un hook nunca aborta el arranque del agente: ante cualquier
 > error sale silencioso con código 0.
@@ -1276,7 +1274,7 @@ en la raíz del repo. Reiniciar el agente. Verificar con `/mcp`: gomemory expone
 | MCP SDK | `github.com/modelcontextprotocol/go-sdk` |
 | Timestamps | UTC-5 (Bogotá/Colombia, sin DST) |
 | Dependencias runtime | 0 — binario autocontenido (~16MB) |
-| Portabilidad | Linux, macOS, Windows (cross-compile nativo) |
+| Portabilidad | Linux (incluido WSL) y macOS, `amd64` y `arm64` |
 
 ---
 
@@ -1287,7 +1285,6 @@ en la raíz del repo. Reiniciar el agente. Verificar con `/mcp`: gomemory expone
 GOOS=darwin  GOARCH=arm64 go build -o mem-darwin-arm64 ./infrastructure/
 GOOS=darwin  GOARCH=amd64 go build -o mem-darwin-amd64 ./infrastructure/
 GOOS=linux   GOARCH=amd64 go build -o mem-linux-amd64 ./infrastructure/
-GOOS=windows GOARCH=amd64 go build -o mem-windows-amd64.exe ./infrastructure/
 ```
 
 - El almacén SQLite global usa WAL; para mover memoria entre máquinas usa
