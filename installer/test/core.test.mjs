@@ -5,8 +5,10 @@ import { assetName, verifyChecksum, parseOptions, EventStream, terminalMode } fr
 
 test('assets coinciden con GoReleaser y se rechazan plataformas no publicadas', () => {
   assert.equal(assetName('darwin', 'arm64'), 'mem_darwin_arm64.tar.gz');
-  assert.equal(assetName('win32', 'x64'), 'mem_windows_amd64.zip');
-  assert.throws(() => assetName('win32', 'arm64'), /soportada/);
+  assert.equal(assetName('linux', 'x64'), 'mem_linux_amd64.tar.gz');
+  // HCD-134: Windows nativo no se publica; el mensaje remite a WSL.
+  assert.throws(() => assetName('win32', 'x64'), /WSL/);
+  assert.throws(() => assetName('win32', 'arm64'), /WSL/);
   assert.throws(() => assetName('linux', 'riscv64'), /soportada/);
 });
 

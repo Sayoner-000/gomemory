@@ -141,10 +141,14 @@ func TestReleaseCITriggers(t *testing.T) {
 	if got := strings.TrimRight(events, "\n"); !ok || got != want {
 		t.Errorf("test.yml events = %q; want PRs and pushes to main only: %q", got, want)
 	}
-	for _, name := range []string{"núcleo Go, cobertura y runner (Linux)", "Windows (Go y binario del release)", "plugin OpenCode e instalador TypeScript"} {
+	for _, name := range []string{"núcleo Go, cobertura y runner (Linux)", "plugin OpenCode e instalador TypeScript"} {
 		if !strings.Contains(body, "\n    name: "+name+"\n") {
 			t.Errorf("test.yml lost required check %q", name)
 		}
+	}
+	// HCD-134: Windows nativo no se soporta; ningún job corre en Windows.
+	if strings.Contains(body, "runs-on: windows") {
+		t.Error("test.yml still runs a Windows job; native Windows support was removed (HCD-134)")
 	}
 }
 

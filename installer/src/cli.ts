@@ -73,16 +73,10 @@ async function run(): Promise<void> {
     // está deteniendo al instalador real y a sus descendientes.
     const child = spawn(binary, args, {stdio:['ignore','pipe','pipe']});
     let stopRequested=false;
-    let stopTask:Promise<void> | undefined;
     const stop = () => {
       if (stopRequested || child.exitCode !== null || child.signalCode !== null || !child.pid) return;
       stopRequested=true;
-      if (process.platform === 'win32') {
-        const killer=spawn(join(process.env.SystemRoot ?? 'C:\\Windows','System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{stdio:'ignore'});
-        stopTask=new Promise<void>((resolveStop,rejectStop)=>{killer.once('error',rejectStop);killer.once('close',code=>code===0 ? resolveStop() : rejectStop(new Error(`No se pudo detener la instalación (${code})`)))});
-        // Registrar el rechazo hasta que el cierre del proceso permita esperar.
-        void stopTask.catch(()=>{});
-      } else child.kill('SIGTERM');
+      child.kill('SIGTERM');
     };
     abort.signal.addEventListener('abort',stop,{once:true});
     if (abort.signal.aborted) stop();
@@ -97,7 +91,6 @@ async function run(): Promise<void> {
         child.once('error', error => {spawnError=error});
         child.once('close', code => resolveCode(code ?? 1));
       });
-      if (stopTask) await stopTask;
     } finally {abort.signal.removeEventListener('abort',stop);lines.close()}
     if (abort.signal.aborted) throw new Error('Instalación cancelada');
     if (spawnError) throw spawnError;

@@ -2,6 +2,8 @@ name: test
 
 # Validación de cambios (spec 037, FR-025/FR-027): el PR valida la integración
 # sin duplicar el CI del push de trabajo (HCD-097); main valida el SHA publicado.
+# Plataformas soportadas: Linux (incluido WSL) y macOS; Windows nativo se
+# retiró en HCD-134.
 
 on:
   push:
@@ -145,36 +147,3 @@ jobs:
           npm --prefix installer ci
           npm --prefix installer run typecheck
           npm --prefix installer test
-
-  windows:
-    name: Windows (Go y binario del release)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
-        with:
-          go-version-file: go.mod
-
-      - name: go test
-        run: go test ./... -count=1
-        env:
-          GOMEMORY_HOOK_BUDGET_MS: "2000"
-
-      - name: Binario del release por descarga manual (ruta documentada)
-        if: always()
-        shell: pwsh
-        run: |
-          # Certifica la instalación documentada en INSTALLATION.md contra el
-          # último release publicado: descarga, SHA-256, extracción y arranque.
-          $dir = Join-Path $env:RUNNER_TEMP 'mem-release'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $base = 'https://github.com/Sayoner-000/gomemory/releases/latest/download'
-          Invoke-WebRequest "$base/mem_windows_amd64.zip" -OutFile "$dir\mem_windows_amd64.zip"
-          Invoke-WebRequest "$base/checksums.txt" -OutFile "$dir\checksums.txt"
-          $want = (Select-String -Path "$dir\checksums.txt" -Pattern ' mem_windows_amd64\.zip$').Line.Split(' ')[0]
-          $got = (Get-FileHash "$dir\mem_windows_amd64.zip" -Algorithm SHA256).Hash.ToLower()
-          if ($got -ne $want) { throw "SHA-256 distinto: $got frente a $want" }
-          Expand-Archive "$dir\mem_windows_amd64.zip" -DestinationPath $dir -Force
-          & "$dir\mem.exe" version
-          if ($LASTEXITCODE -ne 0) { throw "mem.exe version terminó con $LASTEXITCODE" }

@@ -542,7 +542,7 @@
     <div class="cover-meta">
       <p><strong>Propósito</strong>Pasar de una idea a código verificado, con especificación, plan y tareas atómicas, sin perder las decisiones entre sesiones</p>
       <p><strong>Versiones probadas</strong>specify-cli 1.2.2 · gomemory 2.40.0 · Claude Code 2.1.308 · OpenCode 2.0.32 · codex-cli 0.163.0 · CodeGraph 1.6.2</p>
-      <p><strong>Plataformas</strong>macOS, Linux y Windows (PowerShell)</p>
+      <p><strong>Plataformas</strong>macOS, Linux y WSL (Windows nativo no está soportado)</p>
       <p><strong>Estado</strong>Edición 35, al día con gomemory <code>v2.78.0</code> (2026-12-22). Los cambios de cada versión desde la v2.56.0 están en el <a href="#historial-versiones">historial de versiones</a> del final de la guía, y el resto en <a href="../CHANGELOG.md">CHANGELOG.md</a>. «Versiones probadas» indica con cuáles se recorrió la guía en cada agente.</p>
     </div>
   </div>
@@ -639,10 +639,8 @@
     </tbody>
   </table></div>
 
-  <div class="code"><div class="code-head"><span>bash · uv</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux</span>
-curl -LsSf https://astral.sh/uv/install.sh | sh
-<span class="c"># Windows (PowerShell)</span>
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre></div>
+  <div class="code"><div class="code-head"><span>bash · uv</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux / WSL</span>
+curl -LsSf https://astral.sh/uv/install.sh | sh</pre></div>
 
   <div class="infobox amber"><span class="lbl">Entornos con contenedores</span><p>Instala estas herramientas en tu equipo, no en el contenedor. Las dependencias del proyecto (<code>npm install</code>, <code>pip install</code>, <code>uv sync</code>) van dentro del contenedor del servicio.</p></div>
   <div class="footer"><span>Guía SDD_HCD · Edición 34</span><span>Capítulo 2</span></div>
@@ -663,8 +661,6 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
     <div>
       <div class="code"><div class="code-head"><span>instalación nativa (recomendada)</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux / WSL</span>
 curl -fsSL https://claude.ai/install.sh | bash
-<span class="c"># Windows (PowerShell)</span>
-irm https://claude.ai/install.ps1 | iex
 <span class="c"># alternativas</span>
 brew install --cask claude-code
 npm install -g @anthropic-ai/claude-code</pre></div>
@@ -699,10 +695,8 @@ cd ~/proyectos/mi-api && opencode</pre></div>
       <span class="badge b-cyan">$speckit-specify</span><span class="badge b-mint">MCP + hooks</span><span class="badge b-gray">probado en 0.163.0</span>
     </div>
     <div>
-      <div class="code"><div class="code-head"><span>instalación</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux (binario standalone)</span>
+      <div class="code"><div class="code-head"><span>instalación</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux / WSL (binario standalone)</span>
 curl -fsSL https://chatgpt.com/codex/install.sh | sh
-<span class="c"># Windows (PowerShell)</span>
-powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
 <span class="c"># alternativas</span>
 brew install --cask codex
 npm install -g @openai/codex</pre></div>
@@ -739,8 +733,8 @@ specify init . --integration opencode
 specify init . --integration codex
 <span class="c"># con la extensión git, sin preguntas (CI o agente)</span>
 specify init . --integration claude --extension git --force --non-interactive
-<span class="c"># con preset y script PowerShell/Python en vez de bash</span>
-specify init . --integration claude --preset &lt;id&gt; --script ps</pre></div>
+<span class="c"># con preset</span>
+specify init . --integration claude --preset &lt;id&gt;</pre></div>
 
   <div class="sub"><h4>Convención de comandos por agente</h4></div>
   <div class="table-wrap"><table>
@@ -776,14 +770,12 @@ specify integration upgrade            <span class="c"># reinstala respetando tu
     <div class="metric"><div class="m-n">0</div><div class="m-l">puertos de red abiertos<br>MCP por stdio</div></div>
   </div>
 
-  <div class="code"><div class="code-head"><span>instalación del binario</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux</span>
+  <div class="code"><div class="code-head"><span>instalación del binario</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># macOS / Linux / WSL (Windows nativo no está soportado: usa WSL)</span>
 curl -fsSL https://raw.githubusercontent.com/Sayoner-000/gomemory/main/scripts/install.sh | bash
-<span class="c"># Windows: descarga mem_windows_amd64.zip del release, verifica su SHA-256</span>
-<span class="c"># con checksums.txt y deja mem.exe en el PATH (comandos en INSTALLATION.md)</span>
 
 mem --version          <span class="c"># gomemory 2.78.0</span></pre></div>
   <p>Antigravity CLI no se activa por defecto. Para usarlo, ejecuta <code>mem install --agents agy</code>. Recibe contexto, guardas y registro de actividad, pero no compresión automática de salidas ni aviso tras compactar.</p>
-  <p><code>install.sh</code> descarga una versión estable y verifica su SHA-256 antes de extraerla. Si algo falla, el binario que tenías queda intacto. En Windows, sigue los comandos de PowerShell de <code>INSTALLATION.md</code>, que incluyen la misma verificación. Para actualizar, ejecuta <code>mem update</code> en cualquiera de las tres plataformas.</p>
+  <p><code>install.sh</code> descarga una versión estable y verifica su SHA-256 antes de extraerla. Si algo falla, el binario que tenías queda intacto. El release ya no publica binario para Windows nativo: en Windows, instala dentro de WSL. Para actualizar, ejecuta <code>mem update</code>.</p>
 
   <div class="section-header"><h3>Conectar los agentes al proyecto</h3><p>Ejecútalo después de <code>specify init</code> (ver capítulo 7).</p></div>
   <div class="code"><div class="code-head"><span>bash · mem install</span><button class="copy" type="button">Copiar</button></div><pre>cd ~/proyectos/mi-api
@@ -832,7 +824,6 @@ mem uninstall . --yes  <span class="c"># reverso de install en el proyecto</span
 
   <div class="code"><div class="code-head"><span>instalar CodeGraph</span><button class="copy" type="button">Copiar</button></div><pre><span class="c"># CodeGraph</span>
 curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh
-<span class="c">#   Windows: irm https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.ps1 | iex</span>
 <span class="c">#   npm:     npm i -g @colbymchenry/codegraph</span>
 codegraph install      <span class="c"># conecta su servidor MCP a los agentes</span></pre></div>
 

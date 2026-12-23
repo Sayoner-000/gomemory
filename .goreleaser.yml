@@ -1,6 +1,7 @@
 # Cross-compilación universal de gomemory.
 # El driver SQLite es modernc.org/sqlite (Go puro), así que CGO_ENABLED=0
-# permite compilar a Linux, macOS y Windows sin toolchain de C.
+# permite compilar a Linux y macOS sin toolchain de C. Windows nativo no se
+# publica desde HCD-134: en Windows se usa el binario de Linux dentro de WSL.
 version: 2
 
 project_name: gomemory
@@ -18,13 +19,9 @@ builds:
     goos:
       - linux
       - darwin
-      - windows
     goarch:
       - amd64
       - arm64
-    ignore:
-      - goos: windows
-        goarch: arm64
     ldflags:
       - -s -w
       # La versión sale del TAG ({{.Version}}), no del código: un tag cortado
@@ -38,10 +35,6 @@ archives:
     # Nombre estable y predecible para que install.sh, mem update y la descarga manual puedan
     # construir la URL del asset: mem_<os>_<arch>.<ext>
     name_template: "mem_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        formats:
-          - zip
     files:
       - README.md
       - LICENSE*
