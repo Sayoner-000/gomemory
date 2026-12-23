@@ -297,7 +297,7 @@ footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
 <body>
 
 <nav class="printbar" aria-label="Documento">
-  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.78.0</small></a>
+  <a class="brand" href="#portada"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgb)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.79.0</small></a>
   <div class="toc">
     <a href="#cap-1"><span>1</span>Carril</a>
     <a href="#cap-2"><span>2</span>Motor sin IA</a>
@@ -317,7 +317,7 @@ footer code{background:rgba(255,255,255,.1);color:#dfe8f7}
 <div class="doc">
 <header class="cover" id="portada">
   <div class="wrap">
-    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.78.0 · HCD</small></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 40 48" aria-hidden="true"><defs><linearGradient id="lgc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e3f7"/><stop offset=".55" stop-color="#2c8ff0"/><stop offset="1" stop-color="#6b56d4"/></linearGradient></defs><path fill="url(#lgc)" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/><ellipse cx="13" cy="24" rx="3" ry="6" fill="#fff" opacity=".35"/></svg><b>Guía <em>rápida HCD</em></b><small>gomemory 2.79.0 · HCD</small></div>
     <h1>Guía rápida <span class="grad">HCD</span></h1>
     <div class="accent"></div>
     <p>HCD lleva un cambio desde la intención hasta el cierre y guarda la evidencia de cada paso. Tú hablas con el agente. El motor <code>mem hcd</code> calcula el paso, ejecuta las comprobaciones y registra las aprobaciones. Marcar una casilla a mano no da una tarea por hecha.</p>
@@ -683,7 +683,7 @@ Quedarse en Laravel 10 con parches propios; se descarta por coste de mantenimien
       <div class="card"><div class="card-title">Corrige la definición antes de aprobar</div>Cualquier cambio en Intención, Reproducción, Alcance, Historias o Aclaraciones crea otra <code>definition_revision</code>. Tendrás que aprobar de nuevo y repetir las verificaciones. Añadir slices o tareas no anula la aprobación.</div>
       <div class="card"><div class="card-title">No rellenes Evidencia a mano</div>Una casilla <code>- [x]</code> marcada a mano queda <code>unverified</code>. La sección Evidencia la reescribe <code>verify</code>, y lo que escribas en ella no cuenta.</div>
       <div class="card"><div class="card-title">El rojo va antes del cambio</div>En un fix, ejecuta <code>verify --expect-fail</code> sobre el código sin corregir. Si ya lo cambiaste, apártalo con <code>git stash</code>, registra el rojo, recupéralo con <code>git stash pop</code> y registra el verde.</div>
-      <div class="card"><div class="card-title">Opciones antes del separador</div><code>--json</code> y <code>--client</code> van antes del <code>--</code>. Detrás, un solo argumento se ejecuta como línea de shell: <code>-- "go test ./... -run 'A|B'"</code>. Si pasas varios, el motor conserva cada uno (desde la v2.74.5). En Windows, usa una sola cadena si alguno lleva espacios o metacaracteres.</div>
+      <div class="card"><div class="card-title">Opciones antes del separador</div><code>--json</code> y <code>--client</code> van antes del <code>--</code>. Detrás, un solo argumento se ejecuta como línea de shell: <code>-- "go test ./... -run 'A|B'"</code>. Si pasas varios, el motor conserva cada uno (desde la v2.74.5).</div>
       <div class="card"><div class="card-title">Comprueba los datos antes de responder</div>Una aclaración fija el alcance. Por ejemplo, Laravel 11 exige PHP 8.2 o superior: confirma que la versión que eliges tiene soporte.</div>
       <div class="card"><div class="card-title">Aprovecha un plan aprobado</div><code>mem hcd start --from-plan plan.md</code> importa la intención, el alcance y las tareas de un plan atómico. Cada tarea del plan debe llevar su comprobación. No hay que descomponer el trabajo otra vez.</div>
       <div class="card"><div class="card-title">Valida las dependencias</div>Si cambias un manifiesto o un lockfile, aplica HCD-DEPS-01: consulta Context7 y contrasta la versión estable con el registro público, por ejemplo con <code>npm view</code> o <code>go list -m -u all</code>. Cita las fuentes en el documento.</div>
@@ -784,6 +784,8 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 <h2 id="historial-versiones-t">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl>
+<dt><strong>v2.79.0</strong> · 2026-12-22</dt>
+<dd>Windows nativo deja de estar soportado: el release publica solo Linux y macOS (<code>amd64</code> y <code>arm64</code>), y el binario, el instalador y el CI ya no tienen código para Windows. En Windows, instala gomemory dentro de WSL; un <code>mem.exe</code> anterior sigue funcionando, pero <code>mem update</code> no encontrará versiones nuevas (HCD-134 y HCD-135).</dd>
 <dt><strong>v2.78.0</strong> · 2026-12-22</dt>
 <dd>Al terminar, <code>/hcd-fusion</code> ofrece una revisión externa del diff: No (por defecto), ADM, ACR o ambas. La pregunta explica las siglas y qué hace cada revisión. Solo aparece si la fusión se ejecutó, no lanza nada sin confirmación y el motor no la exige para cerrar (HCD-133).</dd>
 <dt><strong>v2.77.0</strong> · 2026-12-22</dt>
@@ -842,7 +844,7 @@ writable_roots = [<span class="s">"/home/TU-USUARIO/.local/share/gomemory"</span
 </section>
 
 </main>
-<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg><p>Guía rápida HCD · edición para gomemory 2.78.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.78.html">Guía SDD_HCD</a>. El motor nunca escribe en Git: las ramas, los commits y los PR quedan en manos de <code>gitlab-release</code>.</p></div></footer>
+<footer><div class="wrap"><svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#22e3f7" d="M20 1C24 9 38 21 38 31a18 16.5 0 0 1-36 0C2 21 16 9 20 1Z"/></svg><p>Guía rápida HCD · edición para gomemory 2.79.0. Complementa la <a href="Guia-SDD_HCD_GOMEMORY-v2.79.html">Guía SDD_HCD</a>. El motor nunca escribe en Git: las ramas, los commits y los PR quedan en manos de <code>gitlab-release</code>.</p></div></footer>
 </div>
 
 <script>

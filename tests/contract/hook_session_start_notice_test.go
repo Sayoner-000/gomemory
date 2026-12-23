@@ -12,8 +12,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"mem/adapters/secondary/atomicfs"
 )
 
 type sessionStartOutput struct {
@@ -229,7 +227,7 @@ func TestSessionStart_CacheCorrupta(t *testing.T) {
 // tryReadAll lee un archivo de forma no fatal y compartida (tolerando
 // transitorios de reemplazo atómico en Windows).
 func tryReadAll(path string) string {
-	data, err := atomicfs.ReadFile(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return ""
 	}

@@ -2,8 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,64 +13,8 @@ import (
 
 // HCD-093: cierres de cli del ACR acr_11132420 que no llegaron a main.
 
-// C-003: en Windows solo un destino en uso (acceso denegado) justifica apartar
-// el binario instalado, y un fallo al restaurarlo se informa.
-func TestHCD093PublishBinaryWindows(t *testing.T) {
-	const tmp, cur = "mem.tmp", "mem.exe"
-
-	t.Run("otro fallo no aparta el instalado", func(t *testing.T) {
-		var calls [][2]string
-		rename := func(a, b string) error {
-			calls = append(calls, [2]string{a, b})
-			if a == tmp {
-				return &fs.PathError{Op: "rename", Path: a, Err: fs.ErrNotExist}
-			}
-			return nil
-		}
-		err := publishBinaryWindows(tmp, cur, rename, func(string) error { return nil })
-		if !errors.Is(err, fs.ErrNotExist) {
-			t.Fatalf("err = %v", err)
-		}
-		for _, c := range calls {
-			if c[0] == cur {
-				t.Fatalf("no debe apartar el binario instalado: %v", calls)
-			}
-		}
-	})
-
-	t.Run("no restaurar se informa", func(t *testing.T) {
-		rename := func(a, b string) error {
-			switch {
-			case a == tmp:
-				return &fs.PathError{Op: "rename", Path: a, Err: fs.ErrPermission}
-			case a == cur+".old":
-				return errors.New("restauración imposible")
-			}
-			return nil
-		}
-		err := publishBinaryWindows(tmp, cur, rename, func(string) error { return nil })
-		if err == nil || !strings.Contains(err.Error(), "no se pudo restaurar") || !strings.Contains(err.Error(), cur+".old") {
-			t.Fatalf("debe informar que el anterior quedó en %s.old: %v", cur, err)
-		}
-	})
-
-	t.Run("en uso se aparta y publica", func(t *testing.T) {
-		first := true
-		rename := func(a, b string) error {
-			if a == tmp && first {
-				first = false
-				return &fs.PathError{Op: "rename", Path: a, Err: fs.ErrPermission}
-			}
-			return nil
-		}
-		if err := publishBinaryWindows(tmp, cur, rename, func(string) error { return nil }); err != nil {
-			t.Fatalf("err = %v", err)
-		}
-	})
-}
-
 // C-006: con un global en el PATH y ejecutándose desde la copia del
-// proyecto, manda el global. En Windows exec.LookPath daba exec.ErrDot.
+// proyecto, manda el global.
 func TestHCD093BinRefForDesdeLaCopia(t *testing.T) {
 	binDir, project := t.TempDir(), t.TempDir()
 	writeExec(t, filepath.Join(binDir, memBinaryName()))

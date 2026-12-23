@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"mem/adapters/secondary/atomicfs"
 	"mem/domain"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -28,7 +27,7 @@ func footprintPath(root string) string {
 // footprintRead devuelve el acumulado de la sesión (0 si no hay archivo o es
 // inválido). Best-effort: nunca falla hacia afuera.
 func footprintRead(root string) int {
-	raw, err := atomicfs.ReadFile(footprintPath(root))
+	raw, err := os.ReadFile(footprintPath(root))
 	if err != nil {
 		return 0
 	}
@@ -105,7 +104,7 @@ func computeCompactNudge(root string, threshold int) (string, bool) {
 		return "", false
 	}
 	now := time.Now().Unix()
-	if raw, err := atomicfs.ReadFile(compactNudgeStatePath(root)); err == nil {
+	if raw, err := os.ReadFile(compactNudgeStatePath(root)); err == nil {
 		if last, err := strconv.ParseInt(strings.TrimSpace(string(raw)), 10, 64); err == nil {
 			if now-last < compactNudgeCooldownSecs {
 				return "", false
@@ -148,7 +147,7 @@ type pendingAgentNotice struct {
 // entrega si no hay conversación registrada. ("", false) si no hay nada que
 // entregar.
 func consumePendingAgentNotice(root string) (string, bool) {
-	data, err := atomicfs.ReadFile(pendingAgentNoticePath(root))
+	data, err := os.ReadFile(pendingAgentNoticePath(root))
 	if err != nil {
 		return "", false
 	}

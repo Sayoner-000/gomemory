@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
@@ -28,25 +27,12 @@ type releaseServer struct {
 }
 
 func releaseAssetName() string {
-	if runtime.GOOS == "windows" {
-		return fmt.Sprintf("mem_windows_%s.zip", runtime.GOARCH)
-	}
 	return fmt.Sprintf("mem_%s_%s.tar.gz", runtime.GOOS, runtime.GOARCH)
 }
 
 func buildReleaseArchive(t *testing.T, bin []byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer
-	if runtime.GOOS == "windows" {
-		zw := zip.NewWriter(&buf)
-		w, err := zw.Create("mem.exe")
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _ = w.Write(bin)
-		_ = zw.Close()
-		return buf.Bytes()
-	}
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
 	_ = tw.WriteHeader(&tar.Header{Name: "mem", Mode: 0o755, Size: int64(len(bin))})

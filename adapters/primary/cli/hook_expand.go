@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,18 +56,13 @@ type hookExpandDeps struct {
 }
 
 // hookExpandBudget devuelve el plazo para resolver la decisión de expand.
-// En producción vale domain.HookBudget (150 ms). En Windows, donde la
-// contención de E/S y el bloqueo de archivos en NTFS añaden latencia, usa
-// 500 ms de base. Admite GOMEMORY_HOOK_BUDGET_MS para suites de prueba o
+// En producción vale domain.HookBudget (150 ms). Admite GOMEMORY_HOOK_BUDGET_MS para suites de prueba o
 // entornos con recursos limitados.
 func hookExpandBudget() time.Duration {
 	if v := os.Getenv("GOMEMORY_HOOK_BUDGET_MS"); v != "" {
 		if ms, err := strconv.Atoi(v); err == nil && ms > 0 {
 			return time.Duration(ms) * time.Millisecond
 		}
-	}
-	if runtime.GOOS == "windows" {
-		return 500 * time.Millisecond
 	}
 	return domain.HookBudget
 }

@@ -2,16 +2,13 @@ package cli
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -112,9 +109,6 @@ func CmdUpdate(deps *Deps, args []string) {
 	if rootErr == nil {
 		dest, _ = resolveUpdateTarget(self, root)
 	}
-	// En Windows publishBinary aparta el ejecutable en uso; ese .old ya no
-	// corre cuando llega la siguiente actualización.
-	removeStaleBinary(dest)
 	if dest != self {
 		humanf("  Se actualiza el binario global %s\n", dest)
 	}
@@ -285,11 +279,8 @@ func assetName() string {
 }
 
 // assetNameFor replica el naming de los assets del release: scripts/install.sh
-// (mem_${os}_${arch}.tar.gz) y el zip de Windows (mem_windows_${arch}.zip).
+// (mem_${os}_${arch}.tar.gz).
 func assetNameFor(goos, goarch string) string {
-	if goos == "windows" {
-		return fmt.Sprintf("mem_windows_%s.zip", goarch)
-	}
 	return fmt.Sprintf("mem_%s_%s.tar.gz", goos, goarch)
 }
 
@@ -346,23 +337,13 @@ func downloadFile(client *http.Client, url, destPath string) error {
 	return out.Sync()
 }
 
-// extractBinary extrae el binario "mem"/"mem.exe" del archivo descargado
-// (tar.gz en unix, zip en Windows) y devuelve su ruta dentro de destDir.
+// extractBinary extrae el binario "mem" del tar.gz descargado y devuelve su
+// ruta dentro de destDir.
 func extractBinary(archivePath, destDir string) (string, error) {
-	binName := "mem"
-	if runtime.GOOS == "windows" {
-		binName = "mem.exe"
-	}
+	binName := memBinaryName()
 	destPath := filepath.Join(destDir, binName)
-
-	if strings.HasSuffix(archivePath, ".zip") {
-		if err := extractBinaryFromZip(archivePath, binName, destPath); err != nil {
-			return "", err
-		}
-	} else {
-		if err := extractBinaryFromTarGz(archivePath, binName, destPath); err != nil {
-			return "", err
-		}
+	if err := extractBinaryFromTarGz(archivePath, binName, destPath); err != nil {
+		return "", err
 	}
 
 	info, err := os.Stat(destPath)
@@ -419,97 +400,18 @@ func extractBinaryFromTarGz(archivePath, binName, destPath string) error {
 	}
 }
 
-func extractBinaryFromZip(archivePath, binName, destPath string) error {
-	r, err := zip.OpenReader(archivePath)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = r.Close() }()
-
-	for _, f := range r.File {
-		if filepath.Base(f.Name) != binName {
-			continue
-		}
-		if f.UncompressedSize64 > uint64(maxUpdateBinaryBytes) {
-			return fmt.Errorf("el binario declara %d bytes y supera el límite de %d bytes", f.UncompressedSize64, maxUpdateBinaryBytes)
-		}
-		rc, err := f.Open()
-		if err != nil {
-			return err
-		}
-		defer func() { _ = rc.Close() }()
-
-		out, err := os.Create(destPath)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = out.Close() }()
-		return copyLimited(out, rc, maxUpdateBinaryBytes)
-	}
-	return fmt.Errorf("binario %s no encontrado en el zip", binName)
-}
-
-// replaceStep es un punto de observación por etapa del reemplazo Unix: las
+// replaceStep es un punto de observación por etapa del reemplazo: las
 // pruebas lo usan como barrera o para inyectar fallos/cancelación. En
 // producción no hace nada.
 var replaceStep = func(stage string) error { return nil }
 
-// replaceSelf reemplaza el binario de forma atómica: prepara el nuevo completo
-// en un temporal del mismo directorio y lo publica con publishBinary.
-func replaceSelf(currentPath, newPath string) error {
-	return replaceSelfUnix(currentPath, newPath)
-}
-
-// publishBinary pone tmp en el lugar de current. En Unix es un rename, válido
-// aunque current esté corriendo (el inode viejo vive hasta que el proceso
-// termina). En Windows el rename falla si current está en ejecución, pero un
-// ejecutable en uso sí se puede renombrar: se aparta a current.old, se
-// publica el nuevo y, si eso falla, se restaura. El .old lo retira
-// removeStaleBinary en la siguiente ejecución.
-func publishBinary(tmp, current string) error {
-	if runtime.GOOS != "windows" {
-		return os.Rename(tmp, current)
-	}
-	return publishBinaryWindows(tmp, current, os.Rename, os.Remove)
-}
-
-// publishBinaryWindows es la publicación de Windows con rename y remove
-// inyectados, para probarla en cualquier sistema (HCD-093).
-func publishBinaryWindows(tmp, current string, rename func(string, string) error, remove func(string) error) error {
-	err := rename(tmp, current)
-	// Solo un destino en uso (acceso denegado) justifica apartarlo: cualquier
-	// otro fallo, como un temporal ausente, se devuelve sin tocar el instalado
-	// (HCD-093, C-003 de acr_11132420).
-	if err == nil || !errors.Is(err, fs.ErrPermission) {
-		return err
-	}
-	old := current + ".old"
-	_ = remove(old)
-	if aerr := rename(current, old); aerr != nil {
-		return err
-	}
-	if perr := rename(tmp, current); perr != nil {
-		if rerr := rename(old, current); rerr != nil {
-			return fmt.Errorf("%w; además no se pudo restaurar el binario anterior, que quedó en %s: %v", perr, old, rerr)
-		}
-		return perr
-	}
-	return nil
-}
-
-// removeStaleBinary retira el binario que publishBinary apartó en Windows. Es
-// best-effort: si el proceso anterior sigue corriendo, queda para la próxima.
-func removeStaleBinary(current string) {
-	_ = os.Remove(current + ".old")
-}
-
-// replaceSelfUnix prepara el binario nuevo completo en un temporal del mismo
+// replaceSelf prepara el binario nuevo completo en un temporal del mismo
 // directorio (copia, permisos, sync y close) y solo entonces lo publica con
-// publishBinary; en Unix es un rename, atómico dentro de un sistema de archivos (spec 037,
-// H-04). Cualquier invocación concurrente encuentra el anterior completo o
+// un rename, atómico dentro de un sistema de archivos (spec 037, H-04) y
+// válido aunque currentPath esté en ejecución. Cualquier invocación concurrente encuentra el anterior completo o
 // el nuevo completo: nunca una ruta ausente ni un archivo a medio copiar.
 // Un fallo antes del rename elimina el temporal y conserva el instalado.
-func replaceSelfUnix(currentPath, newPath string) (err error) {
+func replaceSelf(currentPath, newPath string) (err error) {
 	in, err := os.Open(newPath)
 	if err != nil {
 		return fmt.Errorf("abrir binario nuevo: %w", err)
@@ -559,7 +461,7 @@ func replaceSelfUnix(currentPath, newPath string) (err error) {
 	if err = replaceStep("rename"); err != nil {
 		return err
 	}
-	if err = publishBinary(tmpName, currentPath); err != nil {
+	if err = os.Rename(tmpName, currentPath); err != nil {
 		return fmt.Errorf("publicar binario nuevo: %w", err)
 	}
 	return nil

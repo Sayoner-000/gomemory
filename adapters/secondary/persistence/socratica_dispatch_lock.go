@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 )
@@ -47,8 +46,8 @@ func (l *SocraticaFileLock) path(id string) (string, error) {
 }
 
 // Remove drops the lock file of a purged flow only after taking the lock
-// itself: a lock someone still holds is never removed (H-06). Unix removes it
-// while held; Windows cannot delete an open file, so it releases first.
+// itself: a lock someone still holds is never removed (H-06), and it is
+// removed while held.
 func (l *SocraticaFileLock) Remove(id string) error {
 	path, err := l.path(id)
 	if err != nil {
@@ -66,14 +65,9 @@ func (l *SocraticaFileLock) Remove(id string) error {
 		_ = f.Close()
 		return err
 	}
-	if runtime.GOOS != "windows" {
-		err = os.Remove(path)
-	}
+	err = os.Remove(path)
 	unlockSocraticaFile(f)
 	_ = f.Close()
-	if runtime.GOOS == "windows" {
-		err = os.Remove(path)
-	}
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}

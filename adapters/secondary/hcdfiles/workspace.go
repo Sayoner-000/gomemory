@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -279,9 +278,6 @@ func (w Workspace) Run(ctx context.Context, command string) (int, string, error)
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "sh", "-c", command)
-	if runtime.GOOS == "windows" {
-		cmd = exec.CommandContext(ctx, "cmd", "/C", command)
-	}
 	cmd.Dir = w.Root
 	// Al vencer el plazo se termina el árbol entero; WaitDelay acota además la
 	// espera de los pipes si algún descendiente escapó del grupo (HCD-045).

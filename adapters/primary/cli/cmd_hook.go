@@ -30,7 +30,7 @@ func newHookContext(deps *Deps) *hookContext {
 // Reemplaza los scripts bash + curl (session-start.sh, session-stop.sh,
 // post-compaction.sh, user-prompt-submit.sh) por un único binario que habla
 // directo a los repositorios, sin servidor HTTP ni dependencias de shell.
-// Funciona igual en Linux, macOS y Windows.
+// Funciona igual en Linux y macOS.
 //
 // Regla de oro: un hook NUNCA debe abortar el arranque del agente. Ante
 // cualquier error se sale con código 0 y, como mucho, sin salida.

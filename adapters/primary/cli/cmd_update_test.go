@@ -2,7 +2,6 @@ package cli
 
 import (
 	"archive/tar"
-	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -11,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -25,8 +23,6 @@ func TestAssetNameFor(t *testing.T) {
 		{"linux", "arm64", "mem_linux_arm64.tar.gz"},
 		{"darwin", "arm64", "mem_darwin_arm64.tar.gz"},
 		{"darwin", "amd64", "mem_darwin_amd64.tar.gz"},
-		{"windows", "amd64", "mem_windows_amd64.zip"},
-		{"windows", "arm64", "mem_windows_arm64.zip"},
 	}
 	for _, c := range cases {
 		got := assetNameFor(c.goos, c.goarch)
@@ -112,39 +108,6 @@ func TestExtractBinaryFromTarGz(t *testing.T) {
 	}
 }
 
-func TestExtractBinaryFromZip(t *testing.T) {
-	dir := t.TempDir()
-	archivePath := filepath.Join(dir, "mem_windows_amd64.zip")
-
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	content := []byte("MZ fake windows binary")
-	fw, err := zw.Create("mem.exe")
-	if err != nil {
-		t.Fatalf("zip create: %v", err)
-	}
-	if _, err := fw.Write(content); err != nil {
-		t.Fatal(err)
-	}
-	if err := zw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(archivePath, buf.Bytes(), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := extractBinaryFromZip(archivePath, "mem.exe", filepath.Join(dir, "mem.exe")); err != nil {
-		t.Fatalf("extractBinaryFromZip: %v", err)
-	}
-	data, err := os.ReadFile(filepath.Join(dir, "mem.exe"))
-	if err != nil {
-		t.Fatalf("read extracted binary: %v", err)
-	}
-	if !bytes.Equal(data, content) {
-		t.Error("contenido del binario extraído no coincide")
-	}
-}
-
 func TestExtractBinaryMissingFromArchive(t *testing.T) {
 	dir := t.TempDir()
 	archivePath := filepath.Join(dir, "empty.tar.gz")
@@ -167,10 +130,7 @@ func TestExtractBinaryMissingFromArchive(t *testing.T) {
 	}
 }
 
-func TestReplaceSelfUnix(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("replaceSelf en Windows no sobrescribe el binario en ejecución por diseño")
-	}
+func TestReplaceSelf(t *testing.T) {
 	dir := t.TempDir()
 	current := filepath.Join(dir, "mem")
 	newBin := filepath.Join(dir, "mem-new")
@@ -215,13 +175,10 @@ func runScript037(t *testing.T, path string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// TestReplaceSelfUnix_NuncaAusenteNiParcial cubre US4.4 (spec 037, H-04):
+// TestReplaceSelf_NuncaAusenteNiParcial cubre US4.4 (spec 037, H-04):
 // mientras se prepara el binario nuevo, el destino sigue siendo el anterior
 // completo y ejecutable; tras publicar, es el nuevo. Sin ventana de ausencia.
-func TestReplaceSelfUnix_NuncaAusenteNiParcial(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("el contrato de disponibilidad aplica a Unix")
-	}
+func TestReplaceSelf_NuncaAusenteNiParcial(t *testing.T) {
 	dir := t.TempDir()
 	current, newBin := filepath.Join(dir, "mem"), filepath.Join(dir, "mem-new")
 	writeScript037(t, current, "old")
@@ -248,13 +205,10 @@ func TestReplaceSelfUnix_NuncaAusenteNiParcial(t *testing.T) {
 	assertNoUpdateLeftovers(t, dir, "mem", "mem-new")
 }
 
-// TestReplaceSelfUnix_FalloAntesDePublicarConservaAnterior cubre US4.5: un
+// TestReplaceSelf_FalloAntesDePublicarConservaAnterior cubre US4.5: un
 // fallo o cancelación en cualquier etapa previa al rename conserva el
 // ejecutable anterior, limpia el temporal propio y no declara éxito.
-func TestReplaceSelfUnix_FalloAntesDePublicarConservaAnterior(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("el contrato de disponibilidad aplica a Unix")
-	}
+func TestReplaceSelf_FalloAntesDePublicarConservaAnterior(t *testing.T) {
 	for _, failAt := range []string{"copied", "chmod", "sync", "close", "rename"} {
 		t.Run(failAt, func(t *testing.T) {
 			dir := t.TempDir()
@@ -307,33 +261,6 @@ func assertNoUpdateLeftovers(t *testing.T, dir string, want ...string) {
 		if !allowed[e.Name()] {
 			t.Fatalf("archivo residual tras la actualización: %s", e.Name())
 		}
-	}
-}
-
-// El binario se publica completo también cuando el destino no está en
-// ejecución, y un .old de una actualización anterior se retira.
-func TestReplaceSelf_PublicaYRetiraElApartado(t *testing.T) {
-	dir := t.TempDir()
-	current := filepath.Join(dir, memBinaryName())
-	newBin := filepath.Join(dir, "nuevo")
-	if err := os.WriteFile(current, []byte("viejo"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(newBin, []byte("nuevo"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(current+".old", []byte("apartado"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := replaceSelf(current, newBin); err != nil {
-		t.Fatalf("replaceSelf: %v", err)
-	}
-	if got, _ := os.ReadFile(current); string(got) != "nuevo" {
-		t.Errorf("binario publicado = %q", got)
-	}
-	removeStaleBinary(current)
-	if _, err := os.Stat(current + ".old"); !os.IsNotExist(err) {
-		t.Errorf("el .old debía retirarse: %v", err)
 	}
 }
 
@@ -394,26 +321,6 @@ func TestExtractBinaryRejectsOversizedBinary(t *testing.T) {
 	}
 	if err := extractBinaryFromTarGz(tgz, memBinaryName(), filepath.Join(dir, "out-tar")); err == nil || !strings.Contains(err.Error(), "límite") {
 		t.Errorf("tar.gz: err = %v, want límite", err)
-	}
-
-	var zbuf bytes.Buffer
-	zw := zip.NewWriter(&zbuf)
-	w, err := zw.Create(memBinaryName())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := w.Write(content); err != nil {
-		t.Fatal(err)
-	}
-	if err := zw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	zp := filepath.Join(dir, "mem.zip")
-	if err := os.WriteFile(zp, zbuf.Bytes(), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := extractBinaryFromZip(zp, memBinaryName(), filepath.Join(dir, "out-zip")); err == nil || !strings.Contains(err.Error(), "límite") {
-		t.Errorf("zip: err = %v, want límite", err)
 	}
 }
 

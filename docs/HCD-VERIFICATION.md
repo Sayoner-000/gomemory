@@ -66,7 +66,7 @@ mem hcd verify --stale --json --client pi -- 'go test ./...'
 
 ## El comando tras `--` (v2.74.5)
 
-Un solo argumento tras `--` es una línea de shell y se ejecuta tal cual con `sh -c` (`cmd /C` en Windows), con pipes y redirecciones incluidos. Si el comando llega en varios argumentos, cada uno se entrecomilla para `sh` antes de unirlos, así que `mem hcd verify --task 1 -- sh -c 'exit 3'` registra el rojo que corresponde. Antes se unían con espacios, el shell los reinterpretaba y podía registrar un verde falso (HCD-119). En Windows, `cmd /C` no admite un entrecomillado fiable: un argumento vacío o con espacios o metacaracteres de `cmd` se rechaza y hay que pasar el comando como una sola cadena.
+Un solo argumento tras `--` es una línea de shell y se ejecuta tal cual con `sh -c`, con pipes y redirecciones incluidos. Si el comando llega en varios argumentos, cada uno se entrecomilla para `sh` antes de unirlos, así que `mem hcd verify --task 1 -- sh -c 'exit 3'` registra el rojo que corresponde. Antes se unían con espacios, el shell los reinterpretaba y podía registrar un verde falso (HCD-119).
 
 ## Huella por contenido y `--stale` sin comando (v2.59.0)
 

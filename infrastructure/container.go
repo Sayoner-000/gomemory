@@ -10,7 +10,6 @@ import (
 	"mem/adapters/secondary/gitdiff"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -306,18 +305,7 @@ func instinctCommandOrigin(root string) string {
 // isInstinctTemporaryRoot includes platform locations even when the agent
 // overrides the process temp directory. It affects command promotion only.
 func isInstinctTemporaryRoot(root string) bool {
-	if underTempDir(root, os.TempDir()) {
-		return true
-	}
-	if runtime.GOOS != "windows" {
-		return underTempDir(root, "/tmp") || underTempDir(root, "/var/tmp")
-	}
-	for _, key := range []string{"LOCALAPPDATA", "SystemRoot"} {
-		if base := os.Getenv(key); base != "" && underTempDir(root, filepath.Join(base, "Temp")) {
-			return true
-		}
-	}
-	return false
+	return underTempDir(root, os.TempDir()) || underTempDir(root, "/tmp") || underTempDir(root, "/var/tmp")
 }
 
 // underTempDir indica si root está dentro de tmp. Resuelve los enlaces de

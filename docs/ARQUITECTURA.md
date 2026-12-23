@@ -2,7 +2,11 @@
 
 Este documento resume, por versión y por unidad HCD, las piezas de código que sostienen cada cambio. La descripción de capas, adaptadores, flujos de instalación y contratos de agentes está en [architecture.md](architecture.md); se conserva esa ruta porque la enlazan otras guías del repositorio.
 
-La [guía técnica](Guia-Tecnica_GOMEMORY-v2.78.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.78.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+La [guía técnica](Guia-Tecnica_GOMEMORY-v2.79.html) resume la arquitectura completa en una sola página (HTML imprimible a PDF), la [guía SDD_HCD](Guia-SDD_HCD_GOMEMORY-v2.79.html) explica cómo usar gomemory en un harness con Spec Kit y con HCD, y el [manual de referencia para desarrolladores](Manual-Referencia-Developers-GOMEMORY.html) junto con la [guía de explicación](Guia-Explicacion-Developers-GOMEMORY.html) detallan la convivencia del grafo Go propio con CodeGraph y los protocolos operativos. El repositorio conserva solo la edición vigente de cada guía. Las secciones de versión de este documento van de la más reciente a la más antigua a partir de la v2.63.0; las anteriores conservan el orden en que se escribieron.
+
+## Solo plataformas Unix (v2.79.0)
+
+HCD-134 quita Windows del CI, de `.goreleaser.yml` y del instalador TypeScript. HCD-135 borra los `*_windows.go` y las ramas `runtime.GOOS == "windows"` de producción, y pasa las etiquetas `!windows` a `unix`. `version/unsupported_platform.go` (`//go:build !unix`) usa un identificador sin definir para que el compilador muestre el aviso de WSL; está en `version` porque ese paquete no depende de ningún otro y su error sale aunque fallen los demás. `adapters/secondary/atomicfs` desaparece: en Unix solo reenviaba a `os.Rename`, `os.ReadFile` y `os.Remove`.
 
 ## Revisión externa opcional tras la fusión (v2.78.0)
 
@@ -193,7 +197,7 @@ Ahora:
   el enlace. Si la abriera de inmediato, chocaría con el SessionStart de su
   propio host y quedaría una sesión huérfana.
 
-## Arranque recortado y enlace del host en Windows (HCD-037 y HCD-038)
+## Arranque recortado y enlace del host (HCD-037 y HCD-038)
 
 **Lo que el arranque entrega de verdad (HCD-037).** `domain.FitHookOutput`
 ajusta las salidas de los hooks al tope del canal. `cutAtParagraph` también
@@ -209,25 +213,13 @@ nivel max la sangría se colapsa. El hash del canal `context` no se registra:
 `get_plan_context` lo usaría para suprimir un documento que el agente no
 recibió entero.
 
-**`psInfo` por plataforma (HCD-038).** El recorrido de ancestros de
+**`psInfo` (HCD-038).** El recorrido de ancestros de
 `hostbind` necesita el padre, la hora de arranque y el nombre de cada proceso.
-`ps_unix.go` los saca de `ps`, y `ps_windows.go` de `syscall`: el padre y el
-ejecutable con `CreateToolhelp32Snapshot` y la hora de arranque con
-`GetProcessTimes`. Si el padre se creó después que el hijo, se trata como un
-PID reutilizado y el proceso queda huérfano. `isShell` reconoce los shells
-intermedios de Windows (`cmd`, `powershell`, `pwsh`) con su ruta `\` y su
-extensión `.exe`.
+`ps_unix.go` los saca de `ps`. La variante de Windows se retiró en HCD-135;
+`isShell` conserva el reconocimiento de sus shells, que no depende de la
+plataforma.
 
-## Borrado con reintento, primer prompt corto y llamadas pendientes (HCD-039 a HCD-041)
-
-**`atomicfs.Remove` (HCD-039).** `retireLocalCopy` ejecuta la copia local con
-`version` para saber si es de gomemory y la borra justo después con
-`removeBinaryFile`. En Windows el ejecutable recién usado puede seguir
-bloqueado un instante, y `os.Remove` fallaba con «being used by another
-process». `atomicfs.Remove` reintenta los errores 5, 32 y 33 durante 2
-segundos como máximo. Usa `retry`, el mismo bucle que ya tenía el reemplazo
-de archivos en Windows, que ahora vive en `remove.go`. Fuera de Windows
-ningún error cuenta como transitorio y `Remove` es `os.Remove`.
+## Primer prompt corto y llamadas pendientes (HCD-040 y HCD-041)
 
 **Recordatorio corto (HCD-040).** `memoryProtocolReminder`
 (`adapters/primary/cli/cmd_hook.go`) cierra el primer prompt, `get_context` y
@@ -327,7 +319,7 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Recibo entre PreTool y PostTool.** `runHookExpand` calcula `instinctReceiptPath` con el agente, la sesión y el identificador de la invocación. En `PreTool` lo escribe con `O_EXCL` si no hubo bloqueo y, con las reglas activas, solo si `ExpandOutcome.InstinctShellChecked` es cierto y `NativeRestricted` es falso. `NativeRestricted` lo marca `RuleResult` en las reglas de herramientas nativas, gane o no la regla. En `PostTool` el comando se sustituye por la etiqueta de `takeInstinctReceipt`, que borra el recibo para que solo lo use un evento; sin recibo se retira la acción `ActionInstinctsObserve`. `purgeExpandMarkers` limpia los recibos caducados.
 
-**Origen verificado.** `persistence.InstinctGitCommonDir` acepta una raíz si `.git` (directorio o archivo `gitdir:`) lleva a un `HEAD` válido y a un directorio común con `objects` y `refs` o `reftable`, y devuelve su ruta física. `instinctCommandOrigin` (`infrastructure/container.go`) guarda como `CommandOrigin` el prefijo `git:` y el SHA-256 de esa ruta. Devuelve vacío en las raíces temporales que detecta `isInstinctTemporaryRoot`: el temporal del proceso, `/tmp` y `/var/tmp` en Unix, y `%LOCALAPPDATA%\Temp` y `%SystemRoot%\Temp` en Windows. `FoldPending` anula el origen de las observaciones que no coinciden con el actual, y `syncCommandEvidence` copia la instantánea local de `instinct_command_evidence` al registro global. Los comandos ya no pasan por `RecordProject`.
+**Origen verificado.** `persistence.InstinctGitCommonDir` acepta una raíz si `.git` (directorio o archivo `gitdir:`) lleva a un `HEAD` válido y a un directorio común con `objects` y `refs` o `reftable`, y devuelve su ruta física. `instinctCommandOrigin` (`infrastructure/container.go`) guarda como `CommandOrigin` el prefijo `git:` y el SHA-256 de esa ruta. Devuelve vacío en las raíces temporales que detecta `isInstinctTemporaryRoot`: el temporal del proceso, `/tmp` y `/var/tmp`. `FoldPending` anula el origen de las observaciones que no coinciden con el actual, y `syncCommandEvidence` copia la instantánea local de `instinct_command_evidence` al registro global. Los comandos ya no pasan por `RecordProject`.
 
 ## Retención del almacén e historial al día (v2.66.0)
 
@@ -335,7 +327,7 @@ El evento `red_attempt_correction` se guarda en `hcd_evidence` con `command` apu
 
 **Comandos conocidos (HCD-081).** `cli.IsCommand` es la lista de comandos del despachador más `code-refresh`. `main` despacha sin abrir la base todo comando que no conoce, y el despachador da el error de siempre. Una prueba lee con `go/parser` los `case` de `cli.Run` y exige que estén en la lista.
 
-**Stores vacíos (HCD-081 y HCD-083).** `FindEmptyStores` (`adapters/secondary/persistence/empty_stores.go`) recorre `DataHome/projects/` y descarta el proyecto actual, los stores con archivo `root` y los que cambiaron en `EmptyStoreMinAge` (7 días, mirando `mem.db` y `-wal`; una fecha futura cuenta como reciente). Abre cada base con `sqliteReadOnlyDSN`: `immutable=1` si el WAL está vacío y `mode=ro` si tiene contenido. Un store solo es retirable si toda tabla con filas está en `tablasIgnorables`. `RetireEmptyStores` toma, en Unix, el bloqueo exclusivo del byte DMS 128 de `mem.db-shm` (`empty_stores_lock_unix.go`) y lo mantiene hasta borrar; vuelve a comprobar las fechas, renombra a `DataHome/retiring/<clave>-<aleatorio>` y borra. En Windows, modernc abre los archivos sin `FILE_SHARE_DELETE`, así que renombrar una base abierta falla y el store queda en uso. Desde la v2.66.2 (HCD-085), `retirarStore` devuelve aparte el error del renombrado y `RetireResult.RenameErrors` lo guarda por clave; el store sigue en `InUse` y `gcEmptyStores` muestra la causa. La guía `TestSQLiteOpen_OnlyThroughSqliteDSN` admite `sqliteReadOnlyDSN` como segunda forma de apertura.
+**Stores vacíos (HCD-081 y HCD-083).** `FindEmptyStores` (`adapters/secondary/persistence/empty_stores.go`) recorre `DataHome/projects/` y descarta el proyecto actual, los stores con archivo `root` y los que cambiaron en `EmptyStoreMinAge` (7 días, mirando `mem.db` y `-wal`; una fecha futura cuenta como reciente). Abre cada base con `sqliteReadOnlyDSN`: `immutable=1` si el WAL está vacío y `mode=ro` si tiene contenido. Un store solo es retirable si toda tabla con filas está en `tablasIgnorables`. `RetireEmptyStores` toma el bloqueo exclusivo del byte DMS 128 de `mem.db-shm` (`empty_stores_lock_unix.go`) y lo mantiene hasta borrar; vuelve a comprobar las fechas, renombra a `DataHome/retiring/<clave>-<aleatorio>` y borra. Desde la v2.66.2 (HCD-085), `retirarStore` devuelve aparte el error del renombrado y `RetireResult.RenameErrors` lo guarda por clave; el store sigue en `InUse` y `gcEmptyStores` muestra la causa. La guía `TestSQLiteOpen_OnlyThroughSqliteDSN` admite `sqliteReadOnlyDSN` como segunda forma de apertura.
 
 **Historial al consultarlo (HCD-082).** `IndexHistory.Refresh` es `run(apply, sin retirar)`: crea y actualiza fichas y no borra memorias de pasos. `HistoryQuery.Refresh` lo llama con mejor esfuerzo antes de `List` y desde `buildPlanContextDocFull`, que comparten la CLI y el servidor MCP. `domain.ValidClarificationAnswer` rechaza en `HCD.Clarify` una respuesta que solo nombra una opción.
 

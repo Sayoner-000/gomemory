@@ -225,7 +225,7 @@ footer strong{color:#fff}
 <header class="printbar">
   <a href="#inicio" class="brand">
     <div class="brand-drop"></div>
-    <span class="brand-title">gomemory <span class="grad">v2.78.0</span></span>
+    <span class="brand-title">gomemory <span class="grad">v2.79.0</span></span>
   </a>
   <nav class="toc" aria-label="Secciones">
     <a href="#prologo"><span>00</span> Apertura</a>
@@ -706,6 +706,8 @@ footer strong{color:#fff}
 <h2 id="historial-versiones-t">Historial de versiones</h2>
 <p>Cambios de gomemory que afectan a esta guía, de la versión más reciente a la más antigua. El detalle completo, incluidas las versiones que no aparecen aquí, está en <a href="../CHANGELOG.md">CHANGELOG.md</a>.</p>
 <dl>
+<dt><strong>v2.79.0</strong> · 2026-12-22</dt>
+<dd>Windows nativo deja de estar soportado: el release publica solo Linux y macOS (<code>amd64</code> y <code>arm64</code>), y el binario, el instalador y el CI ya no tienen código para Windows. En Windows, instala gomemory dentro de WSL; un <code>mem.exe</code> anterior sigue funcionando, pero <code>mem update</code> no encontrará versiones nuevas (HCD-134 y HCD-135).</dd>
 <dt><strong>v2.78.0</strong> · 2026-12-22</dt>
 <dd>Al terminar, <code>/hcd-fusion</code> ofrece una revisión externa del diff: No (por defecto), ADM, ACR o ambas. La pregunta explica las siglas y qué hace cada revisión. Solo aparece si la fusión se ejecutó, no lanza nada sin confirmación y el motor no la exige para cerrar (HCD-133).</dd>
 <dt><strong>v2.77.0</strong> · 2026-12-22</dt>

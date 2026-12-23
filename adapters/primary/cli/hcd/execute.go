@@ -11,7 +11,6 @@ import (
 	"mem/application/usecases"
 	"mem/domain"
 	"os"
-	"runtime"
 	"strconv"
 	"strings"
 )
@@ -52,11 +51,7 @@ func parse(args []string) (parsed, error) {
 	rest := args[1:]
 	for i, a := range rest {
 		if a == "--" {
-			run, err := joinCommand(rest[i+1:], runtime.GOOS)
-			if err != nil {
-				return p, err
-			}
-			p.run = run
+			p.run = joinCommand(rest[i+1:])
 			rest = rest[:i]
 			break
 		}
@@ -108,28 +103,19 @@ func parse(args []string) (parsed, error) {
 }
 
 // joinCommand convierte los argumentos tras «--» en la línea que ejecuta el
-// shell (sh -c o cmd /C). Un solo argumento es ya una línea de shell y se
+// shell (sh -c). Un solo argumento es ya una línea de shell y se
 // conserva tal cual. Con varios, cada uno debe llegar intacto (HCD-119): unirlos
 // con espacios dejaba que el shell reinterpretara |, ;, comillas y espacios, y
-// `sh -c 'exit 3'` acababa en verde. En sh se entrecomilla cada argumento; en
-// cmd no hay entrecomillado fiable (Go reescapa las comillas), así que un
-// argumento con espacios o metacaracteres se rechaza (Q1).
-func joinCommand(args []string, goos string) (string, error) {
+// `sh -c 'exit 3'` acababa en verde. Por eso se entrecomilla cada argumento.
+func joinCommand(args []string) string {
 	if len(args) == 1 {
-		return args[0], nil
+		return args[0]
 	}
 	parts := make([]string, len(args))
 	for i, a := range args {
-		if goos == "windows" {
-			if a == "" || strings.ContainsAny(a, " \t\r\n&|<>^()\"%!") {
-				return "", fmt.Errorf("el argumento %q tras -- tiene espacios o metacaracteres de cmd: pasa el comando como una sola cadena, por ejemplo -- \"go test ./... -run X\"", a)
-			}
-			parts[i] = a
-			continue
-		}
 		parts[i] = shellQuote(a)
 	}
-	return strings.Join(parts, " "), nil
+	return strings.Join(parts, " ")
 }
 
 // shellQuote deja intactos los argumentos sin caracteres especiales para sh y

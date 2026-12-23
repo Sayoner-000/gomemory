@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 )
 
 // BinRef describe cómo referenciar el binario `mem` en archivos de config de
@@ -12,10 +11,10 @@ import (
 // (Claude, OpenCode, Cursor, Codex).
 //
 // Nunca se escribe una ruta absoluta de la máquina de instalación: esa era la
-// causa de que la config se rompiera al viajar entre Linux, macOS y Windows.
+// causa de que la config se rompiera al viajar entre máquinas y sistemas.
 //
 // La referencia universal y agnóstica de agente es el binario por nombre en el
-// PATH ("mem"), que garantiza la instalación del binario (install.sh o el zip del release en Windows).
+// PATH ("mem"), que garantiza la instalación del binario (install.sh).
 // El campo HookCommand solo difiere en el fallback por-proyecto de Claude Code,
 // que sabe expandir ${CLAUDE_PROJECT_DIR} en runtime; el resto de agentes
 // dependen del PATH.
@@ -51,9 +50,9 @@ func binRefFor(target string) BinRef {
 		Global:     true,
 	}
 
-	// lookPathGlobal y no exec.LookPath: en Windows, desde la copia del
-	// proyecto, LookPath devolvía exec.ErrDot y el global no contaba (HCD-093,
-	// C-006 de acr_11132420).
+	// lookPathGlobal y no exec.LookPath: con «.» en el PATH, desde la copia del
+	// proyecto, LookPath devolvería exec.ErrDot y el global no contaría
+	// (HCD-093, C-006 de acr_11132420).
 	if _, err := lookPathGlobal(); err == nil {
 		base.HookCommand = "mem"
 		return base
@@ -69,17 +68,12 @@ func binRefFor(target string) BinRef {
 	return base
 }
 
-func memBinaryName() string {
-	if runtime.GOOS == "windows" {
-		return "mem.exe"
-	}
-	return "mem"
-}
+// memBinaryName es el nombre del ejecutable de gomemory.
+func memBinaryName() string { return "mem" }
 
-// lookPathGlobal busca mem solo en los directorios del PATH. En Windows,
-// exec.LookPath prueba antes el directorio actual y, si encuentra ahí la copia
-// del proyecto, devuelve exec.ErrDot aunque el global esté en el PATH: desde
-// una copia local, update e install no veían el binario global.
+// lookPathGlobal busca mem solo en los directorios del PATH. Omite las entradas vacías y «.»: ahí exec.LookPath podría
+// encontrar la copia del proyecto y devolver exec.ErrDot aunque el global esté
+// en el PATH.
 func lookPathGlobal() (string, error) {
 	for _, dir := range filepath.SplitList(os.Getenv("PATH")) {
 		if dir == "" || dir == "." {

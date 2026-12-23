@@ -6,16 +6,13 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
 
 	"mem/adapters/primary/console"
 	"mem/adapters/primary/setup"
-	"mem/adapters/secondary/atomicfs"
 	"mem/adapters/secondary/persistence"
 	"mem/application/ports"
 	"mem/application/usecases"
@@ -201,7 +198,7 @@ func (pl *uninstallPlanner) planProject(p string) {
 	if c, ok := identifyLocalCopy(p); ok {
 		it := domain.NewUninstallItem(domain.CategoryProjectFiles, c.Path, domain.KindFile)
 		it.Label = c.Path + " (copia v" + c.Version + ")"
-		pl.add(it, func() error { return removeBinaryFile(c.Path, pl.self) })
+		pl.add(it, func() error { return os.Remove(c.Path) })
 	}
 	// En el alcance de proyecto, su base del almacén (FR-010). En el de
 	// sistema la cubre el almacén entero.
@@ -360,7 +357,7 @@ func (pl *uninstallPlanner) planBinaries() {
 		seen[p] = true
 		// Se ancla antes de ejecutar el candidato: `mem version` podría cambiar
 		// la ruta. Sin ancla, fuera de HOME o no comprobable, no se borra.
-		anchor, anchorErr := anchorBinary(pl.home, p, pl.self)
+		anchor, anchorErr := anchorBinary(pl.home, p)
 		if anchorErr == nil {
 			pl.anchors = append(pl.anchors, anchor)
 		}
@@ -406,42 +403,6 @@ func openStoreByKey(key string) (ports.MemoryRepository, ports.RelationRepositor
 	return persistence.NewMemoryRepository(db), persistence.NewRelationRepository(db), func() { _ = db.Close() }, true, nil
 }
 
-// removeBinaryFile borra un binario de gomemory. El ejecutable en curso en
-// Windows está bloqueado: se borra en diferido al terminar este proceso.
-func removeBinaryFile(path, self string) error {
-	if runtime.GOOS == "windows" && sameFilePath(path, self) {
-		// Un ejecutable en uso no se borra, pero sí se renombra: se aparta a la
-		// carpeta temporal para que su ubicación quede libre en el acto.
-		aside := filepath.Join(os.TempDir(), fmt.Sprintf("mem-desinstalado-%d.exe", os.Getpid()))
-		return retireRunningBinary(path, aside, scheduleBinaryRemoval)
-	}
-	// Una copia recién ejecutada (identifyVersion) sigue bloqueada un instante
-	// en Windows: el borrado reintenta ese fallo transitorio (HCD-039).
-	return atomicfs.Remove(path)
-}
-
-func retireRunningBinary(path, aside string, schedule func(string) error) error {
-	// Replace reintenta bloqueos transitorios en Windows. Nunca diferir el
-	// borrado del original: podría pertenecer ya a otra instalación.
-	if err := atomicfs.Replace(path, aside); err != nil {
-		return fmt.Errorf("no se pudo apartar el ejecutable en uso: %w", err)
-	}
-	return schedule(aside)
-}
-
-func scheduleBinaryRemoval(path string) error {
-	// En Windows un proceso hijo sobrevive al padre: `cmd` espera a que
-	// este termine y entonces borra el ejecutable liberado.
-	cmd := exec.Command("cmd", "/c", "ping -n 3 127.0.0.1 >nul & del /f /q \""+filepath.Base(path)+"\"")
-	// Un directorio de trabajo heredado quedaría en uso mientras espera:
-	// el del proyecto no se podría borrar.
-	cmd.Dir = filepath.Dir(path)
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	return cmd.Process.Release()
-}
-
 func sameFilePath(a, b string) bool {
 	ia, errA := os.Stat(a)
 	ib, errB := os.Stat(b)
@@ -485,12 +446,11 @@ func binaryInsideHome(home, path string) bool {
 type binaryAnchor struct {
 	home, dir       *os.Root
 	rel, base, path string
-	self            string
 }
 
 // anchorBinary abre el directorio con una operación confinada a HOME, que rechaza
 // cualquier salida por enlace. Toda duda de resolución falla cerrada.
-func anchorBinary(home, path, self string) (*binaryAnchor, error) {
+func anchorBinary(home, path string) (*binaryAnchor, error) {
 	if !binaryInsideHome(home, path) {
 		return nil, fmt.Errorf("%s está fuera de HOME", path)
 	}
@@ -515,7 +475,7 @@ func anchorBinary(home, path, self string) (*binaryAnchor, error) {
 		_ = homeRoot.Close()
 		return nil, err
 	}
-	return &binaryAnchor{home: homeRoot, dir: dirRoot, rel: rel, base: filepath.Base(path), path: path, self: self}, nil
+	return &binaryAnchor{home: homeRoot, dir: dirRoot, rel: rel, base: filepath.Base(path), path: path}, nil
 }
 
 func (a *binaryAnchor) Close() {
@@ -537,9 +497,6 @@ func (a *binaryAnchor) Remove() error {
 	}
 	if !os.SameFile(abierto, actual) {
 		return fmt.Errorf("%s cambió de lugar", a.path)
-	}
-	if runtime.GOOS == "windows" && sameFilePath(a.path, a.self) {
-		return removeBinaryFile(a.path, a.self) // en uso: requiere la ruta para apartarlo
 	}
 	return a.dir.Remove(a.base)
 }
